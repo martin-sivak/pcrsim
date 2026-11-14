@@ -903,6 +903,14 @@ function targetWarnings(
   } else {
     const k = rows.indexOf(target);
     const ft = target.features;
+    const pr = target.product;
+    if (pr?.mismatched) {
+      const f = pr.fwd.extensionFactor * pr.rev.extensionFactor;
+      warnings.push({
+        level: f < 0.1 ? "error" : "warn",
+        text: `${pre}The primers have no exact sites on this template; the intended product forms through mismatched sites (${target.detail.split(" · ")[1]}). Expect ${f < 0.1 ? "a much later Ct and low yield" : "some delay and lower yield"}, and check the sequence or allele.`,
+      });
+    }
     const fExt = kinetics.amplicons[k]!.extensionCompletion;
     const stall = Math.max(ft?.pauseA ?? 0, ft?.pauseB ?? 0);
     if (fExt < 0.95 && stall > p.extendS) {

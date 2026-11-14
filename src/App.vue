@@ -1327,7 +1327,10 @@
           >Stadhouders et al. (2010)</a
         >; the mismatch type is ignored here. Every forward-facing site paired
         with every downstream reverse-facing site within 15 kb is a candidate
-        product, including single-primer products.
+        product, including single-primer products. If an intended pair has no
+        exact product (a variant strain or allele), its most extendable
+        mismatched product (up to four mismatches in total) is still reported as
+        the target, flagged with where the mismatches sit.
       </p>
 
       <h3 id="benchmarks">Thermodynamics benchmarks</h3>

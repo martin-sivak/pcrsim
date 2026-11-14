@@ -282,3 +282,27 @@ describe("5'-tailed primers", () => {
     expect(r.warnings.some((w) => /5' tail/.test(w.text))).toBe(true);
   });
 });
+
+describe("intended pair on a variant template", () => {
+  it("reports a mismatched target, not an off-target product and no target", () => {
+    const t = body(ex.template);
+    const i = t.indexOf(reverseComplement(ex.reverse));
+    // one substitution in the reverse site, 6 nt from the primer's 3' end
+    const j = i + 6;
+    const variant = t.slice(0, j) + (t[j] === "A" ? "C" : "A") + t.slice(j + 1);
+    const r = simulate({ ...base, template: variant });
+    const target = r.products.find((p) => p.kind === "target")!;
+    expect(target).toBeDefined();
+    expect(target.length).toBe(ex.expectedProductBp);
+    expect(target.product!.mismatched).toBe(true);
+    expect(target.product!.rev.mismatchFrom3).toEqual([6]);
+    expect(r.warnings.some((w) => /No intended product/.test(w.text))).toBe(
+      false,
+    );
+    expect(r.warnings.some((w) => /mismatched sites/.test(w.text))).toBe(true);
+    // one internal mismatch costs little yield once products carry the primer
+    expect(target.massNg).toBeGreaterThan(
+      0.5 * simulate(base).products.find((p) => p.kind === "target")!.massNg,
+    );
+  });
+});

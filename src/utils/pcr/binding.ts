@@ -203,7 +203,12 @@ export interface Product {
   sequence: string;
   /** Index of the intended primer pair this product belongs to, if any */
   pair?: number;
+  /** Target formed only through mismatched sites (no exact product for the pair) */
+  mismatched?: boolean;
 }
+
+/** Most mismatches (both sites together) for a mismatched intended target */
+export const MAX_TARGET_MISMATCHES = 4;
 
 export interface ProductOptions {
   maxLength?: number;
@@ -270,6 +275,31 @@ export function predictProducts(
       });
     }
   }
+  // An intended pair with no exact product (a variant strain, an allele, a
+  // degenerate design) still makes its target through mismatched sites:
+  // promote the most extendable such product (≤ MAX_TARGET_MISMATCHES in
+  // total) rather than reporting it as off-target
+  intended.forEach((_, k) => {
+    const mine = products.filter((x) => x.pair === k);
+    if (mine.some((x) => x.kind === "target")) return;
+    const best = mine
+      .filter(
+        (x) => x.fwd.mismatches + x.rev.mismatches <= MAX_TARGET_MISMATCHES,
+      )
+      .sort(
+        (a, b) =>
+          b.fwd.extensionFactor * b.rev.extensionFactor -
+            a.fwd.extensionFactor * a.rev.extensionFactor ||
+          a.fwd.mismatches +
+            a.rev.mismatches -
+            (b.fwd.mismatches + b.rev.mismatches) ||
+          a.length - b.length,
+      )[0];
+    if (best) {
+      best.kind = "target";
+      best.mismatched = true;
+    }
+  });
   // Intended product first, then by size
   return products.sort(
     (a, b) =>
