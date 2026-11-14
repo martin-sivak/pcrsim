@@ -1,7 +1,7 @@
 <template>
   <section
     aria-labelledby="pcr-h"
-    class="pcr site-wrap flex flex-col gap-10 pt-[clamp(56px,8vw,112px)] pb-24"
+    class="pcr site-wrap flex flex-col gap-10 pt-[clamp(56px,8vw,112px)]"
   >
     <div class="section-head">
       <span class="label">Tools — PCR</span>
@@ -1773,6 +1773,8 @@
       </p>
     </article>
   </section>
+
+  <ContactPanel />
 </template>
 
 <script setup lang="ts">
