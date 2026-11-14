@@ -250,9 +250,10 @@
               </table>
             </div>
             <p class="text-muted m-0 text-[13px]">
-              Tm: SantaLucia 1998 nearest-neighbour, Owczarzy 2008 Mg²⁺
-              correction, at
-              {{ form.primerUm }} µM primer. ΔG in kcal/mol at 37 °C; more
+              Tm: SantaLucia nearest-neighbour, Owczarzy 2008 Mg²⁺ correction,
+              at {{ form.primerUm }} µM primer<template v-if="form.dmsoPct"
+                >, {{ form.dmsoPct }} % DMSO</template
+              >. ΔG: minimum-free-energy structures in kcal/mol at 37 °C; more
               negative is more stable. Tm difference
               {{ result.pair!.tmDifference.toFixed(1) }} °C; cross-dimer
               {{ dg(result.pair!.crossDimer.any?.dG) }} (3' end
@@ -430,43 +431,90 @@
         Nearest-neighbour model with the SantaLucia (1998) unified parameters:
         <code>Tm = ΔH / (ΔS + R ln(C<sub>T</sub>/4))</code> at 1 M Na⁺, then
         corrected for monovalent ions and Mg²⁺ with Owczarzy et al. (2004,
-        2008), including Mg²⁺ bound by dNTPs (K<sub>a</sub> = 3·10⁴ M⁻¹).
-      </p>
-      <p class="bench">
-        <strong>Benchmark:</strong> 300 primer/condition pairs (60 primers × 5
-        salt conditions) agree with Primer3 2.4 (its default SantaLucia salt
-        mode) and with Biopython's Owczarzy 2008 implementation to within
-        <strong>0.01 °C</strong>. That is agreement with other implementations
-        of the same equations, not with measured melting curves: published
-        nearest-neighbour Tm predictions are typically within ~2 °C of
-        experiment.
+        2008), including Mg²⁺ bound by dNTPs (K<sub>a</sub> = 3·10⁴ M⁻¹). DMSO
+        lowers Tm by 0.75 °C per % (von Ahsen et al. 2001). Betaine is not
+        modelled: it makes AT and GC pairs equally stable at 5.2 M (Rees et al.
+        1993), but no validated correction for oligonucleotide Tm exists, and we
+        do not invent one.
       </p>
 
       <h3>2 · Hairpins and dimers</h3>
       <p>
-        Exhaustive search for the most stable ungapped Watson–Crick stem, scored
-        with the same nearest-neighbour stacks, SantaLucia (1998) initiation and
-        SantaLucia &amp; Hicks (2004) hairpin loop penalties.
-      </p>
-      <p class="bench">
-        <strong>Benchmark vs Primer3 thal:</strong> strong structures (|ΔG| &gt;
-        10 kcal/mol) agree within 1.5 kcal/mol. Weak structures come out 1–4
-        kcal/mol less stable, and structures with internal loops can be badly
-        underestimated, because mismatches, dangling ends and loops are not
-        modelled yet. Treat dimer warnings as a lower bound.
+        Minimum-free-energy folding by dynamic programming (Zuker &amp; Stiegler
+        1981) with the DNA energy model of SantaLucia &amp; Hicks (2004):
+        Watson–Crick stacks, single mismatches, terminal mismatches, dangling
+        ends, bulges, internal loops (with the asymmetry penalty) and hairpin
+        loops, plus duplex initiation and terminal AT penalties. Entropies are
+        salt-corrected per base-pair step. The parameter tables were extracted
+        from Primer3's machine-readable copy of the 2004 set and checked for
+        internal consistency. Not included: multibranch loops (irrelevant at
+        primer length), tetraloop/triloop bonuses (their units in the source
+        files are inconsistent, so we leave them out rather than guess) and
+        coaxial stacking. The primer report shows the most stable structure and
+        the most stable one that pairs a 3' end, since only those can be
+        extended. Primers folded into a hairpin at the annealing temperature are
+        unavailable for priming in the kinetic model.
       </p>
 
       <h3>3 · Binding sites and products</h3>
       <p>
         Both primers are compared with both strands at every position, allowing
-        up to three mismatches (no gaps). Mismatched duplexes are scored by
-        dropping the stacks next to each mismatch. A mismatch's effect on
-        extension depends on its distance from the 3' end (×0.06 at the terminal
-        base, ×0.25 one base in, ×0.5 two in, ×0.75 three or four in), a coarse
-        summary of Kwok et al. (1990) and Stadhouders et al. (2010); the
-        mismatch type is ignored. Every forward-facing site paired with every
-        downstream reverse-facing site within 15 kb is a candidate product,
-        including single-primer products.
+        up to three mismatches (no gaps). Each candidate site is scored as a
+        duplex with the same 2004 mismatch, terminal-mismatch and dangling-end
+        parameters. A mismatch's effect on extension depends on its distance
+        from the 3' end (×0.06 at the terminal base, ×0.25 one base in, ×0.5 two
+        in, ×0.75 three or four in), a coarse summary of Kwok et al. (1990) and
+        Stadhouders et al. (2010); the mismatch type is ignored here. Every
+        forward-facing site paired with every downstream reverse-facing site
+        within 15 kb is a candidate product, including single-primer products.
+      </p>
+
+      <h3 id="benchmarks">Thermodynamics benchmarks</h3>
+      <p>
+        Errors of this implementation against reference implementations of the
+        same published models. Every number in this table is recomputed by the
+        test suite from reference data generated with Primer3 and Biopython, so
+        the page cannot claim more than the code delivers. Agreement with
+        Primer3 shows the parameters and algorithm are implemented correctly. It
+        is <em>not</em> agreement with experiment: nearest-neighbour Tm
+        predictions are typically within about 2 °C of measured values (von
+        Ahsen et al. 2001 report a standard error of 1.76 °C under PCR
+        conditions).
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Quantity</th>
+              <th scope="col">Reference</th>
+              <th scope="col">n</th>
+              <th scope="col">Mean abs. error</th>
+              <th scope="col">Median</th>
+              <th scope="col">90th pct.</th>
+              <th scope="col">Max</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="b in BENCHMARKS" :key="b.id">
+              <th scope="row">
+                {{ b.label }} <span class="text-muted">({{ b.unit }})</span>
+              </th>
+              <td>{{ b.reference }}</td>
+              <td>{{ b.n }}</td>
+              <td>{{ benchFmt(b.mae) }}</td>
+              <td>{{ benchFmt(b.median) }}</td>
+              <td>{{ benchFmt(b.p90) }}</td>
+              <td>{{ benchFmt(b.max) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Known difference: our dimers come out on average {{ dimerBias }}
+        kcal/mol less stable than Primer3's. Primer3 picks the structure with
+        the highest Tm and can count two dangling ends where SantaLucia &amp;
+        Hicks prescribe one terminal mismatch; we pick the lowest ΔG and follow
+        the published rule.
       </p>
 
       <h3>4 · Amplification, cycle by cycle</h3>
@@ -551,9 +599,10 @@
       <p>
         Template secondary structure and GC-rich regions, polymerase errors,
         chimeras, heteroduplexes, Monte Carlo at low copy numbers, melt curves,
-        additives (DMSO, betaine), touchdown, gradient, multiplex, RT and nested
-        PCR. The template is only the pasted sequence: off-target sites
-        elsewhere in a genome are not searched.
+        betaine, DMSO's effect on the polymerase (only its effect on Tm is
+        modelled), touchdown, gradient, multiplex, RT and nested PCR. The
+        template is only the pasted sequence: off-target sites elsewhere in a
+        genome are not searched.
       </p>
     </article>
   </section>
@@ -570,6 +619,7 @@ import {
   type SimulationInput,
   type SimulationResult,
 } from "~/utils/pcr/simulate";
+import { BENCHMARKS } from "~/utils/pcr/benchmarks";
 import {
   LADDERS,
   agaroseMigration,
@@ -605,6 +655,7 @@ const form = reactive<SimulationInput>({
   monovalentMm: 50,
   polymeraseId: "taq",
   units: 1.25,
+  dmsoPct: 0,
 });
 
 function loadExample(id: string) {
@@ -685,7 +736,8 @@ type NumKey =
   | "dntpUm"
   | "monovalentMm"
   | "volumeUl"
-  | "units";
+  | "units"
+  | "dmsoPct";
 const reactionFields: {
   key: NumKey;
   label: string;
@@ -721,6 +773,7 @@ const reactionFields: {
   },
   { key: "volumeUl", label: "Volume", unit: "µL", min: 5, max: 100, step: 5 },
   { key: "units", label: "Polymerase", unit: "U", min: 0, max: 10, step: 0.05 },
+  { key: "dmsoPct", label: "DMSO", unit: "%", min: 0, max: 10, step: 0.5 },
 ];
 
 // ---- Simulation (debounced) ------------------------------------------------------
@@ -739,6 +792,7 @@ const sanitize = (i: SimulationInput): SimulationInput => {
     mgMm: Math.max(0, num(i.mgMm, 1.5)),
     monovalentMm: Math.max(0, num(i.monovalentMm, 50)),
     units: Math.max(0, num(i.units, 1.25)),
+    dmsoPct: Math.min(20, Math.max(0, num(i.dmsoPct, 0))),
     protocol: {
       initialDenatureS: Math.max(0, num(p.initialDenatureS, 120)),
       denatureC: num(p.denatureC, 95),
@@ -980,6 +1034,10 @@ function ng(v: number) {
 }
 const ngul = (v: number) =>
   v >= 0.1 ? `${v.toFixed(1)} ng/µL` : `${(v * 1000).toPrecision(2)} pg/µL`;
+const benchFmt = (v: number) => (v < 0.005 ? "< 0.01" : v.toFixed(2));
+const dimerBias = BENCHMARKS.find((b) => b.id === "homodimerDG")!.bias.toFixed(
+  2,
+);
 const dg = (v?: number) => (v == null ? "none" : v >= 0 ? "> 0" : v.toFixed(1));
 </script>
 
