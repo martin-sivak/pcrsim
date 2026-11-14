@@ -60,6 +60,11 @@
             <span class="hint">
               {{ templateInfo }}
             </span>
+            <span class="text-muted text-[12.5px]">
+              Several FASTA records = a template mixture (alleles, related
+              species); add <code>fraction=0.3</code> to a header to set its
+              share.
+            </span>
           </label>
 
           <label class="flex items-center gap-2 text-[14px]">
@@ -88,7 +93,7 @@
         </div>
 
         <div class="glass card">
-          <h2 class="panel-h">Template amount</h2>
+          <h2 class="panel-h">Template amount &amp; quality</h2>
           <div class="grid grid-cols-2 gap-3">
             <label class="field">
               <span class="field-label">Amount</span>
@@ -124,6 +129,46 @@
             ≈ {{ sci(result.templateCopies ?? 0) }} template copies in the
             reaction.
           </span>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="field">
+              <span class="field-label">Mean fragment length</span>
+              <span class="unit-input">
+                <input
+                  v-model.number="form.templateFragmentBp"
+                  type="number"
+                  min="20"
+                  step="any"
+                  placeholder="intact"
+                />
+                <span>bp</span>
+              </span>
+            </label>
+            <label class="field">
+              <span class="field-label">Polymerase activity left</span>
+              <span class="unit-input">
+                <input
+                  v-model.number="opts.inhibitorPct"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="5"
+                />
+                <span>%</span>
+              </span>
+            </label>
+          </div>
+          <span class="text-muted text-[12.5px]">
+            Fragment length: for degraded or FFPE DNA (blank = intact). Activity
+            left: inhibitors carried over with the sample (100 % = none).
+          </span>
+          <label class="field">
+            <span class="field-label">Monte Carlo replicates</span>
+            <select v-model.number="opts.replicates">
+              <option :value="0">Off</option>
+              <option :value="200">200 replicates</option>
+              <option :value="1000">1000 replicates</option>
+            </select>
+          </label>
         </div>
 
         <div class="glass card">
@@ -154,6 +199,9 @@
                 {{ p.label }}
               </option>
             </select>
+            <span class="text-muted text-[12.5px]">
+              {{ polymerase.errorRateNote }}; ~{{ polymerase.rateNtPerS }} nt/s.
+            </span>
           </label>
           <div class="grid grid-cols-2 gap-3">
             <label v-for="f in reactionFields" :key="f.key" class="field">
@@ -187,7 +235,22 @@
         <template v-else>
           <!-- Summary -->
           <div class="glass card">
-            <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div class="flex items-center justify-between gap-3">
+              <span class="label">Result</span>
+              <span class="mono text-muted text-[12px]" role="status">
+                {{
+                  busy
+                    ? "computing…"
+                    : lastMs != null
+                      ? `computed in ${lastMs} ms`
+                      : "up to date"
+                }}
+              </span>
+            </div>
+            <div
+              class="grid grid-cols-2 gap-4 sm:grid-cols-3"
+              :class="{ 'opacity-60': busy }"
+            >
               <div
                 v-for="s in summary"
                 :key="s.label"
@@ -287,6 +350,7 @@
                     <th scope="col">Size</th>
                     <th scope="col">Amount</th>
                     <th scope="col">Copies</th>
+                    <th scope="col">Error-free</th>
                     <th scope="col">Where</th>
                   </tr>
                 </thead>
@@ -303,8 +367,16 @@
                       <span class="text-muted">({{ ngul(p.concNgUl) }})</span>
                     </td>
                     <td>{{ sci(p.copies) }}</td>
+                    <td>
+                      {{
+                        p.errorFree != null && p.doublings
+                          ? `${Math.round(p.errorFree * 100)} %`
+                          : "—"
+                      }}
+                    </td>
                     <td class="where text-muted text-[13px]">
-                      {{ p.label }} · {{ p.detail }}
+                      <template v-if="p.template">{{ p.template }} · </template
+                      >{{ p.label }} · {{ p.detail }}
                     </td>
                   </tr>
                 </tbody>
@@ -321,6 +393,107 @@
               </summary>
               <pre class="wrap">{{ target.sequence }}</pre>
             </details>
+          </div>
+
+          <!-- Diagnostics -->
+          <div v-if="diagnostics.length" class="glass card">
+            <h2 class="panel-h">Why the target behaves this way</h2>
+            <div class="table-wrap">
+              <table>
+                <tbody>
+                  <tr v-for="d in diagnostics" :key="d.label">
+                    <th scope="row">{{ d.label }}</th>
+                    <td>{{ d.value }}</td>
+                    <td class="where text-muted text-[13px]">{{ d.note }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Mixture -->
+          <div v-if="(result.templates?.length ?? 0) > 1" class="glass card">
+            <h2 class="panel-h">Template mixture</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Template</th>
+                    <th scope="col">Length</th>
+                    <th scope="col">Share</th>
+                    <th scope="col">Copies</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="t in result.templates" :key="t.name">
+                    <th scope="row">{{ t.name }}</th>
+                    <td>{{ t.length.toLocaleString("en") }} bp</td>
+                    <td>{{ Math.round(t.fraction * 100) }} %</td>
+                    <td>{{ sci(t.copies) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p v-if="result.chimeras?.length" class="m-0 text-[14.5px]">
+              <template v-for="(c, i) in result.chimeras" :key="i">
+                <strong>{{ (c.fraction * 100).toPrecision(2) }} %</strong> of
+                {{ c.a }}/{{ c.b }} target molecules are expected to be chimeras
+                (templates differ at {{ c.differences }} positions over
+                {{ c.spanBp }} bp).
+              </template>
+            </p>
+            <p v-else class="text-muted m-0 text-[13px]">
+              No chimeras estimated: the target products are identical or of
+              different lengths.
+            </p>
+          </div>
+
+          <!-- Monte Carlo -->
+          <div v-if="mc" class="glass card">
+            <h2 class="panel-h">Replicates (Monte Carlo)</h2>
+            <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div class="flex flex-col gap-1">
+                <span class="label">Detected</span>
+                <span class="stat">{{ Math.round(mc.detected * 100) }} %</span>
+                <span class="text-muted text-[13px]"
+                  >of {{ mc.replicates }} replicates</span
+                >
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="label">No template</span>
+                <span class="stat">{{ Math.round(mc.dropout * 100) }} %</span>
+                <span class="text-muted text-[13px]"
+                  >Poisson:
+                  {{ Math.round(Math.exp(-mc.meanCopies) * 100) }} %</span
+                >
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="label">Mean Ct</span>
+                <span class="stat">{{
+                  mc.meanCt != null ? mc.meanCt.toFixed(1) : "—"
+                }}</span>
+                <span class="text-muted text-[13px]">target only</span>
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="label">Ct SD</span>
+                <span class="stat">{{
+                  mc.sdCt != null ? mc.sdCt.toFixed(2) : "—"
+                }}</span>
+                <span class="text-muted text-[13px]">cycles</span>
+              </div>
+            </div>
+            <CtHistogram
+              :cts="mc.cts"
+              :cycles="form.protocol.cycles"
+              :reference="mc.referenceCt"
+            />
+            <p class="text-muted m-0 text-[13px]">
+              Each replicate draws its template copies from a Poisson
+              distribution (mean {{ mc.meanCopies.toPrecision(3) }}) and
+              amplifies them as a branching process until ~10⁴ copies, after
+              which it follows the deterministic curve. Dashed line: Ct at the
+              mean input.
+            </p>
           </div>
 
           <!-- Amplification -->
@@ -615,10 +788,12 @@ import { POLYMERASES, type Protocol } from "~/utils/pcr/kinetics";
 import { massFromCopies } from "~/utils/pcr/sequence";
 import {
   DEFAULT_PROTOCOL,
-  simulate,
   type SimulationInput,
   type SimulationResult,
 } from "~/utils/pcr/simulate";
+import { runAll, type RunResult } from "~/utils/pcr/run";
+import type { MonteCarloResult } from "~/utils/pcr/stochastic";
+import type { WorkerReply } from "~/utils/pcr/worker";
 import { BENCHMARKS } from "~/utils/pcr/benchmarks";
 import {
   LADDERS,
@@ -656,7 +831,10 @@ const form = reactive<SimulationInput>({
   polymeraseId: "taq",
   units: 1.25,
   dmsoPct: 0,
+  templateFragmentBp: undefined,
 });
+// Settings kept outside SimulationInput (UI units)
+const opts = reactive({ inhibitorPct: 100, replicates: 0 });
 
 function loadExample(id: string) {
   const e = EXAMPLES.find((x) => x.id === id)!;
@@ -793,6 +971,14 @@ const sanitize = (i: SimulationInput): SimulationInput => {
     monovalentMm: Math.max(0, num(i.monovalentMm, 50)),
     units: Math.max(0, num(i.units, 1.25)),
     dmsoPct: Math.min(20, Math.max(0, num(i.dmsoPct, 0))),
+    templateFragmentBp:
+      num(i.templateFragmentBp, 0) > 0
+        ? num(i.templateFragmentBp, 0)
+        : undefined,
+    inhibitorActivity: Math.min(
+      1,
+      Math.max(0, num(opts.inhibitorPct, 100) / 100),
+    ),
     protocol: {
       initialDenatureS: Math.max(0, num(p.initialDenatureS, 120)),
       denatureC: num(p.denatureC, 95),
@@ -806,31 +992,81 @@ const sanitize = (i: SimulationInput): SimulationInput => {
   };
 };
 
-function run() {
-  const input = sanitize(snapshot());
-  const main = simulate(input);
-  const ntcRun = main.errors.length
-    ? null
-    : simulate({ ...input, templateAmount: 0 });
-  return { main, ntcRun };
-}
-const first = run();
+const request = () => ({
+  input: sanitize(snapshot()),
+  replicates: opts.replicates,
+});
+
+// First result is computed synchronously (also during prerendering)
+const first = runAll(request());
 const result = shallowRef<SimulationResult>(first.main);
-const ntc = shallowRef<SimulationResult | null>(first.ntcRun);
+const ntc = shallowRef<SimulationResult | null>(first.ntc);
+const mc = shallowRef<MonteCarloResult | null>(first.mc);
+// Timing is only shown for client runs (server and client timings differ)
+const lastMs = ref<number | null>(null);
+const busy = ref(false);
+function apply(r: RunResult) {
+  result.value = r.main;
+  ntc.value = r.ntc;
+  mc.value = r.mc;
+  lastMs.value = r.ms;
+}
+
+// Later runs go to a Web Worker so the page never freezes. A new request
+// while one is running terminates the stale job instead of queueing it.
+let worker: Worker | null = null;
+let jobId = 0;
+function createWorker(): Worker | null {
+  try {
+    const w = new Worker(
+      new URL("../../../utils/pcr/worker.ts", import.meta.url),
+      {
+        type: "module",
+      },
+    );
+    w.onmessage = (e: MessageEvent<WorkerReply>) => {
+      if (e.data.id !== jobId) return;
+      busy.value = false;
+      if (e.data.result) apply(e.data.result);
+    };
+    w.onerror = () => {
+      w.terminate();
+      worker = null;
+      busy.value = false;
+    };
+    return w;
+  } catch {
+    return null;
+  }
+}
+onMounted(() => {
+  worker = createWorker();
+});
+
 let timer: ReturnType<typeof setTimeout> | undefined;
-watch(
-  form,
-  () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      const r = run();
-      result.value = r.main;
-      ntc.value = r.ntcRun;
-    }, 150);
-  },
-  { deep: true },
-);
-onBeforeUnmount(() => clearTimeout(timer));
+function schedule() {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    const req = request();
+    if (!worker) {
+      apply(runAll(req));
+      return;
+    }
+    if (busy.value) {
+      worker.terminate();
+      worker = createWorker();
+      if (!worker) return apply(runAll(req));
+    }
+    jobId++;
+    busy.value = true;
+    worker.postMessage({ id: jobId, ...JSON.parse(JSON.stringify(req)) });
+  }, 200);
+}
+watch([form, opts], schedule, { deep: true });
+onBeforeUnmount(() => {
+  clearTimeout(timer);
+  worker?.terminate();
+});
 
 // ---- Derived views ------------------------------------------------------------------
 const levelLabel = { error: "Problem", warn: "Warning", info: "Note" } as const;
@@ -841,10 +1077,16 @@ const kindLabel = {
 } as const;
 
 const templateInfo = computed(() => {
-  const t = result.value.template;
-  if (!t) return "";
+  const ts = result.value.templates;
+  if (!ts?.length) return "";
+  if (ts.length > 1)
+    return `Mixture of ${ts.length} templates: ${ts.map((t) => `${t.name} ${Math.round(t.fraction * 100)} %`).join(", ")}`;
+  const t = result.value.template!;
   return `${t.seq.length.toLocaleString("en")} bp${t.name ? ` · ${t.name}` : ""}`;
 });
+const polymerase = computed(
+  () => POLYMERASES.find((p) => p.id === form.polymeraseId)!,
+);
 
 const target = computed(() =>
   result.value.products.find((p) => p.kind === "target"),
@@ -885,7 +1127,86 @@ const summary = computed(() => {
       value: ng(offMass),
       note: "off-target + dimers",
     },
+    {
+      label: "Error-free",
+      value:
+        t?.errorFree != null && t.doublings
+          ? `${Math.round(t.errorFree * 100)} %`
+          : "—",
+      note: t?.doublings
+        ? `of target molecules, ${t.doublings.toFixed(0)} doublings`
+        : "no target",
+    },
+    {
+      label: "Free Mg²⁺",
+      value: `${k.cycles.at(-1)!.mgFreeMm.toFixed(2)} mM`,
+      note: `at the end (start ${k.cycles[0]!.mgFreeMm.toFixed(2)})`,
+    },
   ];
+});
+
+const diagnostics = computed(() => {
+  const r = result.value;
+  const t = target.value;
+  const k = r.kinetics;
+  if (!t || !k) return [];
+  const ft = t.features;
+  const i = r.products.indexOf(t);
+  const last = k.cycles.at(-1)!;
+  const p = form.protocol;
+  const pct = (x: number) => `${Math.round(x * 100)} %`;
+  const rows: { label: string; value: string; note: string }[] = [];
+  if (ft) {
+    rows.push({
+      label: "Denaturation",
+      value: `${pct(ft.denature)} melts`,
+      note: `Most stable 100 bp domain: Tm ≈ ${ft.domainTm.toFixed(1)} °C vs ${p.denatureC} °C`,
+    });
+    rows.push({
+      label: "Primer sites",
+      value: ft.siteLoss > 0.005 ? `−${pct(ft.siteLoss)} priming` : "open",
+      note:
+        ft.siteDG != null && ft.siteDG < -1
+          ? `Template structure at a site, ΔG ${ft.siteDG.toFixed(1)} kcal/mol at ${p.annealC} °C`
+          : "No significant template structure at the primer sites",
+    });
+    const pause = Math.max(ft.pauseA, ft.pauseB);
+    rows.push({
+      label: "Structure stalls",
+      value:
+        pause < 0.05
+          ? "none"
+          : `${pause < 10 ? pause.toFixed(1) : Math.round(pause)} s/strand`,
+      note:
+        ft.worstHairpinDG != null && ft.worstHairpinDG < -1
+          ? `Strongest hairpin in the amplicon: ΔG ${ft.worstHairpinDG.toFixed(1)} kcal/mol at ${p.extendC} °C`
+          : t.length > 2000
+            ? "Not scanned (amplicon > 2 kb)"
+            : "No stable hairpin at the extension temperature",
+    });
+    if (ft.integrity < 1)
+      rows.push({
+        label: "Template integrity",
+        value: `${(ft.integrity * 100).toPrecision(2)} % intact`,
+        note: `Fragments of ~${form.templateFragmentBp} bp vs a ${t.length} bp amplicon`,
+      });
+  }
+  rows.push({
+    label: "Extension",
+    value: `${pct(k.amplicons[i]!.extensionCompletion)} finish`,
+    note: `${polymerase.value.label}, ${p.extendS} s per cycle`,
+  });
+  rows.push({
+    label: "Polymerase at the end",
+    value: `${pct(last.enzymeActivity)} active`,
+    note: `Heat inactivation; capacity factor ${last.capacity.toFixed(2)} in the last cycle`,
+  });
+  rows.push({
+    label: "Reagents left",
+    value: `primers ${pct(Math.min(...last.primerFraction))}, dNTPs ${pct(last.dntpFraction)}`,
+    note: `Pyrophosphate ${last.ppiUm.toFixed(0)} µM; free Mg²⁺ ${k.cycles[0]!.mgFreeMm.toFixed(2)} → ${last.mgFreeMm.toFixed(2)} mM`,
+  });
+  return rows;
 });
 
 const structures = computed(() => {
@@ -1054,6 +1375,12 @@ const dg = (v?: number) => (v == null ? "none" : v >= 0 ? "> 0" : v.toFixed(1));
   --series-3: #199e70;
 }
 
+.stat {
+  font-size: clamp(22px, 2.4vw, 30px);
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
 .panel-h {
   margin: 0;
   font-size: 18px;
