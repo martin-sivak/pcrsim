@@ -1653,6 +1653,65 @@
       </p>
 
       <p>
+        <strong>Whole-genome melting.</strong> The melt model run on complete
+        genome sequences from NCBI, against measured melting temperatures
+        compiled by Khandelwal &amp; Bhyravabhotla (2010) from Mandel et al.
+        (1970), Owen &amp; Jackman (1982), Blake (1987), Ussery (2001) and
+        Schildkraut &amp; Lifson (1965). Na⁺ only.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Set</th>
+              <th scope="col">n</th>
+              <th scope="col">Range</th>
+              <th scope="col">Mean abs. error</th>
+              <th scope="col">Max</th>
+              <th scope="col">Bias</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">23 genomes (bacteria, yeast)</th>
+              <td>{{ GENOME_TM_BENCHMARK.genomes.n }}</td>
+              <td>
+                {{ GENOME_TM_BENCHMARK.genomes.gcRange }},
+                {{ GENOME_TM_BENCHMARK.genomes.naRange }}
+              </td>
+              <td>{{ GENOME_TM_BENCHMARK.genomes.mae.toFixed(2) }} °C</td>
+              <td>{{ GENOME_TM_BENCHMARK.genomes.max.toFixed(2) }} °C</td>
+              <td>{{ signed(GENOME_TM_BENCHMARK.genomes.bias) }} °C</td>
+            </tr>
+            <tr>
+              <th scope="row"><em>E. coli</em> at several salts</th>
+              <td>{{ GENOME_TM_BENCHMARK.ecoli.n }}</td>
+              <td>{{ GENOME_TM_BENCHMARK.ecoli.naRange }}</td>
+              <td>{{ GENOME_TM_BENCHMARK.ecoli.mae.toFixed(2) }} °C</td>
+              <td>{{ GENOME_TM_BENCHMARK.ecoli.max.toFixed(2) }} °C</td>
+              <td>{{ signed(GENOME_TM_BENCHMARK.ecoli.bias) }} °C</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Across genomes from 26 % to 73 % GC the model's absorbance midpoint is
+        within {{ GENOME_TM_BENCHMARK.genomes.mae.toFixed(1) }} °C on average.
+        The <em>E. coli</em> salt series is predicted about
+        {{ GENOME_TM_BENCHMARK.ecoli.bias.toFixed(1) }} °C too high. Almost all
+        of that comes from the 1965 Schildkraut &amp; Lifson measurements, at
+        the lowest and highest salt. <em>E. coli</em> measured by other labs at
+        similar salt agrees within 0.6 °C, and the labs themselves differ by 5
+        °C at 0.015–0.016 M, so part of the gap is measurement spread. The rest
+        is the salt dependence of the Frank-Kamenetskii relation the model is
+        anchored to, which runs about 3.5 °C above this series at 0.6 M. The
+        genomic data partly overlap the data such polymer relations were fitted
+        on, so this is strong support, but not a fully independent test.
+        Reproduce with <code>npm run test:genomes</code> after fetching the
+        sequences (~75 MB).
+      </p>
+
+      <p>
         <strong>Primer Tm against measured melting temperatures.</strong>
         {{ MEASURED_TM_BENCHMARK.n }} UV-melting measurements of
         {{ MEASURED_TM_BENCHMARK.sequences }} DNA duplexes (15–30 bp) at
@@ -1737,9 +1796,11 @@ import {
   BENCHMARKS,
   DILUTION_BENCHMARK,
   LOW_COPY_BENCHMARK,
+  GENOME_TM_BENCHMARK,
   MEASURED_TM_BENCHMARK,
   MELT_BENCHMARK,
 } from "~/utils/pcr/benchmarks";
+const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`;
 const dilutionMeans = {
   model:
     DILUTION_BENCHMARK.reduce((s, r) => s + r.modelMae, 0) /

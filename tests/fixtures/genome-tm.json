@@ -1,0 +1,268 @@
+{
+  "source": "Khandelwal & Bhyravabhotla 2010 PLoS ONE 5:e12433, Tables 3\u20134 (CC BY), transcribed",
+  "generator": "scripts/bench/gen_genome_tm_fixtures.py",
+  "rows": [
+    {
+      "organism": "Cytophaga hutchinsonii",
+      "accessions": ["NC_008255"],
+      "naM": 0.016,
+      "tm": 70.2,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Lactobacillus acidophilus",
+      "accessions": ["NC_006814"],
+      "naM": 0.016,
+      "tm": 67.9,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Lactobacillus bulgaricus",
+      "accessions": ["NC_008054"],
+      "naM": 0.016,
+      "tm": 74.9,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Lactobacillus fermentum",
+      "accessions": ["NC_010610"],
+      "naM": 0.016,
+      "tm": 75.6,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Leptospira interrogans (chr. II)",
+      "accessions": ["NC_004343"],
+      "naM": 0.016,
+      "tm": 68.4,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Leptospira borgpetersenii",
+      "accessions": ["NC_008508"],
+      "naM": 0.016,
+      "tm": 72.4,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Mycoplasma arthritidis",
+      "accessions": ["NC_011025"],
+      "naM": 0.016,
+      "tm": 65.9,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Micrococcus luteus",
+      "accessions": ["NC_012803"],
+      "naM": 0.016,
+      "tm": 84.9,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Nitrobacter winogradskyi",
+      "accessions": ["NC_007406"],
+      "naM": 0.016,
+      "tm": 81.0,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Pseudoalteromonas atlantica",
+      "accessions": ["NC_008228"],
+      "naM": 0.016,
+      "tm": 71.2,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Burkholderia (Pseudomonas) pseudomallei",
+      "accessions": ["NC_006350"],
+      "naM": 0.016,
+      "tm": 84.3,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Stenotrophomonas maltophilia",
+      "accessions": ["NC_010943"],
+      "naM": 0.016,
+      "tm": 83.1,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Pseudomonas fluorescens",
+      "accessions": ["NC_004129"],
+      "naM": 0.016,
+      "tm": 80.1,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Shewanella putrefaciens",
+      "accessions": ["NC_009438"],
+      "naM": 0.016,
+      "tm": 73.2,
+      "source": "Owen & Jackman 1982"
+    },
+    {
+      "organism": "Bacillus subtilis",
+      "accessions": ["NC_000964"],
+      "naM": 0.0732,
+      "tm": 82.1,
+      "source": "Blake 1987"
+    },
+    {
+      "organism": "Clostridium perfringens",
+      "accessions": ["NC_003366"],
+      "naM": 0.0732,
+      "tm": 75.1,
+      "source": "Blake 1987"
+    },
+    {
+      "organism": "Micrococcus luteus",
+      "accessions": ["NC_012803"],
+      "naM": 0.0732,
+      "tm": 94.5,
+      "source": "Blake 1987"
+    },
+    {
+      "organism": "Pseudomonas fluorescens",
+      "accessions": ["NC_004129"],
+      "naM": 0.0732,
+      "tm": 89.8,
+      "source": "Blake 1987"
+    },
+    {
+      "organism": "Bacillus subtilis",
+      "accessions": ["NC_000964"],
+      "naM": 0.15,
+      "tm": 87.0,
+      "source": "Ussery 2001"
+    },
+    {
+      "organism": "Deinococcus radiodurans",
+      "accessions": ["NC_001263"],
+      "naM": 0.15,
+      "tm": 97.0,
+      "source": "Ussery 2001"
+    },
+    {
+      "organism": "Mycobacterium leprae",
+      "accessions": ["NC_002677"],
+      "naM": 0.15,
+      "tm": 93.0,
+      "source": "Ussery 2001"
+    },
+    {
+      "organism": "Saccharomyces cerevisiae (16 chromosomes)",
+      "accessions": [
+        "NC_001133",
+        "NC_001134",
+        "NC_001135",
+        "NC_001136",
+        "NC_001137",
+        "NC_001138",
+        "NC_001139",
+        "NC_001140",
+        "NC_001141",
+        "NC_001142",
+        "NC_001143",
+        "NC_001144",
+        "NC_001145",
+        "NC_001146",
+        "NC_001147",
+        "NC_001148"
+      ],
+      "naM": 0.15,
+      "tm": 82.5,
+      "source": "Ussery 2001"
+    },
+    {
+      "organism": "Ureaplasma urealyticum",
+      "accessions": ["NC_011374"],
+      "naM": 0.15,
+      "tm": 78.0,
+      "source": "Ussery 2001"
+    },
+    {
+      "organism": "Escherichia coli",
+      "accessions": ["NC_000913"],
+      "naM": 0.015,
+      "tm": 70.7,
+      "source": "Schildkraut & Lifson 1965"
+    },
+    {
+      "organism": "Escherichia coli",
+      "accessions": ["NC_000913"],
+      "naM": 0.016,
+      "tm": 75.7,
+      "source": "Mandel 1970"
+    },
+    {
+      "organism": "Escherichia coli",
+      "accessions": ["NC_000913"],
+      "naM": 0.0732,
+      "tm": 85.7,
+      "source": "Blake 1987"
+    },
+    {
+      "organism": "Escherichia coli",
+      "accessions": ["NC_000913"],
+      "naM": 0.075,
+      "tm": 83.3,
+      "source": "Schildkraut & Lifson 1965"
+    },
+    {
+      "organism": "Escherichia coli",
+      "accessions": ["NC_000913"],
+      "naM": 0.01,
+      "tm": 68.7,
+      "source": "Schildkraut & Lifson 1965"
+    },
+    {
+      "organism": "Escherichia coli",
+      "accessions": ["NC_000913"],
+      "naM": 0.02,
+      "tm": 73.4,
+      "source": "Schildkraut & Lifson 1965"
+    },
+    {
+      "organism": "Escherichia coli",
+      "accessions": ["NC_000913"],
+      "naM": 0.035,
+      "tm": 77.1,
+      "source": "Schildkraut & Lifson 1965"
+    },
+    {
+      "organism": "Escherichia coli",
+      "accessions": ["NC_000913"],
+      "naM": 0.05,
+      "tm": 80.0,
+      "source": "Schildkraut & Lifson 1965"
+    },
+    {
+      "organism": "Escherichia coli",
+      "accessions": ["NC_000913"],
+      "naM": 0.1,
+      "tm": 86.5,
+      "source": "Schildkraut & Lifson 1965"
+    },
+    {
+      "organism": "Escherichia coli",
+      "accessions": ["NC_000913"],
+      "naM": 0.12,
+      "tm": 86.0,
+      "source": "Schildkraut & Lifson 1965"
+    },
+    {
+      "organism": "Escherichia coli",
+      "accessions": ["NC_000913"],
+      "naM": 0.195,
+      "tm": 88.7,
+      "source": "Schildkraut & Lifson 1965"
+    },
+    {
+      "organism": "Escherichia coli",
+      "accessions": ["NC_000913"],
+      "naM": 0.6,
+      "tm": 93.9,
+      "source": "Schildkraut & Lifson 1965"
+    }
+  ]
+}

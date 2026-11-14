@@ -284,3 +284,108 @@ export function findPeaks(
   }
   return out;
 }
+
+// =============================================================================
+// Streaming solver for very long DNA (whole genomes).
+//
+// Same model as meltState, minus the strand-separation term (irrelevant for
+// megabase duplexes), in O(1) memory: the mean paired fraction is the
+// derivative of ln Z with respect to a small field h applied to every closed
+// base pair, θ = ∂lnZ/∂h / L, taken by a central difference from two forward
+// passes. Stacks are pre-encoded once per sequence.
+// =============================================================================
+
+const STACK_CODES = (() => {
+  const b = "ACGT";
+  const keys: string[] = [];
+  for (const x of b) for (const y of b) keys.push(x + y);
+  return keys;
+})();
+const NON_ACGT = 255;
+
+/** Encode each dinucleotide step as 0–15 (A,C,G,T order) or 255 */
+export function encodeStacks(seq: string): Uint8Array {
+  const idx: Record<string, number> = { A: 0, C: 1, G: 2, T: 3 };
+  const out = new Uint8Array(Math.max(0, seq.length - 1));
+  for (let i = 0; i < seq.length - 1; i++) {
+    const a = idx[seq[i]!];
+    const b = idx[seq[i + 1]!];
+    out[i] = a == null || b == null ? NON_ACGT : a * 4 + b;
+  }
+  return out;
+}
+
+function logZStream(
+  stacks: Uint8Array,
+  w: Float64Array,
+  wall: number,
+  field: number,
+): number {
+  const e = Math.exp(field);
+  // first base pair: closed (weight e) or open (1)
+  let c = e;
+  let o = 1;
+  let logScale = 0;
+  for (let i = 0; i < stacks.length; i++) {
+    const code = stacks[i]!;
+    const wi = code === NON_ACGT ? 1 : w[code]!;
+    const nc = (c * wi + o * wall) * e;
+    const no = c * wall + o;
+    const s = nc + no;
+    c = nc / s;
+    o = no / s;
+    logScale += Math.log(s);
+  }
+  return logScale + Math.log(c + o);
+}
+
+/** Mean fraction of base pairs closed at tC for a long duplex (streaming) */
+export function pairedFractionLong(
+  stacks: Uint8Array,
+  tC: number,
+  salt: SaltConditions,
+  opts: { sigma?: number } = {},
+): number {
+  const L = stacks.length + 1;
+  const T = tC + KELVIN + DMSO_TM_PER_PCT * (salt.dmsoPct ?? 0);
+  const RT = (R / 1000) * T;
+  const kappa = polymerKappa(salt);
+  const w = new Float64Array(16);
+  STACK_CODES.forEach((k, code) => {
+    const p = NN_WC[k]!;
+    const gc = (isGC(k[0]!) ? 1 : 0) + (isGC(k[1]!) ? 1 : 0);
+    const dS = p[1] + p[0] * 1000 * kappa[gc]!;
+    w[code] = Math.exp(-(p[0] - (T * dS) / 1000) / RT);
+  });
+  const wall = Math.sqrt(opts.sigma ?? MELT_SIGMA);
+  const h = 1e-3;
+  const theta =
+    (logZStream(stacks, w, wall, h) - logZStream(stacks, w, wall, -h)) /
+    (2 * h * L);
+  return Math.min(1, Math.max(0, theta));
+}
+
+/**
+ * Absorbance midpoint (half the base pairs open) of a genome made of one or
+ * more chromosomes, weighting each by its length. Bisection on temperature.
+ */
+export function genomeMidpointTm(
+  chromosomes: Uint8Array[],
+  salt: SaltConditions,
+  lo = 40,
+  hi = 120,
+  tol = 0.005,
+): number {
+  const total = chromosomes.reduce((s, c) => s + c.length + 1, 0);
+  const paired = (t: number) =>
+    chromosomes.reduce(
+      (s, c) => s + (c.length + 1) * pairedFractionLong(c, t, salt),
+      0,
+    ) / total;
+  while (hi - lo > tol) {
+    const mid = (lo + hi) / 2;
+    if (paired(mid) > 0.5) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}

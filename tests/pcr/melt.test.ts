@@ -100,3 +100,22 @@ describe("melt model", () => {
     expect(p[0]!.t).toBeCloseTo(82, 6);
   });
 });
+
+describe("streaming solver for genomes", async () => {
+  const { encodeStacks, pairedFractionLong, meltState } = await import(
+    "../../utils/pcr/melt"
+  );
+  it("matches the full forward–backward solution on a 2 kb duplex", () => {
+    // compared while the strands are still associated (the streaming solver
+    // has no strand-separation term; irrelevant for megabase genomes)
+    const s = rnd(2000, 31, 0.5);
+    for (const t of [80, 86, 88, 89, 90]) {
+      // meltState includes the (negligible) strand-separation term; compare
+      // with its paired fraction conditional on being bound
+      const full = meltState(s, t, salt, { strandM: 1 });
+      const stream = pairedFractionLong(encodeStacks(s), t, salt);
+      expect(full.bound).toBeGreaterThan(0.99);
+      expect(Math.abs(stream - full.paired / full.bound)).toBeLessThan(1e-4);
+    }
+  });
+});

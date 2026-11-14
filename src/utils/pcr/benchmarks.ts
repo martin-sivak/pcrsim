@@ -221,3 +221,29 @@ export const MEASURED_TM_BENCHMARK = {
   /** Mean signed error near 1 M Na+ (79 measurements at 1.02 M), both methods */
   biasAt1M: 1.16,
 };
+
+/**
+ * Whole-genome melting: model absorbance midpoint vs measured Tm of 23
+ * genomes and an E. coli salt series (Tables 3–4 of Khandelwal &
+ * Bhyravabhotla 2010; primary data Mandel 1970, Owen & Jackman 1982,
+ * Blake 1987, Ussery 2001, Schildkraut & Lifson 1965). Na+ only. °C.
+ */
+export const GENOME_TM_BENCHMARK = {
+  genomes: {
+    n: 23,
+    gcRange: "26–73 % GC",
+    naRange: "0.016–0.15 M Na⁺",
+    mae: 0.87,
+    median: 0.8,
+    max: 2.72,
+    bias: -0.37,
+  },
+  ecoli: {
+    n: 12,
+    naRange: "0.01–0.6 M Na⁺",
+    mae: 2.53,
+    median: 2.69,
+    max: 4.68,
+    bias: 2.37,
+  },
+};
