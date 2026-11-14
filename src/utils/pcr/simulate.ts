@@ -29,6 +29,7 @@ import {
   RATE_CV,
   competitiveTheta,
   primingProbability,
+  rateAt,
   simulateAmplification,
   type AmpliconSpec,
   type KineticsInput,
@@ -95,6 +96,28 @@ export const DEFAULT_PROTOCOL: Protocol = {
   extendC: 72,
   extendS: 30,
   cycles: 30,
+};
+
+/**
+ * Typical two-step qPCR protocol (combined annealing/extension at 60 °C)
+ * and reaction (20 µL, hot-start enzyme, 0.3 µM primers, 3 mM Mg2+ as in
+ * common SYBR master mixes). A starting point, not a vendor protocol.
+ */
+export const QPCR_PRESET = {
+  protocol: {
+    initialDenatureS: 120,
+    denatureC: 95,
+    denatureS: 15,
+    annealC: 60,
+    annealS: 30,
+    extendC: 60,
+    extendS: 30,
+    cycles: 40,
+  } satisfies Protocol,
+  volumeUl: 20,
+  primerUm: 0.3,
+  mgMm: 3,
+  dntpUm: 200,
 };
 
 export interface ProductFeatures {
@@ -371,7 +394,7 @@ export function simulate(input: SimulationInput): SimulationResult {
       if (!cache.has(strand))
         cache.set(
           strand,
-          structurePause(strand, p.extendC, salt, pol.rateNtPerS),
+          structurePause(strand, p.extendC, salt, rateAt(pol, p.extendC)),
         );
       return cache.get(strand)!;
     };
@@ -657,7 +680,7 @@ function outcomeWarnings(
       const pause = Math.max(ft?.pauseA ?? 0, ft?.pauseB ?? 0);
       const need = Math.ceil(
         target.length /
-          (pol.rateNtPerS *
+          (rateAt(pol, p.extendC) *
             (input.inhibitorActivity ?? 1) *
             (1 - 1.645 * RATE_CV)) +
           (target.length / pol.processivityNt) * REBIND_S +

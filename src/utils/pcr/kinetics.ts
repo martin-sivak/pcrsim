@@ -68,7 +68,7 @@ export { phi };
 export interface Polymerase {
   id: string;
   label: string;
-  /** Extension rate at the extension temperature, nt/s */
+  /** Extension rate at 70–80 °C, nt/s (see rateTemperatureFactor) */
   rateNtPerS: number;
   /** Mean nucleotides added per binding event */
   processivityNt: number;
@@ -298,6 +298,38 @@ export function extensionCompletion(
   return phi((v - needed) / (RATE_CV * v));
 }
 
+/**
+ * Taq extension rate vs temperature, Innis et al. (1988) PNAS 85:9436:
+ * ~60 nt/s at 70 °C, 24 at 55 °C, 1.5 at 37 °C, 0.25 at 22 °C. Log-linear
+ * interpolation between those points, flat above 70 °C (they report > 60
+ * nt/s up to ~80 °C). Returned relative to 70 °C. ASSUMED to have the same
+ * shape for the other enzymes.
+ */
+const INNIS: [number, number][] = [
+  [22, 0.25],
+  [37, 1.5],
+  [55, 24],
+  [70, 60],
+];
+export function rateTemperatureFactor(tC: number): number {
+  if (tC >= 70) return 1;
+  if (tC <= 22) return INNIS[0]![1] / 60;
+  for (let i = 1; i < INNIS.length; i++) {
+    const [t1, r1] = INNIS[i]!;
+    const [t0, r0] = INNIS[i - 1]!;
+    if (tC <= t1) {
+      const f = (tC - t0) / (t1 - t0);
+      return Math.exp(Math.log(r0) + f * (Math.log(r1) - Math.log(r0))) / 60;
+    }
+  }
+  return 1;
+}
+
+/** Polymerase extension rate at temperature tC, nt/s */
+export function rateAt(pol: Polymerase, tC: number): number {
+  return pol.rateNtPerS * rateTemperatureFactor(tC);
+}
+
 /** First-order inactivation rate (min⁻¹) at temperature T, log-linear between the two half-lives */
 export function inactivationRate(pol: Polymerase, tC: number): number {
   const slope = Math.log(pol.halfLife95Min / pol.halfLife975Min) / 2.5;
@@ -437,7 +469,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
     const mgFactor = mgActivity(mgFree);
     const dntpEach = (dntp / 4 / (V * AVOGADRO)) * 1e6; // µM
     const v =
-      pol.rateNtPerS *
+      rateAt(pol, pr.extendC) *
       (dntpEach / (DNTP_KM_UM + dntpEach) / dntpRef) *
       mgFactor *
       inhib;

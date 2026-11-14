@@ -262,3 +262,24 @@ describe("whole-reaction effects", () => {
     expect(c.at(-1)!.mgFreeMm).toBeLessThan(c[0]!.mgFreeMm);
   });
 });
+
+describe("temperature-dependent extension (Innis et al. 1988)", () => {
+  it("reproduces the measured Taq rates", async () => {
+    const { rateAt, POLYMERASES: P } = await import("../../utils/pcr/kinetics");
+    const taq = P[0]!;
+    expect(rateAt(taq, 70)).toBeCloseTo(60, 6);
+    expect(rateAt(taq, 55)).toBeCloseTo(24, 6);
+    expect(rateAt(taq, 37)).toBeCloseTo(1.5, 6);
+    expect(rateAt(taq, 22)).toBeCloseTo(0.25, 6);
+    expect(rateAt(taq, 60)).toBeGreaterThan(24);
+    expect(rateAt(taq, 60)).toBeLessThan(60);
+  });
+
+  it("long products need more time in two-step cycling at 60 °C", () => {
+    const at72 = run({}, { extendC: 72, extendS: 5 }).kinetics!.amplicons[0]!
+      .extensionCompletion;
+    const at60 = run({}, { extendC: 60, extendS: 5 }).kinetics!.amplicons[0]!
+      .extensionCompletion;
+    expect(at60).toBeLessThan(at72);
+  });
+});
