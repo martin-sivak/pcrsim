@@ -119,3 +119,52 @@ describe("streaming solver for genomes", async () => {
     }
   });
 });
+
+describe("salt dependence of long-DNA melting", async () => {
+  const { longDuplexTm } = await import("../../utils/pcr/template");
+  const { meltCurve } = await import("../../utils/pcr/melt");
+  const tm = (gc: number, mon: number, mgFree: number) =>
+    longDuplexTm(gc, 1e9, {
+      monovalentMm: mon,
+      mgMm: 0,
+      dntpMm: 0,
+      oligoNm: 1,
+      mgFreeMm: mgFree,
+    });
+
+  it("rises monotonically with free Mg2+ at every GC content", () => {
+    for (const gc of [0.2, 0.5, 0.8, 1]) {
+      const mg = [0, 0.1, 0.2, 0.5, 1, 2, 5, 10].map((m) => tm(gc, 50, m));
+      for (let i = 1; i < mg.length; i++)
+        expect(mg[i]).toBeGreaterThan(mg[i - 1]!);
+    }
+  });
+
+  it("rises monotonically with monovalent ions, with or without Mg2+", () => {
+    for (const mgFree of [0, 1]) {
+      const mon = [10, 20, 50, 100, 200].map((m) => tm(0.5, m, mgFree));
+      for (let i = 1; i < mon.length; i++)
+        expect(mon[i]).toBeGreaterThan(mon[i - 1]!);
+    }
+  });
+
+  it("has no step when Mg2+ crosses into the mixed-salt regime", () => {
+    // free Mg 0.12 → 0.13 mM must change Tm only slightly
+    expect(Math.abs(tm(0.5, 50, 0.13) - tm(0.5, 50, 0.12))).toBeLessThan(0.3);
+  });
+
+  it("melt peaks move up with Mg2+ for AT- and GC-rich products", () => {
+    for (const gc of [0.35, 0.7]) {
+      const s = rnd(300, 41, gc);
+      const peak = (mg: number) => {
+        const c = meltCurve(
+          s,
+          { monovalentMm: 50, mgMm: mg, dntpMm: 0, oligoNm: 1 },
+          { tMin: 60, tMax: 115 },
+        );
+        return c.peaks.slice().sort((a, b) => b.height - a.height)[0]!.t;
+      };
+      expect(peak(5)).toBeGreaterThan(peak(0.5) + 1);
+    }
+  });
+});

@@ -1654,16 +1654,17 @@
           rel="noopener"
           >Frank-Kamenetskii (1971)</a
         >
-        for the buffer's monovalent ions, plus the
-        <a
-          href="https://doi.org/10.1021/bi702363u"
+        for the buffer's ions, with Mg²⁺ counted as a Na⁺ equivalent, [Na⁺]<sub
+          >eq</sub
+        >
+        = [Mon⁺] + 120·√[free Mg²⁺] mM (<a
+          href="https://doi.org/10.1093/clinchem/47.11.1956"
           class="cite"
           target="_blank"
           rel="noopener"
-          >Owczarzy 2008</a
-        >
-        Mg²⁺ increment. With that anchoring, the model's absorbance midpoint
-        reproduces
+          >von Ahsen et al. 2001</a
+        >), so melting rises steadily with both Mg²⁺ and K⁺. With that
+        anchoring, the model's absorbance midpoint reproduces
         <a
           href="https://doi.org/10.1016/s0022-2836(62)80066-7"
           class="cite"
@@ -1671,11 +1672,16 @@
           rel="noopener"
           >Marmur &amp; Doty (1962)</a
         >
-        to within 0.7 °C for 40–60 % GC.
+        to within {{ MELT_BENCHMARK.mae.toFixed(2) }} °C on average (max
+        {{ MELT_BENCHMARK.max.toFixed(2) }} °C) for 30–70 % GC.
       </p>
       <p class="bench">
-        <strong>Limits:</strong> the Mg²⁺ increment is extrapolated from
-        oligonucleotides to long DNA; SYBR binding (which stabilises the
+        <strong>Limits:</strong> the Na⁺-equivalent rule for Mg²⁺ was derived
+        for oligonucleotides and none of the long-DNA benchmarks contain Mg²⁺,
+        so absolute melting temperatures in PCR buffers are the least certain
+        part of the model (an earlier version extrapolated the Owczarzy 2008
+        oligo correction instead; it lost almost all Mg²⁺ dependence and was
+        replaced after independent review). SYBR binding (which stabilises the
         duplex), dye fluorescence changing with temperature, heteroduplexes and
         the heating rate are not modelled. Even
         <a
@@ -2044,9 +2050,7 @@
       <p>
         The default (Owczarzy) model predicts about 1 °C too high on average.
         The bias is already present near 1 M Na⁺, where both salt models make
-        almost no correction (+{{
-          MEASURED_TM_BENCHMARK.biasAt1M.toFixed(1)
-        }}
+        almost no correction (+{{ MEASURED_TM_BENCHMARK.biasAt1M.toFixed(1) }}
         °C there), so it comes from the nearest-neighbour parameters. Owczarzy's
         correction carries it to every salt level, while the SantaLucia salt
         term happens to offset it at intermediate salt. The default stays

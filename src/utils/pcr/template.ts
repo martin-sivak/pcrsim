@@ -3,9 +3,9 @@
 //
 // 1. Denaturation. The fraction of product strands that separate at the
 //    denaturation temperature comes from the melt model (melt.ts: Ising
-//    model anchored to empirical long-DNA Tm, Owczarzy salt/Mg2+, DMSO),
+//    model anchored to empirical long-DNA Tm, Mg2+ as a Na+ equivalent, DMSO),
 //    so denaturation and the melt curve agree. longDuplexTm() keeps the
-//    simple closed form (Wetmur 1991 at 1 M Na+ + Owczarzy correction) as a
+//    simple closed form (Frank-Kamenetskii at the Na+ equivalent) as a
 //    cross-check.
 // 2. Primer-site accessibility. The template strand around each site
 //    (site ± 20 nt) is folded at the annealing temperature (fold.ts). If the
@@ -30,7 +30,7 @@ import {
   DMSO_TM_PER_PCT,
   KELVIN,
   R,
-  owczarzyDelta,
+  sodiumEquivalent,
   type SaltConditions,
 } from "./thermo/nn";
 import { phi } from "./math";
@@ -52,7 +52,7 @@ export function wetmurTm(gc: number, lengthBp: number, naM: number): number {
 
 /**
  * Closed-form long-duplex Tm in the reaction buffer, °C: Frank-Kamenetskii
- * (1971) for monovalent ions, the Owczarzy 2008 Mg2+ increment, Wetmur's
+ * (1971) at the von Ahsen Na+ equivalent of the buffer, Wetmur's
  * −500/L length term and DMSO. Cross-check for the melt model.
  */
 export function longDuplexTm(
@@ -60,13 +60,8 @@ export function longDuplexTm(
   lengthBp: number,
   salt: SaltConditions,
 ): number {
-  const tm = frankKamenetskiiTm(gc, salt.monovalentMm / 1000) + KELVIN;
-  const monoOnly = { ...salt, mgMm: 0, dntpMm: 0, mgFreeMm: 0 };
-  const hasMg = (salt.mgFreeMm ?? salt.mgMm) > 0;
-  const mg = hasMg ? owczarzyDelta(gc, salt) - owczarzyDelta(gc, monoOnly) : 0;
   return (
-    1 / (1 / tm + mg) -
-    KELVIN -
+    frankKamenetskiiTm(gc, sodiumEquivalent(salt)) -
     500 / lengthBp -
     DMSO_TM_PER_PCT * (salt.dmsoPct ?? 0)
   );

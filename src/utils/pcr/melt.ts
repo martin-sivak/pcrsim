@@ -11,7 +11,7 @@
 //   several °C too high: each stack class (0, 1 or 2 G·C) gets
 //   ΔS' = ΔS + ΔH·κ so that its mean stack melts at the polymer Tm of
 //   Frank-Kamenetskii (1971) for the buffer's monovalent ions, plus the
-//   Owczarzy 2008 Mg2+ increment (see polymerKappa);
+//   Mg2+ as a von Ahsen Na+ equivalent (see polymerKappa);
 //   - every internal boundary between a closed and an open region costs
 //     σ^½ (an internal loop costs σ). ASSUMED σ = 10⁻⁵; the loop-length
 //     (Jacobson–Stockmayer) entropy of Poland–Scheraga models is omitted;
@@ -28,7 +28,7 @@ import {
   KELVIN,
   NN_WC,
   R,
-  owczarzyDelta,
+  sodiumEquivalent,
   DMSO_TM_PER_PCT,
   type SaltConditions,
 } from "./thermo/nn";
@@ -38,9 +38,12 @@ export const MELT_SIGMA = 1e-5; // ASSUMED cooperativity
 // Long-DNA anchoring. Frank-Kamenetskii (1971) Biopolymers 10:2623 fitted
 // polymer-DNA melting as Tm = 176 − (2.6 − X_GC)·(36 − 7.04·log10[Na+]);
 // at 0.195 M it reduces to Marmur & Doty (1962), 69.3 + 0.41·%GC. Each
-// stack class (0, 1 or 2 G·C) is mapped so its mean stack melts at that Tm
-// for the buffer's monovalent ions; Mg2+ is added as the Owczarzy 2008
-// increment over monovalent-only conditions (an extrapolation to long DNA).
+// stack class (0, 1 or 2 G·C) is mapped so its mean stack melts at that Tm.
+// Mg2+ enters as a Na+ equivalent, [Na+]eq = [Mon+] + 120·√[free Mg2+] (mM;
+// von Ahsen et al. 2001), so Tm rises monotonically with both Mg2+ and
+// monovalent ions. (Earlier versions added the Owczarzy 2008 oligo
+// correction without its length term; that removed nearly all of its Mg2+
+// dependence and inverted it for GC-rich DNA.)
 const CLASS_KEYS = [
   ["AA", "TT", "AT", "TA"],
   ["CA", "TG", "GT", "AC", "CT", "AG", "GA", "TC"],
@@ -58,15 +61,11 @@ export function frankKamenetskiiTm(gc: number, naM: number): number {
 
 /** Per-class entropy shift κ (1/K) so stack classes reproduce polymer Tm in this buffer */
 export function polymerKappa(salt: SaltConditions): number[] {
-  const mon = salt.monovalentMm / 1000;
-  const monoOnly: SaltConditions = { ...salt, mgMm: 0, dntpMm: 0, mgFreeMm: 0 };
-  const hasMg = (salt.mgFreeMm ?? salt.mgMm) > 0;
+  const naEq = sodiumEquivalent(salt);
   return CLASS_MEAN.map(([dH, dS], g) => {
-    const f = g / 2;
-    const target = 1 / (frankKamenetskiiTm(f, mon) + KELVIN);
-    const mg = hasMg ? owczarzyDelta(f, salt) - owczarzyDelta(f, monoOnly) : 0;
+    const target = 1 / (frankKamenetskiiTm(g / 2, naEq) + KELVIN);
     // want (dS + dH·1000·κ)/(dH·1000) = 1/T  ⇒  κ = 1/T − dS/(dH·1000)
-    return target + mg - dS! / (dH! * 1000);
+    return target - dS! / (dH! * 1000);
   });
 }
 const isGC = (b: string) => b === "G" || b === "C";
