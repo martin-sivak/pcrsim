@@ -1605,8 +1605,10 @@
           rel="noopener"
           >Peccoud &amp; Jacob 1996</a
         >). That captures dropouts (<code>P = e<sup>−λ</sup></code
-        >) and the Ct spread at low input. Plateau variation and stochastic
-        primer dimers in negative replicates are not sampled.
+        >) and the Ct spread at low input. Pipetting and instrument noise
+        (typically 0.1–0.2 cycles, see the low-copy benchmark below), plateau
+        variation and stochastic primer dimers in negative replicates are not
+        sampled, so above ~100 copies real replicates spread more than these.
       </p>
 
       <h3>7 · Real-time PCR and melt curves</h3>
@@ -1813,7 +1815,12 @@
           rel="noopener"
           >Ruijter et al. 2013</a
         >; MYCN, 94 replicates per level). The Monte Carlo model is run at the
-        same nominal copy numbers, with nothing fitted to these data.
+        same nominal copy numbers, with nothing fitted to these data. Two
+        reference columns: Poisson sampling alone (the SD of log₂ k for k copies
+        drawn from a Poisson distribution, no amplification model), and the
+        model plus one constant technical SD added in quadrature, taken from the
+        15 000-copy level where sampling noise is negligible (one fitted
+        number). The observed SD carries a 95 % interval.
       </p>
       <div class="table-wrap">
         <table>
@@ -1821,28 +1828,46 @@
             <tr>
               <th scope="col">Copies</th>
               <th scope="col">Replicates</th>
-              <th scope="col">Observed Cq SD</th>
-              <th scope="col">Predicted Cq SD</th>
+              <th scope="col">Observed Cq SD (95 % CI)</th>
+              <th scope="col">Poisson only</th>
+              <th scope="col">Model</th>
+              <th scope="col">Model + technical</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="r in LOW_COPY_BENCHMARK" :key="r.copies">
               <th scope="row">{{ r.copies.toLocaleString("en") }}</th>
               <td>{{ r.replicates }}</td>
-              <td>{{ r.observedSd.toFixed(2) }}</td>
+              <td>
+                {{ r.observedSd.toFixed(2) }} ({{
+                  r.observedSdLo.toFixed(2)
+                }}–{{ r.observedSdHi.toFixed(2) }})
+              </td>
+              <td>{{ r.poissonSd.toFixed(2) }}</td>
               <td>{{ r.predictedSd.toFixed(2) }}</td>
+              <td>{{ r.withTechnicalSd.toFixed(2) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p>
-        At 15 copies the spread is dominated by sampling (Poisson) and early
-        stochastic amplification, and the model reproduces it (0.41 vs 0.45
-        cycles). From ~150 copies the observed spread levels off at 0.14–0.20
-        cycles: pipetting and instrument noise, which the model does not
-        include. Data note: in qpcR's copy of this dataset the copy-number
-        labels run opposite to the curves (the "15" curves rise first and vary
-        least); copy numbers were assigned by Cq order.
+        At 15 copies the model's
+        {{ LOW_COPY_BENCHMARK[0]!.predictedSd.toFixed(2) }} cycles sits inside
+        the observed interval, but Poisson sampling alone already gives
+        {{ LOW_COPY_BENCHMARK[0]!.poissonSd.toFixed(2) }}: the branching process
+        adds only a few hundredths of a cycle, so this row is mostly a check of
+        the sampling arithmetic, not evidence for the amplification model. From
+        ~150 copies the observed spread levels off at 0.14–0.20 cycles, which is
+        pipetting and instrument noise. With that noise added the 15- and
+        150-copy rows fit, while the 1 500-copy row (observed
+        {{ LOW_COPY_BENCHMARK[2]!.observedSd.toFixed(2) }}) is noisier than a
+        constant technical SD explains. The copy numbers are nominal values from
+        a dilution series, not counted, so a few-fold error in them would shift
+        the low-copy rows noticeably. Technical noise is not part of the
+        simulator's Monte Carlo, which therefore understates replicate spread
+        above ~100 copies. Data note: in qpcR's copy of this dataset the
+        copy-number labels run opposite to the curves (the "15" curves rise
+        first and vary least); copy numbers were assigned by Cq order.
       </p>
 
       <p>

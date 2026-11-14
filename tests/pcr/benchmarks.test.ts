@@ -38,6 +38,13 @@ describe("published validation numbers", async () => {
       expect(Math.abs(live[i]!.predictedSd - row.predictedSd)).toBeLessThan(
         0.002,
       );
+      for (const key of [
+        "observedSdLo",
+        "observedSdHi",
+        "poissonSd",
+        "withTechnicalSd",
+      ] as const)
+        expect(Math.abs(live[i]![key] - row[key])).toBeLessThan(0.002);
     });
   });
 

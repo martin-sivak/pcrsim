@@ -142,13 +142,51 @@ export const MELT_BENCHMARK = {
 /**
  * Low-copy noise: Ruijter et al. 2013 (qpcR dataset dil4reps94; MYCN,
  * 94 replicates per level) vs Monte Carlo predictions at the same nominal
- * copy numbers. No parameters fitted to these data.
+ * copy numbers. predictedSd/poissonSd: nothing fitted. withTechnicalSd adds
+ * one constant technical SD (from the 15 000-copy level) in quadrature.
+ * observedSdLo/Hi: 95 % χ² interval.
  */
 export const LOW_COPY_BENCHMARK = [
-  { copies: 15, replicates: 94, observedSd: 0.451, predictedSd: 0.414 },
-  { copies: 150, replicates: 94, observedSd: 0.188, predictedSd: 0.122 },
-  { copies: 1500, replicates: 93, observedSd: 0.2, predictedSd: 0.038 },
-  { copies: 15000, replicates: 94, observedSd: 0.143, predictedSd: 0.012 },
+  {
+    copies: 15,
+    replicates: 94,
+    observedSd: 0.451,
+    observedSdLo: 0.395,
+    observedSdHi: 0.527,
+    predictedSd: 0.414,
+    poissonSd: 0.394,
+    withTechnicalSd: 0.438,
+  },
+  {
+    copies: 150,
+    replicates: 94,
+    observedSd: 0.188,
+    observedSdLo: 0.164,
+    observedSdHi: 0.22,
+    predictedSd: 0.122,
+    poissonSd: 0.118,
+    withTechnicalSd: 0.188,
+  },
+  {
+    copies: 1500,
+    replicates: 93,
+    observedSd: 0.2,
+    observedSdLo: 0.175,
+    observedSdHi: 0.234,
+    predictedSd: 0.038,
+    poissonSd: 0.037,
+    withTechnicalSd: 0.148,
+  },
+  {
+    copies: 15000,
+    replicates: 94,
+    observedSd: 0.143,
+    observedSdLo: 0.125,
+    observedSdHi: 0.167,
+    predictedSd: 0.012,
+    poissonSd: 0.012,
+    withTechnicalSd: 0.143,
+  },
 ];
 
 /**

@@ -22,6 +22,7 @@ import {
 import { thresholdCycle } from "../../utils/pcr/qpcr";
 import { DEFAULT_PROTOCOL, simulate } from "../../utils/pcr/simulate";
 import { monteCarlo } from "../../utils/pcr/stochastic";
+import { phi as normalCdf } from "../../utils/pcr/math";
 
 type Dataset = (typeof data.datasets)[keyof typeof data.datasets];
 
@@ -198,7 +199,18 @@ export interface LowCopyRow {
   copies: number;
   replicates: number;
   observedSd: number;
+  /** 95 % CI of the observed SD (χ², n − 1 df; assumes normal Cq) */
+  observedSdLo: number;
+  observedSdHi: number;
   predictedSd: number;
+  /** Poisson sampling alone: SD of log2(k), k ~ Poisson(copies), k ≥ 1 */
+  poissonSd: number;
+  /**
+   * Model plus a constant technical SD added in quadrature. The technical SD
+   * is taken from the 15 000-copy level, where sampling noise is negligible,
+   * so this column has one fitted number.
+   */
+  withTechnicalSd: number;
   observedDetected: number;
   predictedDetected: number;
   observedMeanCq: number;
@@ -215,7 +227,7 @@ export function lowCopyBenchmark(seed = 2013): LowCopyRow[] {
   // therefore assigned by Cq order (most concentrated = 15 000), which the
   // ~3.3-cycle steps and the Poisson-sized spread at the last level confirm.
   const labels = groups.map((g) => Number(g.key)).sort((a, b) => b - a);
-  return groups
+  const rows: LowCopyRow[] = groups
     .map((g, i) => {
       const copies = labels[i]!;
       const cqs = g.curves.map((c) => thresholdCycle(c, thr));
@@ -238,17 +250,64 @@ export function lowCopyBenchmark(seed = 2013): LowCopyRow[] {
         4000,
         seed,
       );
+      const n = detected.length;
+      const ci = (q: number) =>
+        sd(detected) * Math.sqrt((n - 1) / chiSquareQuantile(q, n - 1));
       return {
         copies,
         replicates: g.curves.length,
         observedSd: sd(detected),
+        observedSdLo: ci(0.975),
+        observedSdHi: ci(0.025),
         predictedSd: mc.sdCt ?? 0,
+        poissonSd: poissonLog2Sd(copies),
+        withTechnicalSd: 0,
         observedDetected: detected.length / g.curves.length,
         predictedDetected: mc.detected,
         observedMeanCq: mean(detected),
       };
     })
     .sort((a, b) => a.copies - b.copies);
+  const top = rows.at(-1)!;
+  const tech2 = Math.max(0, top.observedSd ** 2 - top.predictedSd ** 2);
+  rows.forEach(
+    (r) => (r.withTechnicalSd = Math.sqrt(r.predictedSd ** 2 + tech2)),
+  );
+  return rows;
+}
+
+/** SD of log2(k) for k ~ Poisson(λ) conditioned on k ≥ 1 */
+export function poissonLog2Sd(lambda: number): number {
+  let w = 0;
+  let m1 = 0;
+  let m2 = 0;
+  let logP = -lambda; // log P(k = 0)
+  const hi = Math.ceil(lambda + 12 * Math.sqrt(lambda) + 20);
+  for (let k = 1; k <= hi; k++) {
+    logP += Math.log(lambda) - Math.log(k);
+    const p = Math.exp(logP);
+    const x = Math.log2(k);
+    w += p;
+    m1 += p * x;
+    m2 += p * x * x;
+  }
+  const mu = m1 / w;
+  return Math.sqrt(Math.max(0, m2 / w - mu * mu));
+}
+
+/** χ² quantile, Wilson–Hilferty (good to <1 % for df ≥ 30) */
+function chiSquareQuantile(q: number, df: number): number {
+  // inverse normal by bisection on phi
+  let lo = -8;
+  let hi = 8;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (normalCdf(mid) < q) lo = mid;
+    else hi = mid;
+  }
+  const z = (lo + hi) / 2;
+  const c = 2 / (9 * df);
+  return df * (1 - c + z * Math.sqrt(c)) ** 3;
 }
 
 // ---- Benchmark 2: dilution prediction ---------------------------------------------
