@@ -9,7 +9,8 @@
 // roughly 0–7 cycles depending on the mismatch type, internal mismatches by
 // much less (Kwok et al. 1990 Nucleic Acids Res 18:999; Stadhouders et al.
 // 2010 J Mol Diagn 12:109). We do not model mismatch type, only position.
-// Gaps (indels) are not considered. Duplex stability of mismatched sites uses
+// Sites are anchored at the primer's 3' end, so 5'-tailed primers find
+// their template site (see MIN_ANCHOR_NT). Gaps (indels) are not considered. Duplex stability of mismatched sites uses
 // the SantaLucia & Hicks (2004) mismatch, terminal-mismatch and dangling-end
 // parameters (fold.ts: siteDuplex).
 // =============================================================================
@@ -47,6 +48,9 @@ export interface BindingSite {
   /** Footprint on the top-strand coordinate system, [start, end) */
   start: number;
   end: number;
+  /** 5' primer bases left unpaired on the original template (a tail) */
+  tail: number;
+  /** Mismatches within the paired footprint (the tail is not counted) */
   mismatches: number;
   /** Distances of mismatches from the primer's 3' end */
   mismatchFrom3: number[];
@@ -67,6 +71,20 @@ export interface SearchOptions {
   maxSitesPerPrimer?: number;
 }
 
+/**
+ * Shortest 3' segment that can anchor a primer on the template. A 5' tail
+ * (restriction site, adapter, T7 promoter…) does not pair with the original
+ * template, so sites are anchored at the primer's 3' end and extended towards
+ * the 5' end only while that pays: each extra paired base scores +1, each
+ * mismatch −MISMATCH_COST, roughly the free energy of an internal mismatch
+ * (+1 to +4 kcal/mol, SantaLucia & Hicks 2004) against a stacked pair
+ * (about −1.5). Whatever lies 5' of the best segment is treated as an
+ * unpaired tail: it is copied into the product and pairs fully from the
+ * second cycle on.
+ */
+export const MIN_ANCHOR_NT = 12;
+const MISMATCH_COST = 3;
+
 /** Find binding sites of every primer on both strands of the template */
 export function findBindingSites(
   template: string,
@@ -83,34 +101,57 @@ export function findBindingSites(
   primers.forEach((primer, pi) => {
     const m = primer.length;
     if (m < 8 || m > L) return;
-    // circular templates: search across the origin as well
-    const hay = opts.circular ? template + template.slice(0, m - 1) : template;
-    const last = opts.circular ? L : L - m + 1;
+    const minK = Math.min(m, MIN_ANCHOR_NT);
+    // circular templates: pad both sides so sites can cross the origin
+    const pad = opts.circular ? m - 1 : 0;
+    const hay = opts.circular
+      ? template.slice(L - pad) + template + template.slice(0, pad)
+      : template;
     const rc = reverseComplement(primer);
     const found: BindingSite[] = [];
 
     for (const strand of ["+", "-"] as const) {
-      const needle = strand === "+" ? primer : rc;
-      for (let s = 0; s < last; s++) {
+      for (let a = pad; a < pad + L; a++) {
+        // a = template position paired with the primer's 3'-terminal base;
+        // walk towards the primer's 5' end
         let mm = 0;
-        for (let i = 0; i < m && mm <= maxMm; i++) {
-          if (needle[i] !== hay[s + i] || hay[s + i] === "N") mm++;
+        let paired = 0;
+        let bestK = 0;
+        let bestScore = -Infinity;
+        let bestMm = 0;
+        for (let j = 0; j < m; j++) {
+          const h = strand === "+" ? hay[a - j] : hay[a + j];
+          if (h === undefined) break;
+          const q = strand === "+" ? primer[m - 1 - j] : rc[j];
+          if (q !== h || h === "N") {
+            if (++mm > maxMm) break;
+          } else paired++;
+          const k = j + 1;
+          const score = paired - MISMATCH_COST * mm;
+          if (k >= minK && score >= bestScore) {
+            bestScore = score;
+            bestK = k;
+            bestMm = mm;
+          }
         }
-        if (mm > maxMm) continue;
+        if (!bestK) continue;
 
-        const footprint = hay.slice(s, s + m);
+        const k = bestK;
+        const hs = strand === "+" ? a - k + 1 : a;
+        const footprint = hay.slice(hs, hs + k);
+        const anchored = primer.slice(m - k);
         // primer-orientation view of the site, for thermodynamics
         const site = strand === "+" ? footprint : reverseComplement(footprint);
         const mismatchFrom3: number[] = [];
         let extensionFactor = 1;
-        for (let i = 0; i < m; i++) {
-          if (primer[i] !== site[i]) {
-            const d = m - 1 - i;
+        for (let i = 0; i < k; i++) {
+          if (anchored[i] !== site[i] || site[i] === "N") {
+            const d = k - 1 - i;
             mismatchFrom3.push(d);
             extensionFactor *= mismatchExtensionFactor(d);
           }
         }
-        const d = siteDuplex(primer, site);
+        const d = siteDuplex(anchored, site);
         const params: DuplexParams | null = d
           ? {
               dH: d.dH,
@@ -121,21 +162,23 @@ export function findBindingSites(
             }
           : null;
         const tm = params ? tmFromParams(params, salt) : -Infinity;
-        if (mm > 0 && tm < minTm) continue;
+        if ((bestMm > 0 || k < m) && tm < minTm) continue;
+        const start = (((hs - pad) % L) + L) % L;
         found.push({
           primer: pi,
           strand,
-          start: s,
-          end: s + m,
-          mismatches: mm,
-          mismatchFrom3: mismatchFrom3.sort((a, b) => a - b),
+          start,
+          end: start + k,
+          tail: m - k,
+          mismatches: bestMm,
+          mismatchFrom3: mismatchFrom3.sort((x, y) => x - y),
           extensionFactor,
           params,
           tm,
         });
       }
     }
-    found.sort((a, b) => b.tm - a.tm);
+    found.sort((x, y) => y.tm - x.tm);
     sites.push(...found.slice(0, cap));
   });
   return sites;
@@ -149,7 +192,10 @@ export interface Product {
   /** Forward-extending site (strand "+") and reverse-extending site ("-") */
   fwd: BindingSite;
   rev: BindingSite;
-  /** Top-strand coordinates of the amplicon, [start, end) (may wrap if circular) */
+  /**
+   * Top-strand coordinates of the primed region, [start, end) (may wrap if
+   * circular). With 5' tails, length exceeds end − start by the tail lengths.
+   */
   start: number;
   end: number;
   length: number;
@@ -186,20 +232,21 @@ export function predictProducts(
 
   for (const f of plus) {
     for (const r of minus) {
-      let length = r.end - f.start;
-      if (opts.circular) length = ((length % L) + L) % L || L;
-      if (length > maxLen) continue;
+      let span = r.end - f.start;
+      if (opts.circular) span = ((span % L) + L) % L || L;
       const pf = primers[f.primer]!;
       const pr = primers[r.primer]!;
-      if (length < Math.max(pf.length, pr.length)) continue;
+      const kf = f.end - f.start;
+      const kr = r.end - r.start;
+      if (span < Math.max(kf, kr)) continue;
+      // tails are copied in: the product carries both primers in full
+      const length = span + f.tail + r.tail;
+      if (length > maxLen) continue;
 
       const doubled = opts.circular ? template + template : template;
-      const inner = doubled.slice(
-        f.start + pf.length,
-        f.start + length - pr.length,
-      );
+      const inner = doubled.slice(f.start + kf, f.start + span - kr);
       const sequence =
-        length >= pf.length + pr.length
+        span >= kf + kr
           ? pf + inner + reverseComplement(pr)
           : pf + reverseComplement(pr).slice(pf.length + pr.length - length);
 

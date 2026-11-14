@@ -1300,11 +1300,17 @@
       <h3>3 · Binding sites and products</h3>
       <p>
         Both primers are compared with both strands at every position, allowing
-        up to three mismatches (no gaps). Each candidate site is scored as a
-        duplex with the same 2004 mismatch, terminal-mismatch and dangling-end
-        parameters. A mismatch's effect on extension depends on its distance
-        from the 3' end (×0.06 at the terminal base, ×0.25 one base in, ×0.5 two
-        in, ×0.75 three or four in), a coarse summary of
+        up to three mismatches (no gaps). Sites are anchored at the primer's 3'
+        end and extended towards the 5' end only while that pays (+1 per paired
+        base, −3 per mismatch, at least 12 nt), so a 5' tail such as a
+        restriction site, adapter or T7 promoter is recognised: it stays
+        unpaired on the original template, the first cycles prime at the
+        anchored segment's Tm, and the product carries the tails. Each candidate
+        site is scored as a duplex with the same 2004 mismatch,
+        terminal-mismatch and dangling-end parameters. A mismatch's effect on
+        extension depends on its distance from the 3' end (×0.06 at the terminal
+        base, ×0.25 one base in, ×0.5 two in, ×0.75 three or four in), a coarse
+        summary of
         <a
           href="https://doi.org/10.1093/nar/18.4.999"
           class="cite"

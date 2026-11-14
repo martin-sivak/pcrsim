@@ -29,6 +29,7 @@ import {
   RATE_CV,
   competitiveTheta,
   primingProbability,
+  annealAt,
   rateAt,
   simulateAmplification,
   type AmpliconSpec,
@@ -384,6 +385,38 @@ export function simulate(input: SimulationInput): SimulationResult {
       text: `${tagged.length} possible products; only the ${kept.length} most likely are simulated.`,
     });
 
+  // 5' tails: only the anchored 3' segment pairs with the original template,
+  // so the first cycles prime at that segment's Tm; once the tail has been
+  // copied into products the full primer binds
+  intendedPairs.forEach((_, k) => {
+    const t = kept.find((x) => x.kind === "target" && x.pair === k);
+    if (!t) return;
+    for (const site of [t.fwd, t.rev]) {
+      if (!site.tail || !site.params) continue;
+      const full = primers[site.primer]!;
+      const t1 = annealAt(p, 1);
+      const primed = primingProbability(
+        site.params,
+        t1,
+        salt,
+        input.primerUm * 1e-6,
+        p.annealS,
+      );
+      const base = `${primerNames[site.primer]} has a ${site.tail}-nt 5' tail: only its 3' ${full.length - site.tail} nt pair with the template (Tm ${site.tm.toFixed(1)} °C vs ${reports[site.primer]!.tm.toFixed(1)} °C for the full primer on product)`;
+      warnings.push(
+        primed < 0.3
+          ? {
+              level: "error",
+              text: `${base}. At ${t1} °C only ~${Math.round(primed * 100)} % of template sites are primed per cycle, so the product may never start. Anneal the first cycles near the anchored Tm, then raise the temperature.`,
+            }
+          : {
+              level: "info",
+              text: `${base}. The first cycles prime at the lower Tm (~${Math.round(primed * 100)} % per cycle at ${t1} °C); later cycles copy the tail and bind more strongly.`,
+            },
+      );
+    }
+  });
+
   const intact = (L: number) => integrityFraction(L, input.templateFragmentBp);
   const reversePrimers = new Set(intendedPairs.map(([, b]) => b));
   // Fraction of RNA molecules that become cDNA covering this product
@@ -618,7 +651,9 @@ export function simulate(input: SimulationInput): SimulationResult {
         s.mismatches === 0
           ? "exact"
           : `${s.mismatches} mismatch${s.mismatches > 1 ? "es" : ""} (${s.mismatchFrom3.map((d) => (d === 0 ? "3' end" : `${d} from 3'`)).join(", ")})`;
-      detail = `${pr.start + 1}–${pr.end} · ${name(pr.fwd.primer)} ${mm(pr.fwd)}, ${name(pr.rev.primer)} ${mm(pr.rev)}`;
+      const tail = (s: typeof pr.fwd) =>
+        s.tail ? ` + ${s.tail}-nt 5' tail` : "";
+      detail = `${pr.start + 1}–${pr.end} · ${name(pr.fwd.primer)} ${mm(pr.fwd)}${tail(pr.fwd)}, ${name(pr.rev.primer)} ${mm(pr.rev)}${tail(pr.rev)}`;
       const n = doublings(res.copies, a.templateCopies ?? 0);
       const e = errorSummary(pr.length, n, pol.errorRate);
       row = {

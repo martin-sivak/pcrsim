@@ -98,6 +98,40 @@ describe("predictProducts", () => {
     expect(p!.sequence).toBe(F + insert + reverseComplement(Rv));
   });
 
+  it("anchors 5'-tailed primers at their 3' end and copies the tails in", () => {
+    const tailF = "CCGGAATTC"; // EcoRI site with a clamp
+    const tailR = "TAATACGACTCACTATAGGG"; // T7 promoter
+    const insert = randomSeq(150, 11);
+    const t =
+      randomSeq(300) + F + insert + reverseComplement(Rv) + randomSeq(300, 5);
+    const primers = [tailF + F, tailR + Rv];
+    const sites = findBindingSites(t, primers, DEFAULT_SALT);
+    const f = sites.find((s) => s.primer === 0 && s.strand === "+")!;
+    const r = sites.find((s) => s.primer === 1 && s.strand === "-")!;
+    expect(f.mismatches).toBe(0);
+    expect(r.mismatches).toBe(0);
+    expect(f.tail).toBeGreaterThan(0);
+    expect(f.tail + f.end - f.start).toBe(primers[0]!.length);
+    expect(r.tail + r.end - r.start).toBe(primers[1]!.length);
+    const [p] = predictProducts(t, primers, sites);
+    expect(p!.kind).toBe("target");
+    expect(p!.length).toBe(primers[0]!.length + 150 + primers[1]!.length);
+    expect(p!.sequence).toBe(
+      primers[0]! + insert + reverseComplement(primers[1]!),
+    );
+  });
+
+  it("still counts internal mismatches rather than truncating at them", () => {
+    // one mismatch 10 nt from the 3' end: the full primer pairs, with 1 mismatch
+    const site = F.slice(0, 13) + (F[13] === "A" ? "C" : "A") + F.slice(14);
+    const t = randomSeq(200) + site + randomSeq(200, 2);
+    const s = findBindingSites(t, [F], DEFAULT_SALT).find(
+      (x) => x.strand === "+" && x.end === 224,
+    )!;
+    expect(s).toMatchObject({ start: 200, tail: 0, mismatches: 1 });
+    expect(s.mismatchFrom3).toEqual([10]);
+  });
+
   it("predicts a product across the origin of a circular template", () => {
     const left = randomSeq(400, 12);
     const right = randomSeq(400, 13);

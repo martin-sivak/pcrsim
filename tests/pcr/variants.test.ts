@@ -265,3 +265,20 @@ describe("annealing gradient", () => {
     expect(g[0]!.massNg).toHaveLength(r.main.products.length);
   });
 });
+
+describe("5'-tailed primers", () => {
+  it("amplify the target with the tails added, and say so", () => {
+    const r = simulate({
+      ...base,
+      forward: "CCGGAATTC" + ex.forward,
+      reverse: "TAATACGACTCACTATAGGG" + ex.reverse,
+    });
+    const t = r.products.find((p) => p.kind === "target")!;
+    expect(t).toBeDefined();
+    expect(t.length).toBe(ex.expectedProductBp + 9 + 20);
+    expect(t.massNg).toBeGreaterThan(
+      0.3 * simulate(base).products.find((p) => p.kind === "target")!.massNg,
+    );
+    expect(r.warnings.some((w) => /5' tail/.test(w.text))).toBe(true);
+  });
+});
