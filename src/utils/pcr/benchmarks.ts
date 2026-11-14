@@ -125,6 +125,26 @@ export const BENCHMARKS: BenchmarkRow[] = [
   },
 ];
 
+/**
+ * Diagnostic: the same dimers with duplex ends scored by Primer3's rule
+ * (where both strands overhang, the more stable of one terminal mismatch
+ * and two dangling ends summed) instead of SantaLucia & Hicks' single
+ * terminal mismatch. The median difference vanishes, so the end rule
+ * accounts for the bias above; the remaining negative bias is Primer3
+ * choosing structures by highest Tm where we choose the lowest ΔG.
+ */
+export const DIMER_END_RULE = {
+  homodimerDG: { n: 59, mae: 0.2, median: 0, p90: 0.74, max: 1.03, bias: -0.2 },
+  heterodimerDG: {
+    n: 29,
+    mae: 0.19,
+    median: 0,
+    p90: 0.55,
+    max: 0.76,
+    bias: -0.19,
+  },
+};
+
 // =============================================================================
 // Validation against published measurements (tests/pcr/qpcrBench.ts and
 // tests/pcr/melt.test.ts recompute every number below).

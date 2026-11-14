@@ -177,11 +177,39 @@ function stepEnergy(
 }
 
 /** Left end of a helix whose first pair is (i,j): overhangs at i−1 / j−1 */
-function leftEnd(top: string, bot: string, i: number, j: number, a: Acc) {
+/**
+ * How a duplex end with both strands overhanging is scored. "santalucia":
+ * one terminal mismatch (SantaLucia & Hicks 2004). "primer3": the more
+ * stable of that and the two dangling ends summed, as Primer3's thal does
+ * for dimers; used only to explain the benchmark difference.
+ */
+export type EndRule = "santalucia" | "primer3";
+const g37 = (v: readonly [number, number]) => v[0] - (310.15 * v[1]) / 1000;
+const sumDangles = (
+  x?: readonly [number, number],
+  y?: readonly [number, number],
+): readonly [number, number] | null =>
+  x && y ? [x[0] + y[0], x[1] + y[1]] : null;
+
+function leftEnd(
+  top: string,
+  bot: string,
+  i: number,
+  j: number,
+  a: Acc,
+  rule: EndRule = "santalucia",
+) {
   const t = i > 0 ? top[i - 1]! : null;
   const b = j > 0 ? bot[j - 1]! : null;
   if (t && b) {
     const tm = lookup(TSTACK2, t + top[i]!, b + bot[j]!);
+    if (rule === "primer3") {
+      const two = sumDangles(
+        dangleLeftTop(t, top[i]!, bot[j]!),
+        dangleLeftBottom(b, top[i]!, bot[j]!),
+      );
+      if (two && (!tm || g37(two) < g37(tm))) return a.add(two);
+    }
     if (tm) return a.add(tm);
     // both overhang but they pair: count the stronger single dangle
     const d1 = dangleLeftTop(t, top[i]!, bot[j]!);
@@ -200,11 +228,25 @@ function leftEnd(top: string, bot: string, i: number, j: number, a: Acc) {
 }
 
 /** Right end of a helix whose last pair is (i,j) */
-function rightEnd(top: string, bot: string, i: number, j: number, a: Acc) {
+function rightEnd(
+  top: string,
+  bot: string,
+  i: number,
+  j: number,
+  a: Acc,
+  rule: EndRule = "santalucia",
+) {
   const t = i + 1 < top.length ? top[i + 1]! : null;
   const b = j + 1 < bot.length ? bot[j + 1]! : null;
   if (t && b) {
     const tm = lookup(TSTACK2, top[i]! + t, bot[j]! + b);
+    if (rule === "primer3") {
+      const two = sumDangles(
+        dangleRightTop(top[i]!, t, bot[j]!),
+        dangleRightBottom(top[i]!, bot[j]!, b),
+      );
+      if (two && (!tm || g37(two) < g37(tm))) return a.add(two);
+    }
     if (tm) return a.add(tm);
     const d1 = dangleRightTop(top[i]!, t, bot[j]!);
     const d2 = dangleRightBottom(top[i]!, bot[j]!, b);
@@ -233,6 +275,7 @@ export function foldDimer(
   c: SaltConditions,
   tC = 37,
   anchor3 = false,
+  endRule: EndRule = "santalucia",
 ): FoldResult | null {
   const top = A;
   const bot = [...B].reverse().join(""); // 3'→5', bot[j] faces top[i]
@@ -254,7 +297,7 @@ export function foldDimer(
         if (!pinB3 || j === 0) {
           const a = new Acc().add(DUPLEX_INIT);
           if (isAT(top[i]!, bot[j]!)) a.add(AT_PENALTY);
-          leftEnd(top, bot, i, j, a);
+          leftEnd(top, bot, i, j, a, endRule);
           best = { g: gAt(a.dH, a.dS, T), h: a.dH, s: a.dS, n: 0, prev: -1 };
         }
         for (let i0 = i - 1; i0 >= 0 && i - i0 - 1 <= MAX_LOOP; i0--) {
@@ -293,7 +336,7 @@ export function foldDimer(
         if (e.g === Infinity || !filter(i, j)) continue;
         const a = new Acc(e.h, e.s);
         if (isAT(top[i]!, bot[j]!)) a.add(AT_PENALTY);
-        rightEnd(top, bot, i, j, a);
+        rightEnd(top, bot, i, j, a, endRule);
         const g = gAt(a.dH, a.dS, T);
         if (!best || g < best.g)
           best = { g, h: a.dH, s: a.dS, n: e.n, idx: i * m + j };

@@ -81,3 +81,17 @@ export function computeBenchmarks() {
     ),
   };
 }
+
+/** Dimer agreement when ends are scored with Primer3's rule instead (diagnostic) */
+export function computeEndRuleCheck() {
+  const p3 = (a: string, b: string) =>
+    foldDimer(a, b, P3, 37, false, "primer3")?.dG;
+  return {
+    homodimerDG: stats(
+      structRef.homodimer.map((r) => [r.dG, p3(r.seq, r.seq)]),
+    ),
+    heterodimerDG: stats(
+      structRef.heterodimer.map((r) => [r.dG, p3(r.a, r.b)]),
+    ),
+  };
+}

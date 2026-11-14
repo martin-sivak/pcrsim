@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BENCHMARKS } from "../../utils/pcr/benchmarks";
-import { computeBenchmarks } from "./benchStats";
+import { BENCHMARKS, DIMER_END_RULE } from "../../utils/pcr/benchmarks";
+import { computeBenchmarks, computeEndRuleCheck } from "./benchStats";
 
 // The site shows BENCHMARKS; this test recomputes every number from the
 // fixtures so published accuracy claims can never drift from the model.
@@ -18,6 +18,16 @@ describe("published benchmark numbers", () => {
       }
     });
   }
+  it("dimer bias vs Primer3 is the duplex-end rule", () => {
+    const check = computeEndRuleCheck();
+    for (const id of ["homodimerDG", "heterodimerDG"] as const) {
+      const s = check[id];
+      const row = DIMER_END_RULE[id];
+      expect(s.n).toBe(row.n);
+      for (const k of ["mae", "median", "p90", "max", "bias"] as const)
+        expect(Math.abs(s[k] - row[k]), `${id}.${k}`).toBeLessThan(0.006);
+    }
+  });
 });
 
 describe("published validation numbers", async () => {

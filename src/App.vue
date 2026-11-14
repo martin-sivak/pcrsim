@@ -1382,9 +1382,12 @@
         </table>
       </div>
       <p>
-        Known difference: our dimers come out on average
-        {{ dimerBias }} kcal/mol less stable than Primer3's. Primer3 picks the
-        structure with the highest Tm and can count two dangling ends where
+        Self- and cross-dimer ΔG agree with Primer3 to a median of
+        {{ dimerRow("homodimerDG").median.toFixed(2) }} and
+        {{ dimerRow("heterodimerDG").median.toFixed(2) }} kcal/mol (90 % within
+        {{ dimerRow("homodimerDG").p90.toFixed(1) }} kcal/mol), with ours on
+        average {{ dimerBias }} kcal/mol less stable. The cause is one rule.
+        Where both strands overhang a duplex end,
         <a
           href="https://doi.org/10.1146/annurev.biophys.32.110601.141800"
           class="cite"
@@ -1392,8 +1395,13 @@
           rel="noopener"
           >SantaLucia &amp; Hicks</a
         >
-        prescribe one terminal mismatch; we pick the lowest ΔG and follow the
-        published rule.
+        prescribe one terminal mismatch, while Primer3's thal also allows the
+        two dangling ends summed, which is usually more stable. Scoring ends
+        Primer3's way, the median difference drops to
+        {{ DIMER_END_RULE.homodimerDG.median.toFixed(2) }} kcal/mol, and the
+        bias reverses to {{ DIMER_END_RULE.homodimerDG.bias.toFixed(2) }}
+        because Primer3 reports the structure with the highest Tm, while we
+        report the lowest ΔG. We keep the published rule.
       </p>
 
       <h3>4 · Amplification, cycle by cycle</h3>
@@ -2170,6 +2178,7 @@ import { suggestProbe, type Chemistry } from "~/utils/pcr/qpcr";
 import type { WorkerReply } from "~/utils/pcr/worker";
 import {
   BENCHMARKS,
+  DIMER_END_RULE,
   DILUTION_BENCHMARK,
   LOW_COPY_BENCHMARK,
   GENOME_TM_BENCHMARK,
@@ -3168,9 +3177,8 @@ function ng(v: number) {
 const ngul = (v: number) =>
   v >= 0.1 ? `${v.toFixed(1)} ng/µL` : `${(v * 1000).toPrecision(2)} pg/µL`;
 const benchFmt = (v: number) => (v < 0.005 ? "< 0.01" : v.toFixed(2));
-const dimerBias = BENCHMARKS.find((b) => b.id === "homodimerDG")!.bias.toFixed(
-  2,
-);
+const dimerRow = (id: string) => BENCHMARKS.find((b) => b.id === id)!;
+const dimerBias = dimerRow("homodimerDG").bias.toFixed(2);
 const dg = (v?: number) => (v == null ? "none" : v >= 0 ? "> 0" : v.toFixed(1));
 </script>
 
