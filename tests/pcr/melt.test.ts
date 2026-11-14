@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { findPeaks, fractionPaired, meltCurve } from "../../utils/pcr/melt";
+import { gcFraction } from "../../utils/pcr/sequence";
+import { longDuplexTm } from "../../utils/pcr/template";
+
+function rnd(n: number, seed: number, gc = 0.5) {
+  let x = seed;
+  let s = "";
+  for (let i = 0; i < n; i++) {
+    x = (x * 1103515245 + 12345) % 2 ** 31;
+    const u = ((x >> 8) & 0xffff) / 65536;
+    x = (x * 1103515245 + 12345) % 2 ** 31;
+    const b = (x >> 16) & 1;
+    s += u < gc ? (b ? "G" : "C") : b ? "A" : "T";
+  }
+  return s;
+}
+const salt = { monovalentMm: 50, mgMm: 3, dntpMm: 0.8, oligoNm: 300 };
+const mainPeak = (seq: string, s = salt) =>
+  meltCurve(seq, s)
+    .peaks.slice()
+    .sort((a, b) => b.height - a.height)[0]!.t;
+
+describe("melt model", () => {
+  it("is fully paired when cold and melted when hot", () => {
+    const s = rnd(200, 1);
+    expect(fractionPaired(s, 40, salt)).toBeGreaterThan(0.999);
+    expect(fractionPaired(s, 99, salt)).toBeLessThan(0.01);
+  });
+
+  it("melting temperature rises with GC content and salt", () => {
+    expect(mainPeak(rnd(250, 3, 0.65))).toBeGreaterThan(
+      mainPeak(rnd(250, 3, 0.4)) + 5,
+    );
+    const lowSalt = { monovalentMm: 20, mgMm: 0, dntpMm: 0, oligoNm: 300 };
+    const s = rnd(250, 5);
+    expect(mainPeak(s)).toBeGreaterThan(mainPeak(s, lowSalt) + 3);
+  });
+
+  it("agrees with Wetmur's empirical long-DNA formula within 3.5 °C", () => {
+    for (const [L, gc, seed] of [
+      [100, 0.4, 2],
+      [250, 0.5, 3],
+      [500, 0.45, 5],
+      [250, 0.3, 8],
+      [250, 0.7, 9],
+    ] as const) {
+      const seq = rnd(L, seed, gc);
+      expect(
+        Math.abs(mainPeak(seq) - longDuplexTm(gcFraction(seq), L, salt)),
+      ).toBeLessThan(3.5);
+    }
+  });
+
+  it("resolves separate domains in a product with an AT-rich and a GC-rich half", () => {
+    const bi = rnd(150, 11, 0.3) + rnd(150, 12, 0.75);
+    const peaks = meltCurve(bi, salt).peaks;
+    expect(peaks.length).toBeGreaterThanOrEqual(2);
+    expect(peaks.at(-1)!.t - peaks[0]!.t).toBeGreaterThan(8);
+  });
+
+  it("short duplexes melt lower than the amplicon and depend on concentration", () => {
+    const dimer = rnd(40, 7);
+    const amp = rnd(250, 3);
+    expect(mainPeak(dimer)).toBeLessThan(mainPeak(amp));
+    const lo = meltCurve(dimer, salt, { strandM: 1e-10 }).peaks[0]!.t;
+    const hi = meltCurve(dimer, salt, { strandM: 1e-7 }).peaks[0]!.t;
+    expect(hi).toBeGreaterThan(lo);
+  });
+
+  it("DMSO lowers the melt by ~0.75 °C per percent", () => {
+    const s = rnd(200, 4);
+    const d = mainPeak(s) - mainPeak(s, { ...salt, dmsoPct: 4 } as typeof salt);
+    expect(d).toBeGreaterThan(2.5);
+    expect(d).toBeLessThan(3.5);
+  });
+
+  it("finds interpolated peaks", () => {
+    const t = [80, 81, 82, 83, 84];
+    const p = findPeaks(t, [0, 1, 3, 1, 0]);
+    expect(p).toHaveLength(1);
+    expect(p[0]!.t).toBeCloseTo(82, 6);
+  });
+});
