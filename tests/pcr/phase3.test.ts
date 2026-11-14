@@ -147,8 +147,25 @@ describe("template features", () => {
       DEFAULT_SALT,
       60,
     ).seconds;
-    expect(plain).toBeLessThan(1);
-    expect(blocked).toBeGreaterThan(60);
+    expect(plain).toBeLessThan(0.05);
+    // passive unwinding pair by pair: a 16-bp GC stem costs ~0.5 s at 72 °C,
+    // more at lower temperatures, and longer stems cost more
+    expect(blocked).toBeGreaterThan(0.3);
+    expect(blocked).toBeLessThan(3);
+    const at60 = structurePause(
+      rnd(80, 9) + hp + rnd(80, 10),
+      60,
+      DEFAULT_SALT,
+      60,
+    ).seconds;
+    expect(at60).toBeGreaterThan(blocked);
+    const short = structurePause(
+      rnd(80, 9) + "GCGCCGGC" + "TTTT" + "GCCGGCGC" + rnd(80, 10),
+      72,
+      DEFAULT_SALT,
+      60,
+    ).seconds;
+    expect(short).toBeLessThan(blocked);
   });
 
   it("template integrity is exp(−L/S)", () => {

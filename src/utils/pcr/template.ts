@@ -12,10 +12,11 @@
 //    MFE structure pairs any base of the site, the site is free only a
 //    fraction p_open = 1/(1 + e^(−ΔG/RT)) of the time (two-state competition).
 // 3. Polymerase stalling on template structure inside the amplicon. Passive
-//    unwinding: the polymerase can step only when the duplex ahead is open
-//    (Betterton & Jülicher 2005 Phys Rev E 71:011904), so each hairpin costs
-//    ≈ (1/p_open − 1)/v = e^(−ΔG/RT)/v seconds. Real polymerases partly
-//    destabilise the fork, so this is an upper bound on pausing. Windows of
+//    unwinding: the polymerase can step only when the base pair ahead is
+//    open (Betterton & Jülicher 2005 Phys Rev E 71:011904), so it waits at
+//    every pair of a stem, about e^(−ΔG_stack/RT)/v each (see
+//    structurePause). Real polymerases partly destabilise the fork, so this
+//    is an upper bound on pausing. Windows of
 //    40 nt every 20 nt at the extension temperature; amplicons > 2 kb are
 //    not scanned (too slow in a browser).
 // 4. Template integrity. With random strand breaks or blocking lesions at
@@ -29,7 +30,9 @@ import { foldHairpin } from "./thermo/fold";
 import {
   DMSO_TM_PER_PCT,
   KELVIN,
+  NN_WC,
   R,
+  saltEntropy,
   sodiumEquivalent,
   type SaltConditions,
 } from "./thermo/nn";
@@ -121,6 +124,17 @@ export function siteAccessibility(
 /**
  * Expected pause (s) for a polymerase copying `templateStrand` (5'→3'; the
  * polymerase reads it 3'→5') caused by hairpins at the extension temperature.
+ *
+ * Passive unwinding (Betterton & Jülicher 2005): the polymerase steps only
+ * when the base pair ahead is open, so its rate there is v·p_open. A stem is
+ * opened from the outside in; the next pair is free either by fraying (cost
+ * of one stack, ΔG_stack) or by the whole remaining hairpin melting (ΔG_rem),
+ * whichever is likelier. Each pair therefore costs
+ *   (1/p_open − 1)/v ≈ min(e^(−ΔG_stack/RT), e^(−ΔG_rem/RT))/v
+ * beyond the normal step, weighted by the chance the hairpin is folded when
+ * the polymerase arrives. Pairs across bulges or internal loops cost nothing
+ * extra. Real polymerases also destabilise the fork, so this is still an
+ * upper bound.
  */
 export function structurePause(
   templateStrand: string,
@@ -130,7 +144,9 @@ export function structurePause(
 ): { seconds: number; worstDG: number | null } {
   if (templateStrand.length > MAX_SCAN_BP || /[^ACGT]/.test(templateStrand))
     return { seconds: 0, worstDG: null };
-  const RT = (R * (tC + KELVIN)) / 1000;
+  const T = tC + KELVIN;
+  const RT = (R * T) / 1000;
+  const saltStep = saltEntropy(1, sodiumEquivalent(salt));
   const seen = new Set<string>();
   let seconds = 0;
   let worst: number | null = null;
@@ -143,11 +159,33 @@ export function structurePause(
     const key = f.pairs.map(([a, b]) => `${a + i}:${b + i}`).join(",");
     if (seen.has(key)) continue;
     seen.add(key);
-    seconds += Math.exp(-f.dG / RT) / rateNtPerS;
     worst = worst == null ? f.dG : Math.min(worst, f.dG);
+    const folded = 1 / (1 + Math.exp(f.dG / RT));
+    // outermost pair first (the polymerase meets the 3' side of the stem)
+    const stem = [...f.pairs].sort((a, b) => a[0] - b[0]);
+    let rem = f.dG;
+    let wait = 0;
+    for (let k = 0; k < stem.length; k++) {
+      const [a, b] = stem[k]!;
+      const next = stem[k + 1];
+      let stack = 0;
+      if (next && next[0] === a + 1 && next[1] === b - 1) {
+        const p = NN_WC[w[a]! + w[a + 1]!];
+        // Watson–Crick stacks only; G·T wobbles are treated as free
+        if (p && pairsWC(w[a + 1]!, w[b - 1]!) && pairsWC(w[a]!, w[b]!))
+          stack = p[0] - (T * (p[1] + saltStep)) / 1000;
+      }
+      const cost = Math.min(Math.exp(-stack / RT), Math.exp(-rem / RT));
+      wait += Math.max(0, cost - 1);
+      rem -= stack;
+    }
+    seconds += (folded * wait) / rateNtPerS;
   }
   return { seconds, worstDG: worst };
 }
+
+const WC: Record<string, string> = { A: "T", T: "A", G: "C", C: "G" };
+const pairsWC = (x: string, y: string) => WC[x] === y;
 
 /** Fraction of template molecules intact over `lengthBp` (mean fragment / lesion spacing S) */
 export function integrityFraction(

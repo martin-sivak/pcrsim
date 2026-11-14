@@ -1461,11 +1461,17 @@
             target="_blank"
             rel="noopener"
             >Betterton &amp; Jülicher 2005</a
-          >): the polymerase steps only when the structure ahead is open, so a
-          hairpin costs about <code>e<sup>−ΔG/RT</sup>/v</code> seconds, an
-          upper bound since real polymerases help open the fork. Per-molecule
-          rates spread ±30 % (<em>assumed</em>); low dNTP (K<sub>m</sub> 15 µM,
-          <em>assumed</em>), low free Mg²⁺ and inhibitors slow v.
+          >): the polymerase steps only when the base pair ahead is open, so it
+          waits at each pair of a stem for that pair to fray, about
+          <code>e<sup>−ΔG<sub>stack</sub>/RT</sup>/v</code> seconds (or for the
+          rest of the hairpin to melt, if that is likelier), weighted by the
+          chance the hairpin is folded. A very stable 16-bp GC stem costs about
+          half a second at 72 °C, so stalls rarely limit a 30–60 s extension;
+          GC-rich structure matters more through denaturation and primer-site
+          access. This is an upper bound since real polymerases help open the
+          fork. Per-molecule rates spread ±30 % (<em>assumed</em>); low dNTP
+          (K<sub>m</sub> 15 µM, <em>assumed</em>), low free Mg²⁺ and inhibitors
+          slow v.
         </li>
         <li>
           <strong>f<sub>comp</sub></strong
