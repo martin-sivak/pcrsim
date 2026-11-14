@@ -1,0 +1,117 @@
+{
+  "generator": "scripts/bench/gen_structure_fixtures.py",
+  "primer3_py": "2.4.0",
+  "conditions": {
+    "mv_conc": 50,
+    "dv_conc": 1.5,
+    "dntp_conc": 0.6,
+    "dna_conc": 50,
+    "temp_c": 37
+  },
+  "hairpin": [
+    {
+      "seq": "CATGTACGTTGCTATCCAGGC",
+      "dG": null
+    },
+    {
+      "seq": "CTCCTTAATGTCACGCACGAT",
+      "dG": null
+    },
+    {
+      "seq": "GGAGCGAGATCCCTCCAAAAT",
+      "dG": -0.906
+    },
+    {
+      "seq": "GGCTGTTGTCATACTTCTCATGG",
+      "dG": null
+    },
+    {
+      "seq": "GAATTCGCGGCCGCGAATTC",
+      "dG": -5.051
+    },
+    {
+      "seq": "ACGTCGACGTTTTTACGTCGACGT",
+      "dG": -8.983
+    },
+    {
+      "seq": "AGCTAGCTAGCTAGCTAGCT",
+      "dG": -6.005
+    },
+    {
+      "seq": "TTTTTTTTTTTTTTTTTTTT",
+      "dG": null
+    },
+    {
+      "seq": "GCGCGCGCATATATATGCGC",
+      "dG": -5.233
+    },
+    {
+      "seq": "ATGCCGGCATTTTTTTTTTT",
+      "dG": 0.299
+    }
+  ],
+  "homodimer": [
+    {
+      "seq": "CATGTACGTTGCTATCCAGGC",
+      "dG": -4.407
+    },
+    {
+      "seq": "CTCCTTAATGTCACGCACGAT",
+      "dG": -3.912
+    },
+    {
+      "seq": "GGAGCGAGATCCCTCCAAAAT",
+      "dG": -4.195
+    },
+    {
+      "seq": "GGCTGTTGTCATACTTCTCATGG",
+      "dG": -3.296
+    },
+    {
+      "seq": "GAATTCGCGGCCGCGAATTC",
+      "dG": -24.181
+    },
+    {
+      "seq": "ACGTCGACGTTTTTACGTCGACGT",
+      "dG": -19.934
+    },
+    {
+      "seq": "AGCTAGCTAGCTAGCTAGCT",
+      "dG": -20.395
+    },
+    {
+      "seq": "TTTTTTTTTTTTTTTTTTTT",
+      "dG": null
+    },
+    {
+      "seq": "GCGCGCGCATATATATGCGC",
+      "dG": -17.003
+    },
+    {
+      "seq": "ATGCCGGCATTTTTTTTTTT",
+      "dG": -11.004
+    }
+  ],
+  "heterodimer": [
+    {
+      "a": "CATGTACGTTGCTATCCAGGC",
+      "b": "CTCCTTAATGTCACGCACGAT",
+      "dG": -3.261
+    },
+    {
+      "a": "GGAGCGAGATCCCTCCAAAAT",
+      "b": "GGCTGTTGTCATACTTCTCATGG",
+      "dG": -2.745
+    },
+    {
+      "a": "ACGTACGTAAACCCGGGTTT",
+      "b": "TTTAAACCCGGGTTTACGTA",
+      "dG": -18.003
+    },
+    {
+      "a": "GATCCAGTACGTAGCTAGCC",
+      "b": "ATCGGCTAGCTACG",
+      "dG": -12.231
+    }
+  ]
+}
