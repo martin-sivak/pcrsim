@@ -204,3 +204,67 @@ describe("RT-PCR", () => {
     expect(target(rt("gene-specific", 0)).massNg).toBe(0);
   });
 });
+
+describe("nested PCR", () => {
+  // outer pair = GAPDH-like design on the ACTB cDNA: use ACTB positions around the target
+  const seq = body(actb.template);
+  const outerF = seq.slice(380, 401);
+  const outerR = reverseComplement(seq.slice(820, 841));
+
+  it("round 2 amplifies the inner target from round-1 product", async () => {
+    const { runAll } = await import("../../utils/pcr/run");
+    const r = runAll({
+      input: { ...base, templateAmount: 20 },
+      replicates: 0,
+      nested: {
+        outerForward: outerF,
+        outerReverse: outerR,
+        round1Cycles: 20,
+        transferUl: 1,
+      },
+    });
+    expect(r.round1!.products.find((p) => p.kind === "target")!.length).toBe(
+      841 - 380,
+    );
+    const inner = r.main.products.find(
+      (p) => p.kind === "target" && p.length === 250,
+    )!;
+    expect(inner).toBeDefined();
+    expect(r.transferFraction).toBeCloseTo(1 / 50, 9);
+    // nested from 20 copies beats a single 30-cycle round from 20 copies
+    const single = simulate({ ...base, templateAmount: 20 }).products.find(
+      (p) => p.kind === "target",
+    )!;
+    expect(inner.massNg).toBeGreaterThan(single.massNg);
+  });
+
+  it("reports round-1 errors instead of running round 2", async () => {
+    const { runAll } = await import("../../utils/pcr/run");
+    const r = runAll({
+      input: base,
+      replicates: 0,
+      nested: {
+        outerForward: "ACGT",
+        outerReverse: outerR,
+        round1Cycles: 20,
+        transferUl: 1,
+      },
+    });
+    expect(r.main.errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe("annealing gradient", () => {
+  it("returns one lane per temperature with falling yield above Tm", async () => {
+    const { runAll } = await import("../../utils/pcr/run");
+    const r = runAll({
+      input: base,
+      replicates: 0,
+      gradient: { fromC: 52, toC: 70, lanes: 7 },
+    });
+    const g = r.gradient!;
+    expect(g.map((x) => x.annealC)).toEqual([52, 55, 58, 61, 64, 67, 70]);
+    expect(g.at(-1)!.targetNg).toBeLessThan(g[0]!.targetNg / 10);
+    expect(g[0]!.massNg).toHaveLength(r.main.products.length);
+  });
+});
