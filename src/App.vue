@@ -1227,21 +1227,63 @@
 
       <h3>1 · Primer melting temperature</h3>
       <p>
-        Nearest-neighbour model with the SantaLucia (1998) unified parameters:
+        Nearest-neighbour model with the
+        <a
+          href="https://doi.org/10.1073/pnas.95.4.1460"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >SantaLucia (1998)</a
+        >
+        unified parameters:
         <code>Tm = ΔH / (ΔS + R ln(C<sub>T</sub>/4))</code> at 1 M Na⁺, then
-        corrected for monovalent ions and Mg²⁺ with Owczarzy et al. (2004,
-        2008), including Mg²⁺ bound by dNTPs (K<sub>a</sub> = 3·10⁴ M⁻¹). DMSO
-        lowers Tm by 0.75 °C per % (von Ahsen et al. 2001). Betaine is not
-        modelled: it makes AT and GC pairs equally stable at 5.2 M (Rees et al.
-        1993), but no validated correction for oligonucleotide Tm exists, and we
-        do not invent one.
+        corrected for monovalent ions and Mg²⁺ with Owczarzy et al. (<a
+          href="https://doi.org/10.1021/bi034621r"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >2004</a
+        >,
+        <a
+          href="https://doi.org/10.1021/bi702363u"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >2008</a
+        >), including Mg²⁺ bound by dNTPs (K<sub>a</sub> = 3·10⁴ M⁻¹). DMSO
+        lowers Tm by 0.75 °C per % (<a
+          href="https://doi.org/10.1093/clinchem/47.11.1956"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >von Ahsen et al. 2001</a
+        >). Betaine is not modelled: it makes AT and GC pairs equally stable at
+        5.2 M (<a
+          href="https://doi.org/10.1021/bi00052a019"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Rees et al. 1993</a
+        >), but no validated correction for oligonucleotide Tm exists, and we do
+        not invent one.
       </p>
 
       <h3>2 · Hairpins and dimers</h3>
       <p>
-        Minimum-free-energy folding by dynamic programming (Zuker &amp; Stiegler
-        1981) with the DNA energy model of SantaLucia &amp; Hicks (2004):
-        Watson–Crick stacks, single mismatches, terminal mismatches, dangling
+        Minimum-free-energy folding by dynamic programming (<a
+          href="https://doi.org/10.1093/nar/9.1.133"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Zuker &amp; Stiegler 1981</a
+        >) with the DNA energy model of
+        <a
+          href="https://doi.org/10.1146/annurev.biophys.32.110601.141800"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >SantaLucia &amp; Hicks (2004)</a
+        >: Watson–Crick stacks, single mismatches, terminal mismatches, dangling
         ends, bulges, internal loops (with the asymmetry penalty) and hairpin
         loops, plus duplex initiation and terminal AT penalties. Entropies are
         salt-corrected per base-pair step. The parameter tables were extracted
@@ -1262,10 +1304,24 @@
         duplex with the same 2004 mismatch, terminal-mismatch and dangling-end
         parameters. A mismatch's effect on extension depends on its distance
         from the 3' end (×0.06 at the terminal base, ×0.25 one base in, ×0.5 two
-        in, ×0.75 three or four in), a coarse summary of Kwok et al. (1990) and
-        Stadhouders et al. (2010); the mismatch type is ignored here. Every
-        forward-facing site paired with every downstream reverse-facing site
-        within 15 kb is a candidate product, including single-primer products.
+        in, ×0.75 three or four in), a coarse summary of
+        <a
+          href="https://doi.org/10.1093/nar/18.4.999"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Kwok et al. (1990)</a
+        >
+        and
+        <a
+          href="https://doi.org/10.2353/jmoldx.2010.090035"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Stadhouders et al. (2010)</a
+        >; the mismatch type is ignored here. Every forward-facing site paired
+        with every downstream reverse-facing site within 15 kb is a candidate
+        product, including single-primer products.
       </p>
 
       <h3 id="benchmarks">Thermodynamics benchmarks</h3>
@@ -1297,7 +1353,16 @@
               <th scope="row">
                 {{ b.label }} <span class="text-muted">({{ b.unit }})</span>
               </th>
-              <td>{{ b.reference }}</td>
+              <td>
+                <a
+                  v-if="b.doi"
+                  :href="`https://doi.org/${b.doi}`"
+                  class="cite"
+                  target="_blank"
+                  rel="noopener"
+                  >{{ b.reference }}</a
+                ><template v-else>{{ b.reference }}</template>
+              </td>
               <td>{{ b.n }}</td>
               <td>{{ benchFmt(b.mae) }}</td>
               <td>{{ benchFmt(b.median) }}</td>
@@ -1308,11 +1373,18 @@
         </table>
       </div>
       <p>
-        Known difference: our dimers come out on average {{ dimerBias }}
-        kcal/mol less stable than Primer3's. Primer3 picks the structure with
-        the highest Tm and can count two dangling ends where SantaLucia &amp;
-        Hicks prescribe one terminal mismatch; we pick the lowest ΔG and follow
-        the published rule.
+        Known difference: our dimers come out on average
+        {{ dimerBias }} kcal/mol less stable than Primer3's. Primer3 picks the
+        structure with the highest Tm and can count two dangling ends where
+        <a
+          href="https://doi.org/10.1146/annurev.biophys.32.110601.141800"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >SantaLucia &amp; Hicks</a
+        >
+        prescribe one terminal mismatch; we pick the lowest ΔG and follow the
+        published rule.
       </p>
 
       <h3>4 · Amplification, cycle by cycle</h3>
@@ -1353,41 +1425,74 @@
           <strong>f<sub>ext</sub></strong
           >: chance that the polymerase finishes the amplicon in the extension
           time. Time needed = L/v + (L/P)·τ + stalls: rate v (Taq ≈ 60 nt/s,
-          Innis et al. 1988), processivity P with τ = 1 s per rebinding
-          (<em>assumed</em>, calibrated so Taq needs about 1 min/kb and the
-          Sso7d-fusion enzyme about 35 s/kb for 95 % completion, close to common
-          protocol guidance), and stalls at hairpins inside the amplicon. Stalls
-          use a passive-unwinding picture (Betterton &amp; Jülicher 2005): the
-          polymerase steps only when the structure ahead is open, so a hairpin
-          costs about <code>e<sup>−ΔG/RT</sup>/v</code> seconds, an upper bound
-          since real polymerases help open the fork. Per-molecule rates spread
-          ±30 % (<em>assumed</em>); low dNTP (K<sub>m</sub> 15 µM,
+          <a
+            href="https://doi.org/10.1073/pnas.85.24.9436"
+            class="cite"
+            target="_blank"
+            rel="noopener"
+            >Innis et al. 1988</a
+          >), processivity P with τ = 1 s per rebinding (<em>assumed</em>,
+          calibrated so Taq needs about 1 min/kb and the Sso7d-fusion enzyme
+          about 35 s/kb for 95 % completion, close to common protocol guidance),
+          and stalls at hairpins inside the amplicon. Stalls use a
+          passive-unwinding picture (<a
+            href="https://doi.org/10.1103/physreve.71.011904"
+            class="cite"
+            target="_blank"
+            rel="noopener"
+            >Betterton &amp; Jülicher 2005</a
+          >): the polymerase steps only when the structure ahead is open, so a
+          hairpin costs about <code>e<sup>−ΔG/RT</sup>/v</code> seconds, an
+          upper bound since real polymerases help open the fork. Per-molecule
+          rates spread ±30 % (<em>assumed</em>); low dNTP (K<sub>m</sub> 15 µM,
           <em>assumed</em>), low free Mg²⁺ and inhibitors slow v.
         </li>
         <li>
           <strong>f<sub>comp</sub></strong
           >: primer vs. complementary product strand competing for the same
-          site, with hybridisation rates ∝ √length (Wetmur &amp; Davidson 1968).
-          Matters late, when product is abundant.
+          site, with hybridisation rates ∝ √length (<a
+            href="https://doi.org/10.1016/0022-2836(68)90414-2"
+            class="cite"
+            target="_blank"
+            rel="noopener"
+            >Wetmur &amp; Davidson 1968</a
+          >). Matters late, when product is abundant.
         </li>
         <li>
           <strong>f<sub>cap</sub></strong
           >: polymerase capacity from the unit definition (1 U = 10 nmol dNTP
           incorporated in 30 min at 74 °C). Capacity falls with heat
-          inactivation (Taq half-life 40 min at 95 °C, 9 min at 97.5 °C; Lawyer
-          et al. 1993), with enzyme bound to product DNA (Kainz 2000;
-          half-inhibition at 20 ng/µL is <em>assumed</em>) and with inhibitors
-          (the "activity left" setting).
+          inactivation (Taq half-life 40 min at 95 °C, 9 min at 97.5 °C;
+          <a
+            href="https://doi.org/10.1101/gr.2.4.275"
+            class="cite"
+            target="_blank"
+            rel="noopener"
+            >Lawyer et al. 1993</a
+          >), with enzyme bound to product DNA (<a
+            href="https://doi.org/10.1016/s0167-4781(00)00200-1"
+            class="cite"
+            target="_blank"
+            rel="noopener"
+            >Kainz 2000</a
+          >; half-inhibition at 20 ng/µL is <em>assumed</em>) and with
+          inhibitors (the "activity left" setting).
         </li>
         <li>
           <strong>f<sub>Mg</sub></strong
           >: free Mg²⁺, recomputed every cycle from total Mg²⁺, the remaining
-          dNTPs (K<sub>a</sub> 3·10⁴ M⁻¹, Owczarzy 2008) and the pyrophosphate
-          released by synthesis (one per nucleotide; K<sub>a</sub> 10⁵ M⁻¹,
-          <em>assumed</em> tighter than dNTP). Free Mg²⁺ also feeds back into
-          primer Tm. Activity is saturating in free Mg²⁺ (K = 0.25 mM,
-          <em>assumed</em>). <strong>q</strong> = 0.97: imperfect cycles
-          (<em>assumed</em>).
+          dNTPs (K<sub>a</sub> 3·10⁴ M⁻¹,
+          <a
+            href="https://doi.org/10.1021/bi702363u"
+            class="cite"
+            target="_blank"
+            rel="noopener"
+            >Owczarzy 2008</a
+          >) and the pyrophosphate released by synthesis (one per nucleotide;
+          K<sub>a</sub> 10⁵ M⁻¹, <em>assumed</em> tighter than dNTP). Free Mg²⁺
+          also feeds back into primer Tm. Activity is saturating in free Mg²⁺ (K
+          = 0.25 mM, <em>assumed</em>). <strong>q</strong> = 0.97: imperfect
+          cycles (<em>assumed</em>).
         </li>
       </ul>
       <p>
@@ -1402,10 +1507,17 @@
       </p>
       <p>
         <strong>Template quality.</strong> With random breaks or blocking
-        lesions every S bp on average, a fraction <code>e<sup>−L/S</sup></code>
-        of template molecules is intact over an amplicon of length L (the basis
-        of long-amplicon qPCR damage assays; Ayala-Torres et al. 2000).
-        Inhibitors are summarised as the fraction of polymerase activity left.
+        lesions every S bp on average, a fraction
+        <code>e<sup>−L/S</sup></code> of template molecules is intact over an
+        amplicon of length L (the basis of long-amplicon qPCR damage assays;
+        <a
+          href="https://doi.org/10.1006/meth.2000.1054"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Ayala-Torres et al. 2000</a
+        >). Inhibitors are summarised as the fraction of polymerase activity
+        left.
       </p>
       <p class="bench">
         <strong>Checks (unit tests):</strong> 10× template dilutions shift Ct by
@@ -1421,14 +1533,24 @@
 
       <h3>5 · Polymerase errors and chimeras</h3>
       <p>
-        Error rates per base per doubling from single-molecule sequencing
-        (Potapov &amp; Ong 2017): Taq 1.8·10⁻⁴ (all errors), Pfu 5.1·10⁻⁶,
-        Pfu–Sso7d fusion (Phusion) 3.9·10⁻⁶ (substitutions). With their
-        definition, a product of length L after n = log₂(final/input) doublings
-        carries <code>L·n·e/2</code> errors on average, so the error-free
-        fraction is <code>e<sup>−L·n·e/2</sup></code
-        >. Fidelity also depends on Mg²⁺ and dNTP balance (Eckert &amp; Kunkel
-        1990); the rates are for each vendor's recommended buffer.
+        Error rates per base per doubling from single-molecule sequencing (<a
+          href="https://doi.org/10.1371/journal.pone.0169774"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Potapov &amp; Ong 2017</a
+        >): Taq 1.8·10⁻⁴ (all errors), Pfu 5.1·10⁻⁶, Pfu–Sso7d fusion (Phusion)
+        3.9·10⁻⁶ (substitutions). With their definition, a product of length L
+        after n = log₂(final/input) doublings carries
+        <code>L·n·e/2</code> errors on average, so the error-free fraction is
+        <code>e<sup>−L·n·e/2</sup></code
+        >. Fidelity also depends on Mg²⁺ and dNTP balance (<a
+          href="https://doi.org/10.1093/nar/18.13.3739"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Eckert &amp; Kunkel 1990</a
+        >); the rates are for each vendor's recommended buffer.
       </p>
       <p>
         Chimeras need related templates: paste several FASTA records to model a
@@ -1437,10 +1559,17 @@
         between the outermost differing sites, x the share of one template, and
         r = 1.1·10⁻⁴ per base per doubling, the recombination rate Potapov &amp;
         Ong measured for Taq. It is applied to all enzymes because it has not
-        been measured for the others; Judo et al. (1998) found a proofreading
-        enzyme recombined several times more than Taq. Recombination also rises
-        with incomplete extension, which is not modelled, so read these as
-        order-of-magnitude estimates.
+        been measured for the others;
+        <a
+          href="https://doi.org/10.1093/nar/26.7.1819"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Judo et al. (1998)</a
+        >
+        found a proofreading enzyme recombined several times more than Taq.
+        Recombination also rises with incomplete extension, which is not
+        modelled, so read these as order-of-magnitude estimates.
       </p>
 
       <h3>6 · Replicates at low copy number</h3>
@@ -1449,8 +1578,13 @@
         distribution and amplifies them as a branching process (each molecule
         copied with the model's per-cycle efficiency) until about 10⁴ copies,
         then follows the deterministic curve, shifted by how far the replicate
-        is ahead of or behind the mean (Peccoud &amp; Jacob 1996). That captures
-        dropouts (<code>P = e<sup>−λ</sup></code
+        is ahead of or behind the mean (<a
+          href="https://doi.org/10.1016/s0006-3495(96)79205-6"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Peccoud &amp; Jacob 1996</a
+        >). That captures dropouts (<code>P = e<sup>−λ</sup></code
         >) and the Ct spread at low input. Plateau variation and stochastic
         primer dimers in negative replicates are not sampled.
       </p>
@@ -1460,58 +1594,116 @@
         <strong>SYBR Green</strong> reports all double-stranded DNA, primer
         dimers included. A <strong>hydrolysis probe</strong> binds inside the
         amplicon and is cleaved by the polymerase's 5'→3' exonuclease as it
-        extends through (Holland et al. 1991). Each new extension along a
-        probe-bound strand cleaves one probe with probability equal to the
-        probe's occupancy at the extension temperature, from the same
-        mismatch-aware thermodynamics as the primers. Only products carrying the
-        probe site give signal, and proofreading enzymes without 5'→3'
-        exonuclease (Pfu, Sso7d fusions) give none. Thresholds are 1 ng/µL dsDNA
-        (SYBR) and 1 % of probe cleaved (<em>assumed</em>; instruments set their
-        own). Extension speed falls at lower temperature, following Taq
-        measurements of Innis et al. (1988): about 60 nt/s at 70 °C, 24 at 55
-        °C, 1.5 at 37 °C.
+        extends through (<a
+          href="https://doi.org/10.1073/pnas.88.16.7276"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Holland et al. 1991</a
+        >). Each new extension along a probe-bound strand cleaves one probe with
+        probability equal to the probe's occupancy at the extension temperature,
+        from the same mismatch-aware thermodynamics as the primers. Only
+        products carrying the probe site give signal, and proofreading enzymes
+        without 5'→3' exonuclease (Pfu, Sso7d fusions) give none. Thresholds are
+        1 ng/µL dsDNA (SYBR) and 1 % of probe cleaved (<em>assumed</em>;
+        instruments set their own). Extension speed falls at lower temperature,
+        following Taq measurements of
+        <a
+          href="https://doi.org/10.1073/pnas.85.24.9436"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Innis et al. (1988)</a
+        >: about 60 nt/s at 70 °C, 24 at 55 °C, 1.5 at 37 °C.
       </p>
       <p>
         <strong>Efficiency</strong> is reported two ways: from the slope of
         log(signal) over the log-linear window of one curve (as in LinRegPCR,
-        Ramakers et al. 2003) and from a standard curve, where the same reaction
-        is run over a dilution series and
-        <code>E = 10<sup>−1/slope</sup> − 1</code>. Inhibitors carried with the
-        template are diluted with it, so a contaminated sample bends the top of
-        the curve; the most concentrated points are dropped while R² &lt; 0.98
-        or they come up later than the next dilution.
+        <a
+          href="https://doi.org/10.1016/s0304-3940(02)01423-4"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Ramakers et al. 2003</a
+        >) and from a standard curve, where the same reaction is run over a
+        dilution series and <code>E = 10<sup>−1/slope</sup> − 1</code>.
+        Inhibitors carried with the template are diluted with it, so a
+        contaminated sample bends the top of the curve; the most concentrated
+        points are dropped while R² &lt; 0.98 or they come up later than the
+        next dilution.
       </p>
       <p>
         <strong>Melt curves</strong> come from an exact Ising/zipper model of
-        each product (the Zimm–Bragg/Poland family reviewed by Wartell &amp;
-        Benight 1985): each base pair is open or closed, neighbouring closed
-        pairs gain the nearest-neighbour stacking free energy, every internal
-        loop costs a cooperativity factor σ = 10⁻⁵ (<em>assumed</em>), and
-        separated strands carry the bimolecular initiation term. Oligonucleotide
-        stacks overestimate polymer stability, so each class of stack is
-        re-anchored to the polymer melting relation of Frank-Kamenetskii (1971)
-        for the buffer's monovalent ions, plus the Owczarzy 2008 Mg²⁺ increment.
-        With that anchoring, the model's absorbance midpoint reproduces Marmur
-        &amp; Doty (1962) to within 0.7 °C for 40–60 % GC.
+        each product (the Zimm–Bragg/Poland family reviewed by
+        <a
+          href="https://doi.org/10.1016/0370-1573(85)90060-2"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Wartell &amp; Benight 1985</a
+        >): each base pair is open or closed, neighbouring closed pairs gain the
+        nearest-neighbour stacking free energy, every internal loop costs a
+        cooperativity factor σ = 10⁻⁵ (<em>assumed</em>), and separated strands
+        carry the bimolecular initiation term. Oligonucleotide stacks
+        overestimate polymer stability, so each class of stack is re-anchored to
+        the polymer melting relation of
+        <a
+          href="https://doi.org/10.1002/bip.360101223"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Frank-Kamenetskii (1971)</a
+        >
+        for the buffer's monovalent ions, plus the
+        <a
+          href="https://doi.org/10.1021/bi702363u"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Owczarzy 2008</a
+        >
+        Mg²⁺ increment. With that anchoring, the model's absorbance midpoint
+        reproduces
+        <a
+          href="https://doi.org/10.1016/s0022-2836(62)80066-7"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Marmur &amp; Doty (1962)</a
+        >
+        to within 0.7 °C for 40–60 % GC.
       </p>
       <p class="bench">
         <strong>Limits:</strong> the Mg²⁺ increment is extrapolated from
         oligonucleotides to long DNA; SYBR binding (which stabilises the
         duplex), dye fluorescence changing with temperature, heteroduplexes and
-        the heating rate are not modelled. Even uMelt, a dedicated melting
-        predictor, notes that absolute melting temperatures depend on the chosen
-        parameters, so read peak positions relative to each other. The probe
-        suggestion is model-based, not a validated design.
+        the heating rate are not modelled. Even
+        <a
+          href="https://doi.org/10.1093/bioinformatics/btr065"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >uMelt</a
+        >, a dedicated melting predictor, notes that absolute melting
+        temperatures depend on the chosen parameters, so read peak positions
+        relative to each other. The probe suggestion is model-based, not a
+        validated design.
       </p>
 
       <h3>8 · Protocol variants</h3>
       <ul>
         <li>
-          <strong>Touchdown</strong> (Don et al. 1991): the annealing
-          temperature steps down each cycle. Nothing special is coded for it:
-          because mismatched sites hardly prime in the hot early cycles, the
-          specific product gets a head start, and in the tests the target:
-          off-target ratio improves more than 3× over constant low annealing.
+          <strong>Touchdown</strong> (<a
+            href="https://doi.org/10.1093/nar/19.14.4008"
+            class="cite"
+            target="_blank"
+            rel="noopener"
+            >Don et al. 1991</a
+          >): the annealing temperature steps down each cycle. Nothing special
+          is coded for it: because mismatched sites hardly prime in the hot
+          early cycles, the specific product gets a head start, and in the tests
+          the target: off-target ratio improves more than 3× over constant low
+          annealing.
         </li>
         <li>
           <strong>Gradient</strong>: the same reaction at evenly spaced
@@ -1529,14 +1721,23 @@
         </li>
         <li>
           <strong>RT-PCR</strong>: RT yield depends on the gene, priming
-          strategy and RNA amount and cannot be predicted from sequence
-          (Ståhlberg et al. 2004), so its efficiency is an input. The model adds
-          how much cDNA covers the amplicon: e<sup>−L/λ</sup> from a
-          gene-specific primer, e<sup>−d/λ</sup> from oligo(dT) with d the
-          distance to the RNA's 3' end, e<sup>−L/F</sup> for random hexamers (λ
-          = 2 kb and F = 800 nt <em>assumed</em>). First-strand cDNA is
-          single-stranded, so only the forward primer primes it in the first
-          cycle. Genomic DNA contamination is not modelled.
+          strategy and RNA amount and cannot be predicted from sequence (<a
+            href="https://doi.org/10.1373/clinchem.2003.026161"
+            class="cite"
+            target="_blank"
+            rel="noopener"
+            >Ståhlberg et al. 2004</a
+          >), so its efficiency is an input. The model adds how much cDNA covers
+          the amplicon: e<sup>−L/λ</sup> from a gene-specific primer, e<sup
+            >−d/λ</sup
+          >
+          from oligo(dT) with d the distance to the RNA's 3' end, e<sup
+            >−L/F</sup
+          >
+          for random hexamers (λ = 2 kb and F = 800 nt <em>assumed</em>).
+          First-strand cDNA is single-stranded, so only the forward primer
+          primes it in the first cycle. Genomic DNA contamination is not
+          modelled.
         </li>
         <li>
           <strong>Nested PCR</strong>: round 1 runs with the outer primers; the
@@ -1550,8 +1751,13 @@
       <h3>9 · Gel</h3>
       <p>
         Distance travelled is a logistic function of log₁₀(bp), linear across
-        the resolving range for the agarose percentage (Helling et al. 1974;
-        ranges from Sambrook &amp; Russell 2001) and compressed outside it.
+        the resolving range for the agarose percentage (<a
+          href="https://doi.org/10.1128/jvi.14.5.1235-1244.1974"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Helling et al. 1974</a
+        >; ranges from Sambrook &amp; Russell 2001) and compressed outside it.
         Brightness is proportional to mass and saturates (<code
           >1 − e<sup>−ng/40</sup></code
         >, <em>assumed</em>). Blur, smile and grain are cosmetic.
@@ -1560,8 +1766,13 @@
       <h3 id="validation">Validation against published data</h3>
       <p>
         The model was run against published measurements. The qPCR data come
-        from the datasets compiled in the R package qpcR (Ritz &amp; Spiess
-        2008). Their primer and template sequences are not part of the data, so
+        from the datasets compiled in the R package qpcR (<a
+          href="https://doi.org/10.1093/bioinformatics/btn227"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Ritz &amp; Spiess 2008</a
+        >). Their primer and template sequences are not part of the data, so
         these tests check behaviour that does not depend on sequence. All curves
         are processed with one fixed recipe: baseline = median of cycles 2–6,
         threshold = 10 % of the median plateau of the most concentrated
@@ -1569,9 +1780,14 @@
       </p>
 
       <p>
-        <strong>Low-copy noise</strong> (Ruijter et al. 2013; MYCN, 94
-        replicates per level). The Monte Carlo model is run at the same nominal
-        copy numbers, with nothing fitted to these data.
+        <strong>Low-copy noise</strong> (<a
+          href="https://doi.org/10.1016/j.ymeth.2012.08.011"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Ruijter et al. 2013</a
+        >; MYCN, 94 replicates per level). The Monte Carlo model is run at the
+        same nominal copy numbers, with nothing fitted to these data.
       </p>
       <div class="table-wrap">
         <table>
@@ -1626,7 +1842,15 @@
           </thead>
           <tbody>
             <tr v-for="r in DILUTION_BENCHMARK" :key="r.dataset">
-              <th scope="row">{{ r.citation }}</th>
+              <th scope="row">
+                <a
+                  :href="`https://doi.org/${r.doi}`"
+                  class="cite"
+                  target="_blank"
+                  rel="noopener"
+                  >{{ r.citation }}</a
+                >
+              </th>
               <td>{{ r.dilutions }} × {{ r.factor }}-fold</td>
               <td>{{ r.modelMae.toFixed(2) }}</td>
               <td>{{ r.idealMae.toFixed(2) }}</td>
@@ -1641,27 +1865,75 @@
         curve. It is better on {{ dilutionMeans.wins }} of
         {{ DILUTION_BENCHMARK.length }} series, so it is comparable rather than
         better: its dynamics are consistent with real reactions, but it is not a
-        more accurate quantification method. Batsch et al. (2008) SYBR series
-        were excluded: their Cq steps (~1 cycle per annotated 4-fold dilution)
-        imply efficiencies above 200 %, so the annotation does not describe the
-        curves.
+        more accurate quantification method.
+        <a
+          href="https://doi.org/10.1186/1471-2105-9-95"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Batsch et al. (2008)</a
+        >
+        SYBR series were excluded: their Cq steps (~1 cycle per annotated 4-fold
+        dilution) imply efficiencies above 200 %, so the annotation does not
+        describe the curves.
       </p>
 
       <p class="bench">
         <strong>Long-DNA melting:</strong> the melt model's absorbance midpoint
-        matches Marmur &amp; Doty's (1962) relation for genomic DNA within
-        {{ MELT_BENCHMARK.mae.toFixed(2) }} °C on average (max
-        {{ MELT_BENCHMARK.max.toFixed(2) }} °C) across 30–70 % GC. That check
-        was used to choose the anchoring, so it is a consistency check, not an
-        independent test.
+        matches
+        <a
+          href="https://doi.org/10.1016/s0022-2836(62)80066-7"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Marmur &amp; Doty's (1962)</a
+        >
+        relation for genomic DNA within {{ MELT_BENCHMARK.mae.toFixed(2) }} °C
+        on average (max {{ MELT_BENCHMARK.max.toFixed(2) }} °C) across 30–70 %
+        GC. That check was used to choose the anchoring, so it is a consistency
+        check, not an independent test.
       </p>
 
       <p>
         <strong>Whole-genome melting.</strong> The melt model run on complete
         genome sequences from NCBI, against measured melting temperatures
-        compiled by Khandelwal &amp; Bhyravabhotla (2010) from Mandel et al.
-        (1970), Owen &amp; Jackman (1982), Blake (1987), Ussery (2001) and
-        Schildkraut &amp; Lifson (1965). Na⁺ only.
+        compiled by
+        <a
+          href="https://doi.org/10.1371/journal.pone.0012433"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Khandelwal &amp; Bhyravabhotla (2010)</a
+        >
+        from
+        <a
+          href="https://doi.org/10.1128/jb.101.2.333-338.1970"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Mandel et al. (1970)</a
+        >,
+        <a
+          href="https://doi.org/10.1099/00221287-128-12-2945"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Owen &amp; Jackman (1982)</a
+        >,
+        <a
+          href="https://doi.org/10.1002/bip.360260706"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Blake (1987)</a
+        >, Ussery (2001) and
+        <a
+          href="https://doi.org/10.1002/bip.360030207"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Schildkraut &amp; Lifson (1965)</a
+        >. Na⁺ only.
       </p>
       <div class="table-wrap">
         <table>
@@ -1720,11 +1992,30 @@
         {{ MEASURED_TM_BENCHMARK.n }} UV-melting measurements of
         {{ MEASURED_TM_BENCHMARK.sequences }} DNA duplexes (15–30 bp) at
         0.07–1.02 M Na⁺, each at its stated strand concentration. They come from
-        the tables published with Khandelwal &amp; Bhyravabhotla (2010): the
-        benchmark compiled by Panjkovich &amp; Melo (2005) and 15-mers from
-        Owczarzy et al. (2004).
-        {{ MEASURED_TM_BENCHMARK.excluded }} measurements of one sequence were
-        left out because its stated length does not match its sequence.
+        the tables published with
+        <a
+          href="https://doi.org/10.1371/journal.pone.0012433"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Khandelwal &amp; Bhyravabhotla (2010)</a
+        >: the benchmark compiled by
+        <a
+          href="https://doi.org/10.1093/bioinformatics/bti066"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Panjkovich &amp; Melo (2005)</a
+        >
+        and 15-mers from
+        <a
+          href="https://doi.org/10.1021/bi034621r"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Owczarzy et al. (2004)</a
+        >. {{ MEASURED_TM_BENCHMARK.excluded }} measurements of one sequence
+        were left out because its stated length does not match its sequence.
       </p>
       <div class="table-wrap">
         <table>
@@ -1753,14 +2044,23 @@
       <p>
         The default (Owczarzy) model predicts about 1 °C too high on average.
         The bias is already present near 1 M Na⁺, where both salt models make
-        almost no correction (+{{ MEASURED_TM_BENCHMARK.biasAt1M.toFixed(1) }}
+        almost no correction (+{{
+          MEASURED_TM_BENCHMARK.biasAt1M.toFixed(1)
+        }}
         °C there), so it comes from the nearest-neighbour parameters. Owczarzy's
         correction carries it to every salt level, while the SantaLucia salt
         term happens to offset it at intermediate salt. The default stays
-        because these measurements contain no Mg²⁺, and PCR buffers do: Owczarzy
-        2008 is the better-supported treatment of Mg²⁺, which this dataset
-        cannot test. No offset was fitted to these data. In Na⁺-only conditions,
-        read primer Tm as roughly 1 °C high. Much of this data helped derive the
+        because these measurements contain no Mg²⁺, and PCR buffers do:
+        <a
+          href="https://doi.org/10.1021/bi702363u"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Owczarzy 2008</a
+        >
+        is the better-supported treatment of Mg²⁺, which this dataset cannot
+        test. No offset was fitted to these data. In Na⁺-only conditions, read
+        primer Tm as roughly 1 °C high. Much of this data helped derive the
         nearest-neighbour and salt parameters, so this is agreement with the
         measurements behind the model, not a fully independent test.
       </p>
@@ -3096,6 +3396,18 @@ pre.wrap {
   background: var(--chip);
   border-radius: 12px;
   overflow-x: auto;
+}
+/* links to cited evidence: quiet underline, accent on hover */
+.how a.cite {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.how a.cite:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
 }
 .bench {
   padding: 10px 14px;

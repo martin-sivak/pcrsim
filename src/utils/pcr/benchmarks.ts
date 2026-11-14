@@ -27,6 +27,8 @@ export interface BenchmarkRow {
   max: number;
   /** mean signed error (ours − reference) */
   bias: number;
+  /** DOI of the reference software's publication */
+  doi?: string;
 }
 
 export const BENCHMARKS: BenchmarkRow[] = [
@@ -34,6 +36,7 @@ export const BENCHMARKS: BenchmarkRow[] = [
     id: "tmPrimer3",
     label: "Primer Tm (SantaLucia salt mode)",
     reference: "Primer3 2.4",
+    doi: "10.1093/nar/gks596",
     unit: "°C",
     n: 300,
     mae: 0,
@@ -46,6 +49,7 @@ export const BENCHMARKS: BenchmarkRow[] = [
     id: "tmOwczarzy",
     label: "Primer Tm (Owczarzy 2008 Mg²⁺)",
     reference: "Biopython Tm_NN",
+    doi: "10.1093/bioinformatics/btp163",
     unit: "°C",
     n: 300,
     mae: 0,
@@ -58,6 +62,7 @@ export const BENCHMARKS: BenchmarkRow[] = [
     id: "mismatchedDG",
     label: "Mismatched duplex ΔG",
     reference: "Primer3 thal",
+    doi: "10.1093/nar/gks596",
     unit: "kcal/mol",
     n: 40,
     mae: 0.08,
@@ -70,6 +75,7 @@ export const BENCHMARKS: BenchmarkRow[] = [
     id: "mismatchedTm",
     label: "Mismatched duplex Tm",
     reference: "Primer3 thal",
+    doi: "10.1093/nar/gks596",
     unit: "°C",
     n: 40,
     mae: 0.37,
@@ -82,6 +88,7 @@ export const BENCHMARKS: BenchmarkRow[] = [
     id: "hairpinDG",
     label: "Hairpin ΔG",
     reference: "Primer3 thal",
+    doi: "10.1093/nar/gks596",
     unit: "kcal/mol",
     n: 32,
     mae: 0.22,
@@ -94,6 +101,7 @@ export const BENCHMARKS: BenchmarkRow[] = [
     id: "homodimerDG",
     label: "Self-dimer ΔG",
     reference: "Primer3 thal",
+    doi: "10.1093/nar/gks596",
     unit: "kcal/mol",
     n: 59,
     mae: 0.46,
@@ -106,6 +114,7 @@ export const BENCHMARKS: BenchmarkRow[] = [
     id: "heterodimerDG",
     label: "Cross-dimer ΔG",
     reference: "Primer3 thal",
+    doi: "10.1093/nar/gks596",
     unit: "kcal/mol",
     n: 29,
     mae: 0.44,
@@ -152,6 +161,7 @@ export const DILUTION_BENCHMARK = [
   {
     dataset: "guescini1",
     citation: "Guescini et al. 2008",
+    doi: "10.1186/1471-2105-9-326",
     dilutions: 7,
     factor: 10,
     modelMae: 1.086,
@@ -161,6 +171,7 @@ export const DILUTION_BENCHMARK = [
   {
     dataset: "rutledge",
     citation: "Rutledge 2004",
+    doi: "10.1093/nar/gnh177",
     dilutions: 6,
     factor: 10,
     modelMae: 1.076,
@@ -170,6 +181,7 @@ export const DILUTION_BENCHMARK = [
   {
     dataset: "boggy",
     citation: "Boggy & Woolf 2010",
+    doi: "10.1371/journal.pone.0012355",
     dilutions: 6,
     factor: 10,
     modelMae: 0.832,
@@ -179,6 +191,7 @@ export const DILUTION_BENCHMARK = [
   {
     dataset: "lievens1",
     citation: "Lievens et al. 2012",
+    doi: "10.1093/nar/gkr775",
     dilutions: 5,
     factor: 5,
     modelMae: 0.344,
