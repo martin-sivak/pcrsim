@@ -276,9 +276,9 @@ describe("temperature-dependent extension (Innis et al. 1988)", () => {
   });
 
   it("long products need more time in two-step cycling at 60 °C", () => {
-    const at72 = run({}, { extendC: 72, extendS: 5 }).kinetics!.amplicons[0]!
+    const at72 = run({}, { extendC: 72, extendS: 15 }).kinetics!.amplicons[0]!
       .extensionCompletion;
-    const at60 = run({}, { extendC: 60, extendS: 5 }).kinetics!.amplicons[0]!
+    const at60 = run({}, { extendC: 60, extendS: 15 }).kinetics!.amplicons[0]!
       .extensionCompletion;
     expect(at60).toBeLessThan(at72);
   });
