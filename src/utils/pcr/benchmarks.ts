@@ -145,8 +145,8 @@ export const MELT_BENCHMARK = {
  * copy numbers. No parameters fitted to these data.
  */
 export const LOW_COPY_BENCHMARK = [
-  { copies: 15, replicates: 94, observedSd: 0.451, predictedSd: 0.412 },
-  { copies: 150, replicates: 94, observedSd: 0.188, predictedSd: 0.123 },
+  { copies: 15, replicates: 94, observedSd: 0.451, predictedSd: 0.414 },
+  { copies: 150, replicates: 94, observedSd: 0.188, predictedSd: 0.122 },
   { copies: 1500, replicates: 93, observedSd: 0.2, predictedSd: 0.038 },
   { copies: 15000, replicates: 94, observedSd: 0.143, predictedSd: 0.012 },
 ];
@@ -182,13 +182,13 @@ export const DILUTION_BENCHMARK = [
     doi: "10.1093/nar/gnh177",
     dilutions: 6,
     factor: 10,
-    modelMae: 1.076,
+    modelMae: 1.093,
     idealMae: 1.535,
     modelMissed: 0,
     e100Mae: 0.969,
     e90Mae: 0.181,
     looMae: 0.181,
-    shapeRmsePct: 9.7,
+    shapeRmsePct: 9.6,
   },
   {
     dataset: "boggy",
@@ -196,13 +196,13 @@ export const DILUTION_BENCHMARK = [
     doi: "10.1371/journal.pone.0012355",
     dilutions: 6,
     factor: 10,
-    modelMae: 0.832,
+    modelMae: 0.837,
     idealMae: 0.51,
     modelMissed: 0,
     e100Mae: 0.701,
     e90Mae: 0.224,
     looMae: 0.332,
-    shapeRmsePct: 16.2,
+    shapeRmsePct: 16.3,
   },
   {
     dataset: "lievens1",

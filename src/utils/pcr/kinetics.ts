@@ -29,9 +29,11 @@
 //   primer] excludes primer folded into a hairpin.
 // - capture(x) = 1 − exp(−k_cap · x · t_anneal): a bound primer is extended
 //   (and so trapped) at rate k_cap. ASSUMED k_cap = 0.5 s⁻¹.
-// - f_ext: chance the strand is finished in the extension time. Time needed
-//   = L/v + (L/P)·τ + pauses, with per-molecule rates ~ Normal(v, 0.3·v)
-//   (ASSUMED spread). P = processivity, τ = 1 s per rebinding (ASSUMED). v is
+// - f_ext: chance the strand is finished in the extension time (plus the
+//   ramp up from annealing, RAMP_C_PER_S). Time needed = L/v + W + pauses,
+//   per-molecule rates ~ Normal(v, 0.3·v) (ASSUMED spread), W = rebinding
+//   waits after the L/P dissociations, Gamma(L/P, τ), P = processivity,
+//   τ = 0.25 s (ASSUMED). v is
 //   slowed by low dNTP (Michaelis–Menten, ASSUMED Km = 15 µM per dNTP), low
 //   free Mg2+ (ASSUMED saturating form, K = 0.25 mM) and inhibitors (the
 //   user's "activity remaining" scales the rate and the capacity).
@@ -111,7 +113,7 @@ export const POLYMERASES: Polymerase[] = [
     aOverhang: true,
     fiveExo: true,
     notes:
-      "Rate ≈ 60 nt/s: Innis et al. 1988. Half-life: Lawyer et al. 1993. Error and recombination rates: Potapov & Ong 2017. Processivity ASSUMED (calibrated so a 1 kb product needs ~40 s, in line with the usual 1 min/kb guidance).",
+      "Rate ≈ 60 nt/s: Innis et al. 1988. Half-life: Lawyer et al. 1993. Error and recombination rates: Potapov & Ong 2017. Processivity ASSUMED. 95 % of 1 kb strands finish in ~40 s, within the usual 30 s–1 min/kb guidance.",
   },
   {
     id: "pfu",
@@ -128,7 +130,7 @@ export const POLYMERASES: Polymerase[] = [
     aOverhang: false,
     fiveExo: false,
     notes:
-      "Error rate: Potapov & Ong 2017. Rate, processivity and half-life ASSUMED (calibrated to the usual 1–2 min/kb guidance; family-B archaeal enzymes are more thermostable than Taq). Recombination rate measured for Taq only.",
+      "Error rate: Potapov & Ong 2017. Rate ≈ 25 nt/s and processivity < 20 nt: Takagi et al. 1997 Appl Environ Microbiol 63:4504. Half-life ASSUMED (family-B archaeal enzymes are more thermostable than Taq). 95 % of 1 kb strands finish in ~1.5 min, within the usual 1–2 min/kb guidance. Recombination rate measured for Taq only.",
   },
   {
     id: "hifi",
@@ -146,7 +148,7 @@ export const POLYMERASES: Polymerase[] = [
     aOverhang: false,
     fiveExo: false,
     notes:
-      "Error rate: Potapov & Ong 2017. The Sso7d DNA-binding domain raises processivity (Wang et al. 2004 Nucleic Acids Res 32:1197); value ASSUMED, calibrated to the usual 15–30 s/kb guidance. Recombination rate measured for Taq only.",
+      "Error rate: Potapov & Ong 2017. The Sso7d DNA-binding domain raises processivity (Wang et al. 2004 Nucleic Acids Res 32:1197); value ASSUMED. 95 % of 1 kb strands finish in ~35 s, near the usual 15–30 s/kb guidance (the ±30 % rate spread sets the tail). Recombination rate measured for Taq only.",
   },
 ];
 
@@ -305,7 +307,11 @@ export interface KineticsResult {
 export const K_CAPTURE = 0.5; // s⁻¹, ASSUMED
 export const Q_INTRINSIC = 0.97; // ASSUMED
 export const RATE_CV = 0.3; // ASSUMED spread of per-molecule extension rates
-export const REBIND_S = 1; // ASSUMED time lost per polymerase dissociation
+/**
+ * Mean wait for a polymerase to rebind a dissociated primer–template, s.
+ * ASSUMED: k_on ~1e8–1e9 M⁻¹s⁻¹ at ~10–20 nM enzyme gives 0.05–1 s.
+ */
+export const REBIND_S = 0.25;
 export const DNTP_KM_UM = 15; // ASSUMED
 export const MG_K_MM = 0.25; // ASSUMED
 export const KA_MG_DNTP = 3e4; // M⁻¹, Owczarzy 2008
@@ -323,6 +329,12 @@ const NT_MASS = 330; // g/mol per nucleotide (single-stranded)
  * Fraction of strands of `length` completed in `seconds` at mean rate v,
  * with processivity P (nt per binding, Infinity = fully processive) and a
  * fixed pause (s) at template structure.
+ *
+ * Time needed = L/v_m + W + pause, where v_m ~ Normal(v, RATE_CV·v) is the
+ * per-molecule rate and W the total wait for the polymerase to rebind after
+ * each of the L/P dissociations: a sum of exponential waits with mean
+ * REBIND_S, i.e. Gamma(L/P, REBIND_S). Both spreads make completion fall
+ * off gradually with length instead of at a cliff.
  */
 export function extensionCompletion(
   length: number,
@@ -331,10 +343,74 @@ export function extensionCompletion(
   processivity = Infinity,
   pause = 0,
 ): number {
-  const available = seconds - pause - (length / processivity) * REBIND_S;
-  if (available <= 0 || v <= 0) return 0;
-  const needed = length / available;
-  return phi((v - needed) / (RATE_CV * v));
+  const t = seconds - pause;
+  if (t <= 0 || v <= 0) return 0;
+  const k = length / processivity;
+  // fully processive: closed form
+  if (!(k > 0)) return phi((v - length / t) / (RATE_CV * v));
+  // integrate over the per-molecule rate (midpoint rule on z ∈ [−5, 5])
+  const dz = 0.05;
+  let sum = 0;
+  let norm = 0;
+  for (let z = -5 + dz / 2; z < 5; z += dz) {
+    const w = Math.exp(-0.5 * z * z);
+    norm += w;
+    const vm = v * (1 + RATE_CV * z);
+    if (vm <= 0) continue;
+    const left = t - length / vm;
+    if (left > 0) sum += w * gammaCdf(left, k, REBIND_S);
+  }
+  return sum / norm;
+}
+
+/**
+ * CDF of Gamma(shape k, scale θ) at x, Wilson–Hilferty approximation
+ * (accurate to ~1e-3 for k ≥ 1, adequate for the smaller shapes here)
+ */
+function gammaCdf(x: number, k: number, theta: number): number {
+  if (x <= 0) return 0;
+  const c = 1 / (9 * k);
+  return phi((Math.cbrt(x / (k * theta)) - (1 - c)) / Math.sqrt(c));
+}
+
+/** Shortest extension time (s) giving at least `target` completion */
+export function extensionTimeFor(
+  target: number,
+  length: number,
+  v: number,
+  processivity = Infinity,
+  pause = 0,
+): number {
+  let lo = 0;
+  let hi = 1;
+  while (extensionCompletion(length, hi, v, processivity, pause) < target) {
+    hi *= 2;
+    if (hi > 1e5) return Infinity;
+  }
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (extensionCompletion(length, mid, v, processivity, pause) < target)
+      lo = mid;
+    else hi = mid;
+  }
+  return hi;
+}
+
+/**
+ * Extension during the ramp from annealing to extension temperature, as
+ * equivalent seconds at the extension rate. Block ramp ASSUMED 3 °C/s.
+ */
+export const RAMP_C_PER_S = 3;
+export function rampCredit(annealC: number, extendC: number): number {
+  if (extendC <= annealC) return 0;
+  const n = 16;
+  let f = 0;
+  for (let i = 0; i < n; i++)
+    f += rateTemperatureFactor(annealC + ((i + 0.5) / n) * (extendC - annealC));
+  return (
+    ((extendC - annealC) / RAMP_C_PER_S) *
+    (f / n / rateTemperatureFactor(extendC))
+  );
 }
 
 /**
@@ -508,6 +584,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
     activity *= Math.exp(-kInact * (pr.denatureS / 60));
 
     anneal = annealAt(pr, c);
+    const ramp = rampCredit(anneal, pr.extendC);
 
     // ---- Chemistry state this cycle -------------------------------------------
     mgFree = freeMgMm();
@@ -547,7 +624,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
       const ext = (pause: number | undefined) =>
         extensionCompletion(
           a.length,
-          pr.extendS,
+          pr.extendS + ramp,
           v,
           pol.processivityNt,
           pause ?? 0,

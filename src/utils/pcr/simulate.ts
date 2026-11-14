@@ -25,8 +25,8 @@ import {
 } from "./fidelity";
 import {
   POLYMERASES,
-  REBIND_S,
-  RATE_CV,
+  extensionTimeFor,
+  rampCredit,
   competitiveTheta,
   primingProbability,
   annealAt,
@@ -911,15 +911,16 @@ function targetWarnings(
         text: `${pre}Template secondary structure blocks extension of the ${target.length} bp product${ft?.worstHairpinDG != null ? ` (hairpin ΔG ${ft.worstHairpinDG.toFixed(1)} kcal/mol at ${p.extendC} °C)` : ""}. Longer extension will not fix this; DMSO, a higher extension temperature or primers that avoid the structure can.`,
       });
     } else if (fExt < 0.95) {
-      // time for 95 % completion: available ≥ L / (v·(1 − 1.645·CV)) plus overheads
+      // time for 95 % completion under the same model, less the ramp credit
       const pause = Math.max(ft?.pauseA ?? 0, ft?.pauseB ?? 0);
       const need = Math.ceil(
-        target.length /
-          (rateAt(pol, p.extendC) *
-            (input.inhibitorActivity ?? 1) *
-            (1 - 1.645 * RATE_CV)) +
-          (target.length / pol.processivityNt) * REBIND_S +
+        extensionTimeFor(
+          0.95,
+          target.length,
+          rateAt(pol, p.extendC) * (input.inhibitorActivity ?? 1),
+          pol.processivityNt,
           pause,
+        ) - rampCredit(p.annealC, p.extendC),
       );
       warnings.push({
         level: fExt < 0.5 ? "error" : "warn",

@@ -1430,18 +1430,29 @@
         <li>
           <strong>f<sub>ext</sub></strong
           >: chance that the polymerase finishes the amplicon in the extension
-          time. Time needed = L/v + (L/P)·τ + stalls: rate v (Taq ≈ 60 nt/s,
+          time, plus the ramp up from the annealing temperature (3 °C/s,
+          <em>assumed</em>). Time needed = L/v + W + stalls: rate v (Taq ≈ 60
+          nt/s,
           <a
             href="https://doi.org/10.1073/pnas.85.24.9436"
             class="cite"
             target="_blank"
             rel="noopener"
             >Innis et al. 1988</a
-          >), processivity P with τ = 1 s per rebinding (<em>assumed</em>,
-          calibrated so Taq needs about 1 min/kb and the Sso7d-fusion enzyme
-          about 35 s/kb for 95 % completion, close to common protocol guidance),
-          and stalls at hairpins inside the amplicon. Stalls use a
-          passive-unwinding picture (<a
+          >; Pfu ≈ 25 nt/s with processivity under 20 nt,
+          <a
+            href="https://doi.org/10.1128/aem.63.11.4504-4510.1997"
+            class="cite"
+            target="_blank"
+            rel="noopener"
+            >Takagi et al. 1997</a
+          >), W the waits for the polymerase to rebind after each of the L/P
+          dissociations (exponential, mean 0.25 s, <em>assumed</em>). 95 % of 1
+          kb strands then finish in about 40 s with Taq, 1.5 min with Pfu and 35
+          s with the Sso7d-fusion enzyme, in line with common protocol guidance
+          (30 s–1 min, 1–2 min and 15–30 s per kb), and completion falls off
+          gradually with length rather than at a cliff. Stalls at hairpins
+          inside the amplicon use a passive-unwinding picture (<a
             href="https://doi.org/10.1103/physreve.71.011904"
             class="cite"
             target="_blank"

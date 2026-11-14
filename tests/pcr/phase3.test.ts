@@ -8,6 +8,7 @@ import {
   POLYMERASES,
   competitiveTheta,
   extensionCompletion,
+  extensionTimeFor,
 } from "../../utils/pcr/kinetics";
 import {
   binomial,
@@ -165,17 +166,45 @@ describe("polymerases and extension", () => {
     expect(rate("hifi")).toBe(3.9e-6);
   });
 
-  it("processivity roughly reproduces protocol guidance: Taq ~1 min/kb, fusion ~30 s/kb", () => {
-    const taq = POLYMERASES.find((p) => p.id === "taq")!;
-    const hifi = POLYMERASES.find((p) => p.id === "hifi")!;
-    const c = (pol: typeof taq, s: number) =>
-      extensionCompletion(1000, s, pol.rateNtPerS, pol.processivityNt);
-    expect(c(taq, 60)).toBeGreaterThan(0.95);
-    expect(c(taq, 30)).toBeLessThan(0.5);
-    // 95 % completion needs ~35 s/kb with the ±30 % rate spread
-    expect(c(hifi, 30)).toBeGreaterThan(0.9);
-    expect(c(hifi, 36)).toBeGreaterThan(0.95);
-    expect(c(hifi, 15)).toBeLessThan(0.95);
+  it("extension times for 95 % completion match protocol guidance per enzyme", () => {
+    const pol = (id: string) => POLYMERASES.find((p) => p.id === id)!;
+    const t95 = (id: string, L = 1000) =>
+      extensionTimeFor(0.95, L, pol(id).rateNtPerS, pol(id).processivityNt);
+    // Taq: 30 s–1 min/kb; Pfu: 1–2 min/kb; Sso7d fusion: 15–30 s/kb (+ rate spread)
+    expect(t95("taq")).toBeGreaterThan(30);
+    expect(t95("taq")).toBeLessThan(60);
+    expect(t95("pfu")).toBeGreaterThan(60);
+    expect(t95("pfu")).toBeLessThan(120);
+    expect(t95("hifi")).toBeGreaterThan(15);
+    expect(t95("hifi")).toBeLessThan(40);
+    // time scales roughly linearly with length
+    expect(t95("pfu", 3000) / t95("pfu")).toBeGreaterThan(2.5);
+    expect(t95("pfu", 3000) / t95("pfu")).toBeLessThan(3.5);
+  });
+
+  it("completion falls off gradually with length, without a cliff", () => {
+    for (const p of POLYMERASES) {
+      const c = (L: number) =>
+        extensionCompletion(L, 60, p.rateNtPerS, p.processivityNt);
+      // 10 % more length never costs more than 25 points of completion
+      for (let L = 200; L <= 8000; L *= 1.1)
+        expect(c(L) - c(L * 1.1)).toBeLessThan(0.25);
+    }
+    // Pfu at the 1 min/kb rule of thumb finishes most strands
+    const pfu = POLYMERASES.find((p) => p.id === "pfu")!;
+    expect(
+      extensionCompletion(1000, 60, pfu.rateNtPerS, pfu.processivityNt),
+    ).toBeGreaterThan(0.6);
+    expect(
+      extensionCompletion(3000, 180, pfu.rateNtPerS, pfu.processivityNt),
+    ).toBeGreaterThan(0.6);
+  });
+
+  it("ramping from annealing to extension temperature counts as extension time", async () => {
+    const { rampCredit } = await import("../../utils/pcr/kinetics");
+    expect(rampCredit(60, 72)).toBeGreaterThan(2);
+    expect(rampCredit(60, 72)).toBeLessThan(4); // 4 s ramp at reduced rate
+    expect(rampCredit(60, 60)).toBe(0);
   });
 
   it("a proofreading enzyme gives far more error-free product", () => {
