@@ -131,3 +131,71 @@ export function copiesFromMass(ng: number, lengthBp: number): number {
 export function massFromCopies(copies: number, lengthBp: number): number {
   return (copies * lengthBp * BP_MASS * 1e9) / AVOGADRO;
 }
+
+export interface TemplateRecord {
+  name: string;
+  seq: string;
+  /** Share of the template amount (0–1, normalised over all records) */
+  fraction: number;
+}
+
+/**
+ * Parse one or more FASTA records as a template mixture. A header may carry
+ * its share as `fraction=0.3` (or `abundance=`/`frac=`); records without one
+ * split the remainder equally. Plain sequence without a header is a single
+ * record.
+ */
+export function parseTemplates(input: string): {
+  records: TemplateRecord[];
+  errors: string[];
+  warnings: string[];
+} {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const chunks: { header?: string; body: string[] }[] = [];
+  for (const line of input.split(/\r?\n/)) {
+    if (line.startsWith(">"))
+      chunks.push({ header: line.slice(1).trim(), body: [] });
+    else {
+      if (!chunks.length) chunks.push({ body: [] });
+      chunks.at(-1)!.body.push(line);
+    }
+  }
+  const parsed = chunks
+    .map((c, i) => {
+      const p = parseSequence(c.body.join("\n"), { allowAmbiguous: true });
+      const label = c.header?.split(/\s+/)[0] || `template ${i + 1}`;
+      p.errors.forEach((e) => errors.push(`${label}: ${e}`));
+      p.warnings.forEach((w) => warnings.push(`${label}: ${w}`));
+      const m = c.header?.match(/\b(?:fraction|abundance|frac)=([\d.eE+-]+)/);
+      const share = m ? Number(m[1]) : NaN;
+      return {
+        name:
+          c.header
+            ?.replace(/\s*\b(?:fraction|abundance|frac)=\S+/, "")
+            .trim() || label,
+        seq: p.seq,
+        share: Number.isFinite(share) && share >= 0 ? share : NaN,
+      };
+    })
+    .filter((r) => r.seq.length > 0);
+  const given = parsed.filter((r) => !Number.isNaN(r.share));
+  const sumGiven = given.reduce((s, r) => s + r.share, 0);
+  const rest = parsed.length - given.length;
+  if (sumGiven > 1 + 1e-9 && rest > 0)
+    warnings.push(
+      "Template fractions add up to more than 1; records without a fraction get none.",
+    );
+  const each = rest ? Math.max(0, 1 - sumGiven) / rest : 0;
+  const raw = parsed.map((r) => (Number.isNaN(r.share) ? each : r.share));
+  const total = raw.reduce((s, x) => s + x, 0) || 1;
+  return {
+    records: parsed.map((r, i) => ({
+      name: r.name,
+      seq: r.seq,
+      fraction: raw[i]! / total,
+    })),
+    errors,
+    warnings,
+  };
+}

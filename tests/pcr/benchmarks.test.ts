@@ -5,7 +5,10 @@ import { computeBenchmarks } from "./benchStats";
 // The site shows BENCHMARKS; this test recomputes every number from the
 // fixtures so published accuracy claims can never drift from the model.
 describe("published benchmark numbers", () => {
-  const live = computeBenchmarks() as Record<string, Record<string, number>>;
+  const live = computeBenchmarks() as unknown as Record<
+    string,
+    Record<string, number>
+  >;
   for (const row of BENCHMARKS) {
     it(`${row.label} vs ${row.reference}`, () => {
       const s = live[row.id]!;

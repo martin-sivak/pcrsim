@@ -1,36 +1,52 @@
 // =============================================================================
 // Cycle-by-cycle amplification model.
 //
+// Each cycle is three steps:
+//   denaturation  products melt only if their most stable domain melts
+//                 (template.ts); the polymerase loses activity (Taq t½ 40 min
+//                 at 95 °C, 9 min at 97.5 °C; Lawyer et al. 1993 PCR Methods
+//                 Appl 2:275).
+//   annealing     primers compete with the complementary product strand and
+//                 with template secondary structure for each site.
+//   extension     a primed strand is finished if the polymerase covers the
+//                 amplicon in the extension time, given its rate, processivity
+//                 and pauses at template structure.
+//
 // Bookkeeping is per strand, per product (Mullis/Saiki-style accounting):
 //   original template strand ──primer──▶ "long product" (one defined end)
 //   long product ──other primer──▶ defined-length strand
 //   defined-length strand ──primer──▶ defined-length strand (exponential)
 // which gives the two-cycle lag before defined products appear.
 //
-// Per cycle, the probability that a strand is copied is
-//   p = capture(θ) · f_ext · f_comp · f_cap · q
+// Per cycle, the probability that a denatured strand is copied is
+//   p = capture(θ) · f_ext · f_comp · f_cap · f_Mg · q
 // - θ: equilibrium fraction of priming sites occupied at the annealing
-//   temperature (two-state nearest-neighbour model, nn.ts), times the
-//   fraction of primer not folded into a hairpin at that temperature.
-// - capture(θ) = 1 − exp(−k_cap · θ · t_anneal): a bound primer is extended
-//   (and so trapped) at rate k_cap. ASSUMED k_cap = 0.5 s⁻¹. This makes
-//   priming tolerant of annealing a few °C above Tm, as seen in practice.
-// - f_ext: probability that extension reaches the end of the amplicon in the
-//   extension time, with per-molecule rates ~ Normal(v, 0.3·v).
-//   v: Taq ≈ 60 nt/s at 70–80 °C (Innis et al. 1988 PNAS 85:9436), scaled by
-//   dNTP (Michaelis–Menten, ASSUMED Km = 15 µM per dNTP) and free Mg2+
-//   (ASSUMED saturating form, K = 0.25 mM). Free Mg2+ also scales the chance
-//   that a primed strand is extended at all (ASSUMED: same factor).
+//   temperature, from competing equilibria on the site:
+//     θ = x / (1 + K_s + x),  x = K_p·[free primer]
+//   K_p from the nearest-neighbour duplex (nn.ts); K_s = e^(−ΔG/RT) of
+//   template secondary structure covering the site (template.ts); [free
+//   primer] excludes primer folded into a hairpin.
+// - capture(x) = 1 − exp(−k_cap · x · t_anneal): a bound primer is extended
+//   (and so trapped) at rate k_cap. ASSUMED k_cap = 0.5 s⁻¹.
+// - f_ext: chance the strand is finished in the extension time. Time needed
+//   = L/v + (L/P)·τ + pauses, with per-molecule rates ~ Normal(v, 0.3·v)
+//   (ASSUMED spread). P = processivity, τ = 1 s per rebinding (ASSUMED). v is
+//   slowed by low dNTP (Michaelis–Menten, ASSUMED Km = 15 µM per dNTP), low
+//   free Mg2+ (ASSUMED saturating form, K = 0.25 mM) and inhibitors (the
+//   user's "activity remaining" scales the rate and the capacity).
 // - f_comp: competition between primer and complementary product strand for
 //   the same site, with second-order rate constants from Wetmur & Davidson
 //   (1968) J Mol Biol 31:349, k ∝ √L per strand.
 // - f_cap: polymerase capacity. One unit incorporates 10 nmol dNTP in 30 min
 //   at 74 °C (the standard unit definition); we ASSUME the same turnover in a
-//   PCR. Capacity falls with thermal inactivation (Taq t½ 40 min at 95 °C,
-//   9 min at 97.5 °C; Lawyer et al. 1993 PCR Methods Appl 2:275) and with
-//   polymerase binding to dsDNA product (Kainz 2000 Biochim Biophys Acta
-//   1494:23; ASSUMED half-inhibition at 20 ng/µL dsDNA).
-// - q: ASSUMED intrinsic per-cycle success 0.97 (no reaction is perfect).
+//   PCR. Capacity falls with heat inactivation, with polymerase bound to
+//   dsDNA product (Kainz 2000 Biochim Biophys Acta 1494:23; ASSUMED
+//   half-inhibition at 20 ng/µL dsDNA) and with inhibitors.
+// - f_Mg: free Mg2+ is recomputed every cycle from total Mg2+, remaining
+//   dNTPs (K_a 3·10⁴ M⁻¹, Owczarzy 2008) and released pyrophosphate (one PPi
+//   per nucleotide incorporated; K_a ASSUMED 1·10⁵ M⁻¹, i.e. tighter than
+//   dNTP). Free Mg2+ also feeds back into primer Tm.
+// - q: ASSUMED intrinsic per-cycle success 0.97.
 // Primer and dNTP pools are depleted by every strand made.
 //
 // Primer dimers are seeded each cycle from 3'-overlapping primer pairs:
@@ -39,25 +55,36 @@
 // These rates are illustrative, not fitted.
 // =============================================================================
 
+import { freeMgTwoLigands, phi } from "./math";
 import { AVOGADRO, BP_MASS } from "./sequence";
 import {
   fractionBound,
-  freeMg,
   type DuplexParams,
   type SaltConditions,
 } from "./thermo/nn";
+
+export { phi };
 
 export interface Polymerase {
   id: string;
   label: string;
   /** Extension rate at the extension temperature, nt/s */
   rateNtPerS: number;
+  /** Mean nucleotides added per binding event */
+  processivityNt: number;
   /** Half-life at 95 °C, minutes */
   halfLife95Min: number;
   /** Half-life at 97.5 °C, minutes (sets the temperature dependence) */
   halfLife975Min: number;
   hotStart: boolean;
   defaultUnitsPer50Ul: number;
+  /** Errors per base per doubling (Potapov & Ong 2017 definition) */
+  errorRate: number;
+  errorRateNote: string;
+  /** Template-switching (recombination) events per base per doubling */
+  recombinationRate: number;
+  /** Leaves a 3' A overhang (non-proofreading) */
+  aOverhang: boolean;
   notes: string;
 }
 
@@ -66,22 +93,51 @@ export const POLYMERASES: Polymerase[] = [
     id: "taq",
     label: "Taq",
     rateNtPerS: 60,
+    processivityNt: 50,
     halfLife95Min: 40,
     halfLife975Min: 9,
     hotStart: false,
     defaultUnitsPer50Ul: 1.25,
-    notes: "Rate: Innis et al. 1988. Half-life: Lawyer et al. 1993.",
+    errorRate: 1.8e-4,
+    errorRateNote:
+      "1.8×10⁻⁴ total errors (1.5×10⁻⁴ substitutions) per base per doubling",
+    recombinationRate: 1.1e-4,
+    aOverhang: true,
+    notes:
+      "Rate ≈ 60 nt/s: Innis et al. 1988. Half-life: Lawyer et al. 1993. Error and recombination rates: Potapov & Ong 2017. Processivity ASSUMED (calibrated so a 1 kb product needs ~40 s, in line with the usual 1 min/kb guidance).",
+  },
+  {
+    id: "pfu",
+    label: "Pfu (proofreading)",
+    rateNtPerS: 25,
+    processivityNt: 20,
+    halfLife95Min: 160,
+    halfLife975Min: 36,
+    hotStart: false,
+    defaultUnitsPer50Ul: 1.25,
+    errorRate: 5.1e-6,
+    errorRateNote: "5.1×10⁻⁶ substitutions per base per doubling",
+    recombinationRate: 1.1e-4,
+    aOverhang: false,
+    notes:
+      "Error rate: Potapov & Ong 2017. Rate, processivity and half-life ASSUMED (calibrated to the usual 1–2 min/kb guidance; family-B archaeal enzymes are more thermostable than Taq). Recombination rate measured for Taq only.",
   },
   {
     id: "hifi",
     label: "High-fidelity (Pfu–Sso7d fusion type)",
     rateNtPerS: 60,
+    processivityNt: 500,
     halfLife95Min: 160,
     halfLife975Min: 36,
     hotStart: true,
     defaultUnitsPer50Ul: 1,
+    errorRate: 3.9e-6,
+    errorRateNote:
+      "3.9×10⁻⁶ substitutions per base per doubling (Phusion, the archetypal Pfu–Sso7d fusion)",
+    recombinationRate: 1.1e-4,
+    aOverhang: false,
     notes:
-      "ASSUMED: rate as Taq; archaeal family-B polymerases are more thermostable, taken here as 4× Taq's half-life. Fidelity is modelled in phase 3.",
+      "Error rate: Potapov & Ong 2017. The Sso7d DNA-binding domain raises processivity (Wang et al. 2004 Nucleic Acids Res 32:1197); value ASSUMED, calibrated to the usual 15–30 s/kb guidance. Recombination rate measured for Taq only.",
   },
 ];
 
@@ -107,6 +163,8 @@ export interface Reaction {
   units: number;
   polymerase: Polymerase;
   hotStart: boolean;
+  /** Fraction of polymerase activity left by inhibitors in the sample (0–1) */
+  inhibitorActivity?: number;
 }
 
 /** One way a strand can be primed: a duplex and a 3'-mismatch factor */
@@ -114,9 +172,26 @@ export interface Priming {
   primer: number;
   params: DuplexParams;
   extensionFactor: number;
+  /**
+   * Template structure at the site: 1/(1 + K_s), i.e. the fraction of time
+   * the site would be open without primer. Competes with primer binding.
+   */
+  access?: number;
 }
 
-export interface AmpliconSpec {
+/** Template/amplicon features (template.ts); all default to "no effect" */
+export interface AmpliconFeatures {
+  /** Fraction of product duplexes that melt at the denaturation step */
+  denature?: number;
+  /** Site accessibility on product strands for primers A and B */
+  accessA?: number;
+  accessB?: number;
+  /** Pause (s) while copying the strand primed by A / by B */
+  pauseA?: number;
+  pauseB?: number;
+}
+
+export interface AmpliconSpec extends AmpliconFeatures {
   id: string;
   kind: "target" | "off-target" | "primer-dimer";
   length: number;
@@ -128,6 +203,8 @@ export interface AmpliconSpec {
   siteB: Priming | null;
   /** For primer dimers: duplex of the 3'-overlapping primers */
   dimer?: DuplexParams;
+  /** Amplifiable template copies for this product (defaults to templateCopies) */
+  templateCopies?: number;
 }
 
 export interface KineticsInput {
@@ -154,6 +231,12 @@ export interface CycleState {
   primerFraction: number[];
   dntpFraction: number;
   enzymeActivity: number;
+  /** Pyrophosphate released so far, µM */
+  ppiUm: number;
+  /** Free Mg2+, mM */
+  mgFreeMm: number;
+  /** Polymerase capacity factor f_cap this cycle */
+  capacity: number;
 }
 
 export interface AmpliconResult {
@@ -162,6 +245,8 @@ export interface AmpliconResult {
   massNg: number;
   /** Mean per-cycle efficiency over the exponential phase (cycles 3–12) */
   earlyEfficiency: number;
+  /** Per-cycle efficiency of the defined product (new strands / existing) */
+  efficiencyByCycle: number[];
   /** Fraction of strands fully extended at the start of the run */
   extensionCompletion: number;
 }
@@ -181,8 +266,11 @@ export interface KineticsResult {
 export const K_CAPTURE = 0.5; // s⁻¹, ASSUMED
 export const Q_INTRINSIC = 0.97; // ASSUMED
 export const RATE_CV = 0.3; // ASSUMED spread of per-molecule extension rates
+export const REBIND_S = 1; // ASSUMED time lost per polymerase dissociation
 export const DNTP_KM_UM = 15; // ASSUMED
 export const MG_K_MM = 0.25; // ASSUMED
+export const KA_MG_DNTP = 3e4; // M⁻¹, Owczarzy 2008
+export const KA_MG_PPI = 1e5; // M⁻¹, ASSUMED
 const MG_REF_MM = 0.7; // free Mg at 1.5 mM Mg, 0.8 mM dNTP
 export const UNIT_NT_PER_S = (10e-9 * AVOGADRO) / 1800; // unit definition
 export const INHIBITION_NG_UL = 20; // ASSUMED
@@ -192,27 +280,21 @@ export const DIMER_SETUP_EPS = 1e-5; // ASSUMED
 export const THRESHOLD_NG_UL = 1;
 const NT_MASS = 330; // g/mol per nucleotide (single-stranded)
 
-/** Standard normal CDF (Abramowitz & Stegun 7.1.26, |error| < 1.5e-7) */
-export function phi(x: number): number {
-  const t = 1 / (1 + (0.3275911 * Math.abs(x)) / Math.SQRT2);
-  const y =
-    1 -
-    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) *
-      t +
-      0.254829592) *
-      t *
-      Math.exp(-(x * x) / 2);
-  return x >= 0 ? (1 + y) / 2 : (1 - y) / 2;
-}
-
-/** Fraction of strands of `length` completed in `seconds` at mean rate v */
+/**
+ * Fraction of strands of `length` completed in `seconds` at mean rate v,
+ * with processivity P (nt per binding, Infinity = fully processive) and a
+ * fixed pause (s) at template structure.
+ */
 export function extensionCompletion(
   length: number,
   seconds: number,
   v: number,
+  processivity = Infinity,
+  pause = 0,
 ): number {
-  if (seconds <= 0 || v <= 0) return 0;
-  const needed = length / seconds;
+  const available = seconds - pause - (length / processivity) * REBIND_S;
+  if (available <= 0 || v <= 0) return 0;
+  const needed = length / available;
   return phi((v - needed) / (RATE_CV * v));
 }
 
@@ -237,19 +319,42 @@ export function primingProbability(
   );
 }
 
+/**
+ * Primer occupancy when template structure competes for the site.
+ * θ0 = x/(1 + x) without structure; with structure θ = x/(1 + K_s + x),
+ * where 1 + K_s = 1/open.
+ */
+export function competitiveTheta(theta0: number, open = 1): number {
+  if (open >= 1) return theta0;
+  if (theta0 >= 1) return 1;
+  const x = theta0 / (1 - theta0);
+  return x / (x + 1 / Math.max(open, 1e-12));
+}
+
+/** Saturating dependence of polymerase activity on free Mg2+, 1 at the reference */
+export function mgActivity(mgFreeMm: number): number {
+  return Math.min(
+    1,
+    mgFreeMm / (mgFreeMm + MG_K_MM) / (MG_REF_MM / (MG_REF_MM + MG_K_MM)),
+  );
+}
+
 /** Wetmur & Davidson 1968: per-strand hybridisation rate constant ∝ √L */
 const hybridRate = (length: number) => Math.sqrt(length);
 
 export function simulateAmplification(input: KineticsInput): KineticsResult {
-  const { reaction: rx, protocol: pr, salt, amplicons } = input;
+  const { reaction: rx, protocol: pr, amplicons } = input;
+  const pol = rx.polymerase;
   const V = rx.volumeUl * 1e-6; // L
   const toM = (n: number) => n / (V * AVOGADRO);
   const nPrimer0 = rx.primerUm * 1e-6 * V * AVOGADRO;
   const primers = input.primers.map(() => nPrimer0);
   const dntp0 = 4 * rx.dntpUm * 1e-6 * V * AVOGADRO; // nucleotides
   let dntp = dntp0;
+  let ppi = 0; // molecules
   let activity = 1;
-  const kInact = inactivationRate(rx.polymerase, pr.denatureC);
+  const inhib = Math.min(1, Math.max(0, rx.inhibitorActivity ?? 1));
+  const kInact = inactivationRate(pol, pr.denatureC);
   activity *= Math.exp(-kInact * (pr.initialDenatureS / 60));
 
   const n = amplicons.length;
@@ -258,20 +363,33 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
   const longB = new Array<number>(n).fill(0);
   const T0 = input.templateCopies;
   const anneal = pr.annealC;
-
-  const mgFree = freeMg(rx.mgMm / 1000, (4 * rx.dntpUm) / 1e6) * 1000;
-  const mgFactor = Math.min(
-    1,
-    mgFree / (mgFree + MG_K_MM) / (MG_REF_MM / (MG_REF_MM + MG_K_MM)),
-  );
   const dntpRef = 200 / (DNTP_KM_UM + 200);
 
-  const capture = (theta: number) =>
-    1 - Math.exp(-K_CAPTURE * theta * pr.annealS);
-  // Primers folded into a hairpin cannot bind template (competing equilibria)
-  const thetaAt = (p: DuplexParams, primerIdx: number, tC: number) =>
-    fractionBound(p, tC, salt, Math.max(toM(primers[primerIdx]!), 1e-15)) *
-    (input.primers[primerIdx]!.unfolded ?? 1);
+  const freeMgMm = () =>
+    freeMgTwoLigands(
+      rx.mgMm / 1000,
+      toM(dntp),
+      KA_MG_DNTP,
+      toM(ppi),
+      KA_MG_PPI,
+    ) * 1000;
+  let mgFree = freeMgMm();
+  let salt: SaltConditions = { ...input.salt, mgFreeMm: mgFree };
+
+  const capture = (x: number) => 1 - Math.exp(-K_CAPTURE * x * pr.annealS);
+  // Competing equilibria on a site: primer (x = K·[free primer]) vs template
+  // structure (K_s = 1/open − 1). Primer folded into a hairpin is not free.
+  const thetaAt = (
+    p: DuplexParams,
+    primerIdx: number,
+    tC: number,
+    open = 1,
+  ) => {
+    const freePrimer =
+      toM(primers[primerIdx]!) * (input.primers[primerIdx]!.unfolded ?? 1);
+    const t = fractionBound(p, tC, salt, Math.max(freePrimer, 1e-15));
+    return competitiveTheta(t, open);
+  };
   // Fraction of primer A held in a 3'-overlapping dimer with primer B (B in excess)
   const thetaDimer = (p: DuplexParams, partner: number, tC: number) =>
     fractionBound(p, tC, salt, Math.max(toM(primers[partner]!), 1e-15));
@@ -290,6 +408,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
   const cycles: CycleState[] = [];
   const effLog: number[][] = amplicons.map(() => []);
   const completion0: number[] = [];
+  let lastCap = 1;
   const record = (cycle: number) => {
     let bp = 0;
     const copies = strands.map((s) => s / 2);
@@ -301,18 +420,27 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
       primerFraction: primers.map((p) => p / nPrimer0),
       dntpFraction: dntp / dntp0,
       enzymeActivity: activity,
+      ppiUm: toM(ppi) * 1e6,
+      mgFreeMm: mgFree,
+      capacity: lastCap,
     });
   };
   record(0);
 
   for (let c = 1; c <= pr.cycles; c++) {
+    // ---- Denaturation: heat inactivation of the polymerase ----------------------
     activity *= Math.exp(-kInact * (pr.denatureS / 60));
 
+    // ---- Chemistry state this cycle -------------------------------------------
+    mgFree = freeMgMm();
+    salt = { ...input.salt, mgFreeMm: mgFree };
+    const mgFactor = mgActivity(mgFree);
     const dntpEach = (dntp / 4 / (V * AVOGADRO)) * 1e6; // µM
     const v =
-      rx.polymerase.rateNtPerS *
+      pol.rateNtPerS *
       (dntpEach / (DNTP_KM_UM + dntpEach) / dntpRef) *
-      mgFactor;
+      mgFactor *
+      inhib;
 
     // Product dsDNA inhibits the polymerase (ng/µL, products + template)
     let dsBp = T0 * input.templateLength;
@@ -320,9 +448,15 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
     const dsNgUl = (dsBp * BP_MASS * 1e9) / AVOGADRO / rx.volumeUl;
     const free = 1 / (1 + dsNgUl / INHIBITION_NG_UL);
     const capacityNt =
-      rx.units * UNIT_NT_PER_S * pr.extendS * activity * free * mgFactor;
+      rx.units *
+      UNIT_NT_PER_S *
+      pr.extendS *
+      activity *
+      free *
+      mgFactor *
+      inhib;
 
-    // Per-strand priming probabilities before the capacity limit
+    // ---- Annealing + extension probabilities, before the capacity limit -------
     const pA = new Array<number>(n).fill(0);
     const pB = new Array<number>(n).fill(0);
     const seedA = new Array<number>(n).fill(0);
@@ -331,8 +465,18 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
     let demandNt = 0;
 
     amplicons.forEach((a, i) => {
-      const fExt = extensionCompletion(a.length, pr.extendS, v);
-      if (c === 1) completion0[i] = fExt;
+      const den = a.denature ?? 1;
+      const ext = (pause: number | undefined) =>
+        extensionCompletion(
+          a.length,
+          pr.extendS,
+          v,
+          pol.processivityNt,
+          pause ?? 0,
+        );
+      const fExtA = ext(a.pauseA);
+      const fExtB = ext(a.pauseB);
+      if (c === 1) completion0[i] = (fExtA + fExtB) / 2;
       // Complementary strand concentration competes with primers
       const compl = toM(strands[i]! / 2) * hybridRate(a.length);
       const fComp = (primerIdx: number) => {
@@ -341,28 +485,36 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
           hybridRate(input.primers[primerIdx]!.seq.length);
         return P / (P + compl || 1);
       };
-      const perfectA = capture(
-        thetaAt(input.primers[a.primerA]!.params, a.primerA, anneal),
+      const common = Q_INTRINSIC * mgFactor;
+      const thA = thetaAt(
+        input.primers[a.primerA]!.params,
+        a.primerA,
+        anneal,
+        a.accessA,
       );
-      const perfectB = capture(
-        thetaAt(input.primers[a.primerB]!.params, a.primerB, anneal),
+      const thB = thetaAt(
+        input.primers[a.primerB]!.params,
+        a.primerB,
+        anneal,
+        a.accessB,
       );
-      pA[i] = perfectA * fExt * fComp(a.primerA) * Q_INTRINSIC * mgFactor;
-      pB[i] = perfectB * fExt * fComp(a.primerB) * Q_INTRINSIC * mgFactor;
+      pA[i] = den * capture(thA) * fExtA * fComp(a.primerA) * common;
+      pB[i] = den * capture(thB) * fExtB * fComp(a.primerB) * common;
 
       if (a.siteA && a.siteB) {
+        const T = a.templateCopies ?? T0;
         const sA =
-          capture(thetaAt(a.siteA.params, a.primerA, anneal)) *
+          capture(thetaAt(a.siteA.params, a.primerA, anneal, a.siteA.access)) *
           a.siteA.extensionFactor;
         const sB =
-          capture(thetaAt(a.siteB.params, a.primerB, anneal)) *
+          capture(thetaAt(a.siteB.params, a.primerB, anneal, a.siteB.access)) *
           a.siteB.extensionFactor;
         // New long products from the original template strands
-        seedA[i] = T0 * sA * Q_INTRINSIC * mgFactor;
-        seedB[i] = T0 * sB * Q_INTRINSIC * mgFactor;
+        seedA[i] = T * den * sA * common;
+        seedB[i] = T * den * sB * common;
         // Long products primed at the opposite site give defined-length strands
         newDefined[i] =
-          (longA[i]! * sB + longB[i]! * sA) * fExt * Q_INTRINSIC * mgFactor;
+          den * (longA[i]! * sB * fExtB + longB[i]! * sA * fExtA) * common;
       } else if (a.dimer) {
         newDefined[i] =
           primers[a.primerA]! *
@@ -380,6 +532,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
         : capacityNt > 0
           ? 1
           : 0;
+    lastCap = fCap;
 
     // Proposed consumption, then scale to available primers and dNTPs
     const made = amplicons.map((a, i) => {
@@ -410,11 +563,12 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
       const add = m.fromA * sA + m.fromB * sB + m.seeded * Math.min(sA, sB);
       const before = strands[i]!;
       strands[i] = before + add;
-      if (before > 0) effLog[i]!.push((m.fromA * sA + m.fromB * sB) / before);
+      effLog[i]!.push(before > 0 ? (m.fromA * sA + m.fromB * sB) / before : 0);
       primers[a.primerA]! -= m.fromA * sA + (m.seeded * Math.min(sA, sB)) / 2;
       primers[a.primerB]! -= m.fromB * sB + (m.seeded * Math.min(sA, sB)) / 2;
-      dntp -=
-        (m.fromA * sA + m.fromB * sB + m.seeded * Math.min(sA, sB)) * a.length;
+      const nt = add * a.length;
+      dntp -= nt;
+      ppi += nt;
       longA[i]! += seedA[i]! * fCap;
       longB[i]! += seedB[i]! * fCap;
     });
@@ -444,7 +598,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
     cycles,
     amplicons: amplicons.map((a, i) => {
       const copies = strands[i]! / 2;
-      const early = effLog[i]!.slice(2, 12);
+      const early = effLog[i]!.slice(2, 12).filter((e) => e > 0);
       return {
         id: a.id,
         copies,
@@ -452,6 +606,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
         earlyEfficiency: early.length
           ? early.reduce((x, y) => x + y, 0) / early.length
           : 0,
+        efficiencyByCycle: effLog[i]!,
         extensionCompletion: completion0[i] ?? 0,
       };
     }),
