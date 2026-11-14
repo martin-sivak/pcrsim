@@ -178,7 +178,7 @@ const props = defineProps<{
   series: XYSeries[];
   xLabel: string;
   yLabel: string;
-  ariaLabel: string;
+  ariaLabel?: string;
   markers?: { x: number; y: number; label: string }[];
   xDomain?: [number, number];
   yDomain?: [number, number];

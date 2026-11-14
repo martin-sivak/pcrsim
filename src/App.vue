@@ -189,6 +189,237 @@
         </div>
 
         <div class="glass card">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="panel-h">Protocol variants</h2>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="chip-btn"
+                @click="loadMultiplexExample"
+              >
+                Load duplex
+              </button>
+              <button type="button" class="chip-btn" @click="loadNestedExample">
+                Load nested
+              </button>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-[14px]">
+            <input v-model="variants.rt" type="checkbox" />
+            Template is RNA (RT-PCR)
+          </label>
+          <div v-if="variants.rt" class="grid grid-cols-2 gap-3">
+            <label class="field">
+              <span class="field-label">RT priming</span>
+              <select v-model="variants.rtPriming">
+                <option value="gene-specific">
+                  Gene-specific (reverse primer)
+                </option>
+                <option value="oligo-dT">Oligo(dT)</option>
+                <option value="random">Random hexamers</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label">RT efficiency</span>
+              <span class="unit-input">
+                <input
+                  v-model.number="variants.rtEfficiencyPct"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="5"
+                />
+                <span>%</span>
+              </span>
+            </label>
+          </div>
+
+          <label class="flex items-center gap-2 text-[14px]">
+            <input v-model="variants.touchdown" type="checkbox" />
+            Touchdown annealing
+          </label>
+          <div v-if="variants.touchdown" class="grid grid-cols-3 gap-3">
+            <label class="field">
+              <span class="field-label">Start</span>
+              <span class="unit-input"
+                ><input
+                  v-model.number="variants.tdStartC"
+                  type="number"
+                  min="40"
+                  max="75"
+                  step="0.5"
+                /><span>°C</span></span
+              >
+            </label>
+            <label class="field">
+              <span class="field-label">Step</span>
+              <span class="unit-input"
+                ><input
+                  v-model.number="variants.tdStepC"
+                  type="number"
+                  min="0.1"
+                  max="5"
+                  step="0.5"
+                /><span>°C</span></span
+              >
+            </label>
+            <label class="field">
+              <span class="field-label">Every</span>
+              <span class="unit-input"
+                ><input
+                  v-model.number="variants.tdEvery"
+                  type="number"
+                  min="1"
+                  max="10"
+                  step="1"
+                /><span>cyc</span></span
+              >
+            </label>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[14px]">Multiplex: extra primer pairs</span>
+              <button
+                type="button"
+                class="chip-btn"
+                :disabled="(form.extraPairs?.length ?? 0) >= 5"
+                @click="addPair"
+              >
+                Add pair
+              </button>
+            </div>
+            <div v-for="(pp, i) in form.extraPairs" :key="i" class="pair-row">
+              <div class="flex items-center gap-2">
+                <input
+                  v-model="pp.name"
+                  class="min-w-0 flex-1"
+                  aria-label="Pair name"
+                />
+                <span class="unit-input w-[110px] flex-none">
+                  <input
+                    v-model.number="pp.primerUm"
+                    type="number"
+                    min="0"
+                    step="0.05"
+                    placeholder="same"
+                    aria-label="Primer concentration for this pair"
+                  />
+                  <span>µM</span>
+                </span>
+                <button
+                  type="button"
+                  class="iconbtn h-[38px] w-[38px]"
+                  :aria-label="`Remove ${pp.name}`"
+                  @click="removePair(i)"
+                >
+                  ×
+                </button>
+              </div>
+              <input
+                v-model="pp.forward"
+                class="mono"
+                spellcheck="false"
+                placeholder="Forward 5'→3'"
+                aria-label="Forward primer"
+              />
+              <input
+                v-model="pp.reverse"
+                class="mono"
+                spellcheck="false"
+                placeholder="Reverse 5'→3'"
+                aria-label="Reverse primer"
+              />
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-[14px]">
+            <input v-model="variants.nested" type="checkbox" />
+            Nested PCR (the primers above are the inner pair)
+          </label>
+          <template v-if="variants.nested">
+            <input
+              v-model="variants.outerForward"
+              class="mono"
+              spellcheck="false"
+              placeholder="Outer forward 5'→3'"
+              aria-label="Outer forward primer"
+            />
+            <input
+              v-model="variants.outerReverse"
+              class="mono"
+              spellcheck="false"
+              placeholder="Outer reverse 5'→3'"
+              aria-label="Outer reverse primer"
+            />
+            <div class="grid grid-cols-2 gap-3">
+              <label class="field">
+                <span class="field-label">Round-1 cycles</span>
+                <input
+                  v-model.number="variants.round1Cycles"
+                  type="number"
+                  min="1"
+                  max="60"
+                />
+              </label>
+              <label class="field">
+                <span class="field-label">Transfer to round 2</span>
+                <span class="unit-input"
+                  ><input
+                    v-model.number="variants.transferUl"
+                    type="number"
+                    min="0.1"
+                    max="10"
+                    step="0.5"
+                  /><span>µL</span></span
+                >
+              </label>
+            </div>
+          </template>
+
+          <label class="flex items-center gap-2 text-[14px]">
+            <input v-model="variants.gradient" type="checkbox" />
+            Annealing gradient (one gel lane per temperature)
+          </label>
+          <div v-if="variants.gradient" class="grid grid-cols-3 gap-3">
+            <label class="field">
+              <span class="field-label">From</span>
+              <span class="unit-input"
+                ><input
+                  v-model.number="variants.gradFromC"
+                  type="number"
+                  min="40"
+                  max="75"
+                  step="0.5"
+                /><span>°C</span></span
+              >
+            </label>
+            <label class="field">
+              <span class="field-label">To</span>
+              <span class="unit-input"
+                ><input
+                  v-model.number="variants.gradToC"
+                  type="number"
+                  min="40"
+                  max="75"
+                  step="0.5"
+                /><span>°C</span></span
+              >
+            </label>
+            <label class="field">
+              <span class="field-label">Lanes</span>
+              <input
+                v-model.number="variants.gradLanes"
+                type="number"
+                min="2"
+                max="12"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div class="glass card">
           <h2 class="panel-h">Template amount &amp; quality</h2>
           <div class="grid grid-cols-2 gap-3">
             <label class="field">
@@ -397,7 +628,7 @@
                 </thead>
                 <tbody>
                   <tr v-for="(p, i) in result.primers" :key="i">
-                    <th scope="row">{{ i === 0 ? "Forward" : "Reverse" }}</th>
+                    <th scope="row">{{ primerLabel(i) }}</th>
                     <td>{{ p.length }} nt</td>
                     <td>{{ (p.gc * 100).toFixed(0) }} %</td>
                     <td>{{ p.tm.toFixed(1) }} °C</td>
@@ -471,7 +702,8 @@
                       }}
                     </td>
                     <td class="where text-muted text-[13px]">
-                      <template v-if="p.template">{{ p.template }} · </template
+                      <template v-if="p.pairName">{{ p.pairName }} · </template
+                      ><template v-if="p.template">{{ p.template }} · </template
                       >{{ p.label }} · {{ p.detail }}
                     </td>
                   </tr>
@@ -489,6 +721,52 @@
               </summary>
               <pre class="wrap">{{ target.sequence }}</pre>
             </details>
+          </div>
+
+          <!-- Nested: round 1 -->
+          <div v-if="round1" class="glass card">
+            <h2 class="panel-h">Round 1 (outer primers)</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col">Size</th>
+                    <th scope="col">Amount</th>
+                    <th scope="col">Carried into round 2</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="p in round1.products.filter(
+                      (x) => x.kind === 'target' || x.massNg >= 0.01,
+                    )"
+                    :key="p.id"
+                  >
+                    <th scope="row">
+                      <span class="kind" :class="`kind-${p.kind}`"
+                        ><i aria-hidden="true" />{{ kindLabel[p.kind] }}</span
+                      >
+                    </th>
+                    <td>{{ p.length }} bp</td>
+                    <td>{{ ng(p.massNg) }}</td>
+                    <td>
+                      {{
+                        sci(p.copies * (variants.transferUl / form.volumeUl))
+                      }}
+                      copies
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-muted m-0 text-[13px]">
+              Round 1 runs {{ variants.round1Cycles }} cycles with the outer
+              primers; {{ variants.transferUl }} µL of it (all products plus
+              leftover template) seeds round 2 with the inner primers. Inner
+              primers can only amplify round-1 products that contain both inner
+              sites, which is where nested PCR gets its specificity.
+            </p>
           </div>
 
           <!-- Diagnostics -->
@@ -820,6 +1098,41 @@
               {{ result.kinetics!.threshold }} ng/µL; real thresholds are
               instrument-specific, so compare Ct values between runs here rather
               than with your cycler.
+            </p>
+          </div>
+
+          <!-- Gradient -->
+          <div v-if="gradient" class="glass card">
+            <h2 class="panel-h">Annealing gradient</h2>
+            <ClientOnly>
+              <GelCanvas
+                :lanes="gradientLanes"
+                :migration="migration"
+                :intensity="dnaStainIntensity"
+                :format-size="formatBp"
+                :theme="gelOpts.theme"
+                :aria-label="`Gradient gel with ${gradient.length} lanes from ${gradient[0]!.annealC} to ${gradient.at(-1)!.annealC} °C`"
+              />
+            </ClientOnly>
+            <XYChart
+              :series="gradientSeries"
+              x-label="Annealing temperature, °C"
+              y-label="Product, ng"
+              :format-x="(v: number) => `${v.toFixed(1)} °C`"
+              :format-y="(v: number) => `${v.toPrecision(3)} ng`"
+              aria-label="Target and other products against annealing temperature"
+            />
+            <p v-if="gradientBest" class="m-0 text-[14.5px]">
+              Best lane: <strong>{{ gradientBest.annealC }} °C</strong> ({{
+                ng(gradientBest.targetNg)
+              }}
+              target, {{ ng(gradientBest.otherNg) }} other products) — the
+              highest target yield where other products stay below 10 % of it.
+            </p>
+            <p class="text-muted m-0 text-[13px]">
+              Each lane is the same reaction at one annealing temperature, as on
+              a gradient block. Lanes load {{ gelOpts.loadUl }} µL, as in the
+              gel below.
             </p>
           </div>
 
@@ -1187,7 +1500,50 @@
         suggestion is model-based, not a validated design.
       </p>
 
-      <h3>8 · Gel</h3>
+      <h3>8 · Protocol variants</h3>
+      <ul>
+        <li>
+          <strong>Touchdown</strong> (Don et al. 1991): the annealing
+          temperature steps down each cycle. Nothing special is coded for it:
+          because mismatched sites hardly prime in the hot early cycles, the
+          specific product gets a head start, and in the tests the target:
+          off-target ratio improves more than 3× over constant low annealing.
+        </li>
+        <li>
+          <strong>Gradient</strong>: the same reaction at evenly spaced
+          annealing temperatures, one gel lane each. Template-structure effects
+          are evaluated at the main annealing temperature for every lane (an
+          approximation).
+        </li>
+        <li>
+          <strong>Multiplex</strong>: every primer pair in one tube. Products
+          from a forward primer of one pair and a reverse primer of another are
+          off-target; dimers are checked for every primer combination. Pairs
+          share polymerase, dNTPs and Mg²⁺, so a dominant target suppresses the
+          others late in the run; a per-pair primer concentration lets you try
+          primer-limited multiplexing.
+        </li>
+        <li>
+          <strong>RT-PCR</strong>: RT yield depends on the gene, priming
+          strategy and RNA amount and cannot be predicted from sequence
+          (Ståhlberg et al. 2004), so its efficiency is an input. The model adds
+          how much cDNA covers the amplicon: e<sup>−L/λ</sup> from a
+          gene-specific primer, e<sup>−d/λ</sup> from oligo(dT) with d the
+          distance to the RNA's 3' end, e<sup>−L/F</sup> for random hexamers (λ
+          = 2 kb and F = 800 nt <em>assumed</em>). First-strand cDNA is
+          single-stranded, so only the forward primer primes it in the first
+          cycle. Genomic DNA contamination is not modelled.
+        </li>
+        <li>
+          <strong>Nested PCR</strong>: round 1 runs with the outer primers; the
+          transferred volume carries all round-1 products and leftover template
+          into round 2 with the inner primers, where only products containing
+          both inner sites can amplify. Carried-over outer primers are ignored
+          (diluted ~50× by a 1 µL transfer).
+        </li>
+      </ul>
+
+      <h3>9 · Gel</h3>
       <p>
         Distance travelled is a logistic function of log₁₀(bp), linear across
         the resolving range for the agarose percentage (Helling et al. 1974;
@@ -1202,9 +1558,10 @@
         Heteroduplexes (and their melt curves), other qPCR chemistries
         (molecular beacons, dual-labelled hybridisation probes), betaine, DMSO's
         effect on the polymerase (only its effect on Tm is modelled), mismatch
-        type at priming sites, indel-aware chimera estimates, touchdown,
-        gradient, multiplex, RT and nested PCR. The template is only the pasted
-        sequence: off-target sites elsewhere in a genome are not searched.
+        type at priming sites, indel-aware chimera estimates, genomic DNA in
+        RT-PCR, and outer-primer carry-over in nested PCR. The template is only
+        the pasted sequence: off-target sites elsewhere in a genome are not
+        searched.
       </p>
     </article>
   </section>
@@ -1214,14 +1571,15 @@
 import { site } from "~/data/site";
 import { EXAMPLES } from "~/utils/pcr/examples";
 import { POLYMERASES, type Protocol } from "~/utils/pcr/kinetics";
-import { massFromCopies } from "~/utils/pcr/sequence";
+import { massFromCopies, reverseComplement } from "~/utils/pcr/sequence";
 import {
   DEFAULT_PROTOCOL,
   QPCR_PRESET,
+  type RtOptions,
   type SimulationInput,
   type SimulationResult,
 } from "~/utils/pcr/simulate";
-import { runAll, type RunResult } from "~/utils/pcr/run";
+import { runAll, type GradientLane, type RunResult } from "~/utils/pcr/run";
 import type { MonteCarloResult } from "~/utils/pcr/stochastic";
 import type { QpcrResult } from "~/utils/pcr/run";
 import { suggestProbe, type Chemistry } from "~/utils/pcr/qpcr";
@@ -1265,7 +1623,58 @@ const form = reactive<SimulationInput>({
   units: 1.25,
   dmsoPct: 0,
   templateFragmentBp: undefined,
+  extraPairs: [],
+  rt: null,
 });
+// Protocol variants kept outside SimulationInput (UI state)
+const variants = reactive({
+  rt: false,
+  rtPriming: "gene-specific" as RtOptions["priming"],
+  rtEfficiencyPct: 50,
+  touchdown: false,
+  tdStartC: 66,
+  tdStepC: 1,
+  tdEvery: 1,
+  nested: false,
+  outerForward: "",
+  outerReverse: "",
+  round1Cycles: 20,
+  transferUl: 1,
+  gradient: false,
+  gradFromC: 50,
+  gradToC: 68,
+  gradLanes: 8,
+});
+function addPair() {
+  form.extraPairs!.push({
+    name: `Pair ${form.extraPairs!.length + 2}`,
+    forward: "",
+    reverse: "",
+  });
+}
+function removePair(i: number) {
+  form.extraPairs!.splice(i, 1);
+}
+function loadMultiplexExample() {
+  const a = EXAMPLES[0]!;
+  const g = EXAMPLES[1]!;
+  const body = (t: string) => t.split("\n").slice(1).join("");
+  form.template = `>ACTB fraction=0.5\n${body(a.template)}\n>GAPDH fraction=0.5\n${body(g.template)}`;
+  form.forward = a.forward;
+  form.reverse = a.reverse;
+  form.extraPairs = [{ name: "GAPDH", forward: g.forward, reverse: g.reverse }];
+}
+function loadNestedExample() {
+  const a = EXAMPLES[0]!;
+  const seq = a.template.split("\n").slice(1).join("");
+  loadExample("actb");
+  // Outer primers designed with this model (Tm ≈ 61 °C, no 3'-anchored
+  // dimers with the inner pair, 377 bp outer product); not validated.
+  void seq;
+  variants.outerForward = "CGCGAGAAGATGACCCAGAT";
+  variants.outerReverse = "TCGTAGCTCTTCTCCAGGGA";
+  variants.nested = true;
+}
 // Settings kept outside SimulationInput (UI units)
 const opts = reactive({ inhibitorPct: 100, replicates: 0 });
 // Real-time PCR settings (off = end-point PCR)
@@ -1284,6 +1693,8 @@ function loadExample(id: string) {
   form.forward = e.forward;
   form.reverse = e.reverse;
   form.circular = false;
+  form.extraPairs = [];
+  variants.nested = false;
 }
 
 function onPolymerase() {
@@ -1421,6 +1832,21 @@ const sanitize = (i: SimulationInput): SimulationInput => {
       1,
       Math.max(0, num(opts.inhibitorPct, 100) / 100),
     ),
+    extraPairs: (i.extraPairs ?? [])
+      .filter((x) => x.forward.trim() && x.reverse.trim())
+      .map((x) => ({
+        ...x,
+        primerUm: num(x.primerUm, 0) > 0 ? num(x.primerUm, 0) : undefined,
+      })),
+    rt: variants.rt
+      ? {
+          priming: variants.rtPriming,
+          efficiency: Math.min(
+            1,
+            Math.max(0, num(variants.rtEfficiencyPct, 50) / 100),
+          ),
+        }
+      : null,
     protocol: {
       initialDenatureS: Math.max(0, num(p.initialDenatureS, 120)),
       denatureC: num(p.denatureC, 95),
@@ -1430,6 +1856,13 @@ const sanitize = (i: SimulationInput): SimulationInput => {
       extendC: num(p.extendC, 72),
       extendS: Math.max(0, num(p.extendS, 30)),
       cycles: Math.min(80, Math.max(1, Math.round(num(p.cycles, 30)))),
+      touchdown: variants.touchdown
+        ? {
+            startC: num(variants.tdStartC, num(p.annealC, 58) + 8),
+            stepC: Math.max(0.1, num(variants.tdStepC, 1)),
+            everyCycles: Math.max(1, Math.round(num(variants.tdEvery, 1))),
+          }
+        : null,
     },
   };
 };
@@ -1437,6 +1870,25 @@ const sanitize = (i: SimulationInput): SimulationInput => {
 const request = () => ({
   input: sanitize(snapshot()),
   replicates: opts.replicates,
+  nested:
+    variants.nested && variants.outerForward && variants.outerReverse
+      ? {
+          outerForward: variants.outerForward,
+          outerReverse: variants.outerReverse,
+          round1Cycles: Math.min(
+            60,
+            Math.max(1, Number(variants.round1Cycles) || 20),
+          ),
+          transferUl: Math.max(0.01, Number(variants.transferUl) || 1),
+        }
+      : null,
+  gradient: variants.gradient
+    ? {
+        fromC: Number(variants.gradFromC) || 50,
+        toC: Number(variants.gradToC) || 68,
+        lanes: Math.min(12, Math.max(2, Number(variants.gradLanes) || 8)),
+      }
+    : null,
   qpcr: qpcrOpts.enabled
     ? {
         chemistry: qpcrOpts.chemistry,
@@ -1456,6 +1908,8 @@ const result = shallowRef<SimulationResult>(first.main);
 const ntc = shallowRef<SimulationResult | null>(first.ntc);
 const mc = shallowRef<MonteCarloResult | null>(first.mc);
 const qpcr = shallowRef<QpcrResult | null>(first.qpcr);
+const round1 = shallowRef<SimulationResult | null>(first.round1 ?? null);
+const gradient = shallowRef<GradientLane[] | null>(first.gradient ?? null);
 // Timing is only shown for client runs (server and client timings differ)
 const lastMs = ref<number | null>(null);
 const busy = ref(false);
@@ -1464,6 +1918,8 @@ function apply(r: RunResult) {
   ntc.value = r.ntc;
   mc.value = r.mc;
   qpcr.value = r.qpcr;
+  round1.value = r.round1 ?? null;
+  gradient.value = r.gradient ?? null;
   lastMs.value = r.ms;
 }
 
@@ -1517,7 +1973,7 @@ function schedule() {
     worker.postMessage({ id: jobId, ...JSON.parse(JSON.stringify(req)) });
   }, 200);
 }
-watch([form, opts, qpcrOpts], schedule, { deep: true });
+watch([form, opts, qpcrOpts, variants], schedule, { deep: true });
 
 function applyQpcrPreset() {
   form.protocol = { ...QPCR_PRESET.protocol };
@@ -1708,6 +2164,13 @@ const diagnostics = computed(() => {
   return rows;
 });
 
+const primerLabel = (i: number) => {
+  const r = result.value;
+  const n = Math.floor(i / 2);
+  const role = i % 2 === 0 ? "Forward" : "Reverse";
+  return (r.pairs?.length ?? 1) > 1 ? `${role} · ${r.pairs![n]!.name}` : role;
+};
+
 const structures = computed(() => {
   const r = result.value;
   if (!r.primers) return [];
@@ -1883,7 +2346,39 @@ const chartData = computed<ChartSeries[]>(() => {
     "primer-dimer": "var(--series-3)",
   };
   const series: ChartSeries[] = [];
+  const multiplex = (r.pairs?.length ?? 1) > 1;
+  const valuesFor = (idx: number[]) =>
+    k.cycles.map(
+      (c) =>
+        idx.reduce(
+          (s, i) => s + massFromCopies(c.copies[i]!, r.products[i]!.length),
+          0,
+        ) / V,
+    );
+  if (multiplex) {
+    const slots = [
+      "var(--series-1)",
+      "var(--series-4)",
+      "var(--series-5)",
+      "var(--series-6)",
+      "var(--series-7)",
+      "var(--series-8)",
+    ];
+    r.pairs!.forEach((pair, n) => {
+      const idx = r.products
+        .map((p, i) => (p.kind === "target" && p.pair === n ? i : -1))
+        .filter((i) => i >= 0);
+      if (idx.length)
+        series.push({
+          key: `target-${n}`,
+          label: `Target ${pair.name}`,
+          color: slots[n % slots.length]!,
+          values: valuesFor(idx),
+        });
+    });
+  }
   for (const kind of kinds) {
+    if (multiplex && kind === "target") continue;
     const idx = r.products
       .map((p, i) => (p.kind === kind ? i : -1))
       .filter((i) => i >= 0);
@@ -1923,28 +2418,35 @@ const gelOpts = reactive({
 });
 const migration = computed(() => agaroseMigration(gelOpts.percent));
 
-function laneFor(r: SimulationResult | null, label: string): GelLane {
+function laneFor(
+  r: SimulationResult | null,
+  label: string,
+  opts: { template?: boolean; massNg?: number[]; primerMassNg?: number[] } = {},
+): GelLane {
   const bands: GelBand[] = [];
   if (r && !r.errors.length) {
+    const masses = opts.massNg ?? r.products.map((p) => p.massNg);
     const f = gelOpts.loadUl / (form.volumeUl || 50);
-    for (const p of r.products)
-      if (p.massNg * f > 0.05)
+    r.products.forEach((p, k) => {
+      if (masses[k]! * f > 0.05)
         bands.push({
           size: p.length,
-          amount: p.massNg * f,
+          amount: masses[k]! * f,
           smear: p.kind === "primer-dimer" ? 0.15 : 0,
         });
+    });
     // unused primers: single-stranded, stain more weakly (×0.5, assumed) and run as a diffuse front
-    r.kinetics!.primerMassNg.forEach((m, i) =>
+    (opts.primerMassNg ?? r.kinetics!.primerMassNg).forEach((m, i) =>
       bands.push({
         size: r.primers![i]!.length,
         amount: m * f * 0.5,
         smear: 0.5,
       }),
     );
+    // DNA template band (not for RNA input or round-2 product carry-over)
     const tLen = form.moleculeLengthBp || r.template!.seq.length;
     const tMass = massFromCopies(r.templateCopies ?? 0, tLen) * f;
-    if (tMass > 0.05)
+    if (opts.template !== false && tMass > 0.05)
       bands.push({
         size: Math.min(tLen, 60000),
         amount: tMass,
@@ -1965,9 +2467,71 @@ const gelLanes = computed<GelLane[]>(() => {
         amount: (amount * gelOpts.loadUl) / 5,
       })),
     },
-    laneFor(result.value, "PCR"),
+    ...(round1.value
+      ? [
+          laneFor(round1.value, "Round 1", { template: !variants.rt }),
+          laneFor(result.value, "Round 2", { template: false }),
+        ]
+      : [laneFor(result.value, "PCR", { template: !variants.rt })]),
     laneFor(ntc.value, "NTC"),
   ];
+});
+const ladderLane = computed<GelLane>(() => {
+  const ladder = LADDERS.find((l) => l.id === gelOpts.ladder)!;
+  return {
+    label: "Ladder",
+    annotate: true,
+    bands: ladder.bands.map(([size, amount]) => ({
+      size,
+      amount: (amount * gelOpts.loadUl) / 5,
+    })),
+  };
+});
+const gradientLanes = computed<GelLane[]>(() => {
+  const g = gradient.value;
+  if (!g) return [];
+  return [
+    ladderLane.value,
+    ...g.map((lane) =>
+      laneFor(
+        result.value,
+        `${lane.annealC.toFixed(lane.annealC % 1 ? 1 : 0)}°`,
+        {
+          template: !variants.rt && !round1.value,
+          massNg: lane.massNg,
+          primerMassNg: lane.primerMassNg,
+        },
+      ),
+    ),
+  ];
+});
+const gradientSeries = computed<XYSeries[]>(() => {
+  const g = gradient.value;
+  if (!g) return [];
+  return [
+    {
+      key: "t",
+      label: "Target",
+      color: "var(--series-1)",
+      points: g.map((l) => [l.annealC, l.targetNg]),
+    },
+    {
+      key: "o",
+      label: "Other products",
+      color: "var(--series-2)",
+      points: g.map((l) => [l.annealC, l.otherNg]),
+    },
+  ];
+});
+const gradientBest = computed(() => {
+  const g = gradient.value;
+  if (!g?.length) return null;
+  // highest target yield among lanes where other products stay below 10 % of it
+  const clean = g.filter(
+    (l) => l.targetNg > 0 && l.otherNg <= 0.1 * l.targetNg,
+  );
+  const pool = clean.length ? clean : g;
+  return pool.reduce((a, b) => (b.targetNg > a.targetNg ? b : a));
 });
 const gelAria = computed(() => {
   const ps = visibleProducts.value.filter(
@@ -2005,11 +2569,29 @@ const dg = (v?: number) => (v == null ? "none" : v >= 0 ? "> 0" : v.toFixed(1));
   --series-1: #2a78d6;
   --series-2: #eb6834;
   --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --series-6: #008300;
+  --series-7: #4a3aa7;
+  --series-8: #e34948;
 }
 :global(.dark) .pcr {
   --series-1: #3987e5;
   --series-2: #d95926;
   --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+  --series-7: #9085e9;
+  --series-8: #e66767;
+}
+.pair-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
 }
 
 .stat {
