@@ -1,7 +1,7 @@
 <template>
   <section
     aria-labelledby="pcr-h"
-    class="site-wrap flex flex-col gap-10 pt-[clamp(56px,8vw,112px)] pb-24"
+    class="pcr site-wrap flex flex-col gap-10 pt-[clamp(56px,8vw,112px)] pb-24"
   >
     <div class="section-head">
       <span class="label">Tools — PCR</span>
@@ -12,19 +12,1252 @@
         >
           PCR simulator
         </h1>
-        <p class="text-body m-0 max-w-[640px]">Work in progress.</p>
+        <p class="text-body m-0 max-w-[680px]">
+          Paste a template and a primer pair, set the conditions, and see what
+          the reaction would produce: primer thermodynamics, every product the
+          primers can make, amplification curves and a gel. Everything runs in
+          your browser. It is a teaching and planning model, not a substitute
+          for the bench —
+          <a href="#how" class="ul">see how it works and where it is wrong</a>.
+        </p>
       </div>
     </div>
+
+    <div
+      class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]"
+    >
+      <!-- ===================== Inputs ===================== -->
+      <form class="flex min-w-0 flex-col gap-6" @submit.prevent>
+        <div class="glass card">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="panel-h">Template & primers</h2>
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-for="e in EXAMPLES"
+                :key="e.id"
+                type="button"
+                class="chip-btn"
+                :title="e.description"
+                @click="loadExample(e.id)"
+              >
+                Load {{ e.id.toUpperCase() }}
+              </button>
+            </div>
+          </div>
+
+          <label class="field">
+            <span class="field-label">
+              Template DNA
+              <span class="text-muted">(raw or FASTA, 5'→3' top strand)</span>
+            </span>
+            <textarea
+              v-model="form.template"
+              rows="6"
+              spellcheck="false"
+              autocomplete="off"
+              class="mono"
+            />
+            <span class="hint">
+              {{ templateInfo }}
+            </span>
+          </label>
+
+          <label class="flex items-center gap-2 text-[14px]">
+            <input v-model="form.circular" type="checkbox" />
+            Circular template (plasmid)
+          </label>
+
+          <label class="field">
+            <span class="field-label">Forward primer 5'→3'</span>
+            <input
+              v-model="form.forward"
+              class="mono"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </label>
+          <label class="field">
+            <span class="field-label">Reverse primer 5'→3'</span>
+            <input
+              v-model="form.reverse"
+              class="mono"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </label>
+        </div>
+
+        <div class="glass card">
+          <h2 class="panel-h">Template amount</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="field">
+              <span class="field-label">Amount</span>
+              <input
+                v-model.number="form.templateAmount"
+                type="number"
+                min="0"
+                step="any"
+              />
+            </label>
+            <label class="field">
+              <span class="field-label">Unit</span>
+              <select v-model="form.templateUnit">
+                <option value="copies">copies</option>
+                <option value="ng">ng</option>
+              </select>
+            </label>
+          </div>
+          <label v-if="form.templateUnit === 'ng'" class="field">
+            <span class="field-label">
+              Size of the template molecule, bp
+              <span class="text-muted">(blank = pasted length)</span>
+            </span>
+            <input
+              v-model.number="form.moleculeLengthBp"
+              type="number"
+              min="1"
+              step="any"
+              placeholder="e.g. 3.1e9 for human genomic DNA"
+            />
+          </label>
+          <span class="hint">
+            ≈ {{ sci(result.templateCopies ?? 0) }} template copies in the
+            reaction.
+          </span>
+        </div>
+
+        <div class="glass card">
+          <h2 class="panel-h">Cycling</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <label v-for="f in protocolFields" :key="f.key" class="field">
+              <span class="field-label">{{ f.label }}</span>
+              <span class="unit-input">
+                <input
+                  v-model.number="form.protocol[f.key]"
+                  type="number"
+                  :min="f.min"
+                  :max="f.max"
+                  :step="f.step"
+                />
+                <span>{{ f.unit }}</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="glass card">
+          <h2 class="panel-h">Reaction</h2>
+          <label class="field">
+            <span class="field-label">Polymerase</span>
+            <select v-model="form.polymeraseId" @change="onPolymerase">
+              <option v-for="p in POLYMERASES" :key="p.id" :value="p.id">
+                {{ p.label }}
+              </option>
+            </select>
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label v-for="f in reactionFields" :key="f.key" class="field">
+              <span class="field-label">{{ f.label }}</span>
+              <span class="unit-input">
+                <input
+                  v-model.number="form[f.key]"
+                  type="number"
+                  :min="f.min"
+                  :max="f.max"
+                  :step="f.step"
+                />
+                <span>{{ f.unit }}</span>
+              </span>
+            </label>
+          </div>
+        </div>
+      </form>
+
+      <!-- ===================== Results ===================== -->
+      <div class="flex min-w-0 flex-col gap-6" aria-live="polite">
+        <div v-if="result.errors.length" class="glass card">
+          <h2 class="panel-h">Check the inputs</h2>
+          <ul class="m-0 flex list-none flex-col gap-2 p-0">
+            <li v-for="e in result.errors" :key="e" class="note note-error">
+              <span class="note-tag">Error</span>{{ e }}
+            </li>
+          </ul>
+        </div>
+
+        <template v-else>
+          <!-- Summary -->
+          <div class="glass card">
+            <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div
+                v-for="s in summary"
+                :key="s.label"
+                class="flex flex-col gap-1"
+              >
+                <span class="label">{{ s.label }}</span>
+                <span
+                  class="text-[clamp(22px,2.4vw,30px)] leading-none font-medium tracking-[-0.02em]"
+                >
+                  {{ s.value }}
+                </span>
+                <span class="text-muted text-[13px]">{{ s.note }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Warnings -->
+          <div v-if="result.warnings.length" class="glass card">
+            <h2 class="panel-h">What to expect</h2>
+            <ul class="m-0 flex list-none flex-col gap-2 p-0">
+              <li
+                v-for="(w, i) in result.warnings"
+                :key="i"
+                class="note"
+                :class="`note-${w.level}`"
+              >
+                <span class="note-tag">{{ levelLabel[w.level] }}</span
+                >{{ w.text }}
+              </li>
+            </ul>
+          </div>
+
+          <!-- Primer report -->
+          <div v-if="result.primers" class="glass card">
+            <h2 class="panel-h">Primer report</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Primer</th>
+                    <th scope="col">Length</th>
+                    <th scope="col">GC</th>
+                    <th scope="col">Tm</th>
+                    <th scope="col">Hairpin ΔG</th>
+                    <th scope="col">Self-dimer ΔG</th>
+                    <th scope="col">3' self-dimer ΔG</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(p, i) in result.primers" :key="i">
+                    <th scope="row">{{ i === 0 ? "Forward" : "Reverse" }}</th>
+                    <td>{{ p.length }} nt</td>
+                    <td>{{ (p.gc * 100).toFixed(0) }} %</td>
+                    <td>{{ p.tm.toFixed(1) }} °C</td>
+                    <td>{{ dg(p.hairpin?.dG) }}</td>
+                    <td>{{ dg(p.selfDimer.any?.dG) }}</td>
+                    <td>{{ dg(p.selfDimer.threePrime?.dG) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-muted m-0 text-[13px]">
+              Tm: SantaLucia 1998 nearest-neighbour, Owczarzy 2008 Mg²⁺
+              correction, at
+              {{ form.primerUm }} µM primer. ΔG in kcal/mol at 37 °C; more
+              negative is more stable. Tm difference
+              {{ result.pair!.tmDifference.toFixed(1) }} °C; cross-dimer
+              {{ dg(result.pair!.crossDimer.any?.dG) }} (3' end
+              {{ dg(result.pair!.crossDimer.threePrime?.dG) }}).
+            </p>
+            <details v-if="structures.length" class="structures">
+              <summary>Show the most stable structures</summary>
+              <div
+                v-for="s in structures"
+                :key="s.title"
+                class="flex flex-col gap-1"
+              >
+                <span class="text-[13px]"
+                  >{{ s.title }} · ΔG {{ s.dG.toFixed(1) }} kcal/mol</span
+                >
+                <pre>{{ s.diagram.join("\n") }}</pre>
+              </div>
+            </details>
+          </div>
+
+          <!-- Products -->
+          <div class="glass card">
+            <h2 class="panel-h">
+              Products after {{ form.protocol.cycles }} cycles
+            </h2>
+            <div v-if="visibleProducts.length" class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col">Size</th>
+                    <th scope="col">Amount</th>
+                    <th scope="col">Copies</th>
+                    <th scope="col">Where</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="p in visibleProducts" :key="p.id">
+                    <th scope="row">
+                      <span class="kind" :class="`kind-${p.kind}`">
+                        <i aria-hidden="true" />{{ kindLabel[p.kind] }}
+                      </span>
+                    </th>
+                    <td>{{ p.length }} bp</td>
+                    <td>
+                      {{ ng(p.massNg) }}
+                      <span class="text-muted">({{ ngul(p.concNgUl) }})</span>
+                    </td>
+                    <td>{{ sci(p.copies) }}</td>
+                    <td class="where text-muted text-[13px]">
+                      {{ p.label }} · {{ p.detail }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p v-else class="text-muted m-0">No product is predicted.</p>
+            <p v-if="hiddenProducts" class="text-muted m-0 text-[13px]">
+              {{ hiddenProducts }} more possible product(s) stay below 0.01 ng
+              and are not listed.
+            </p>
+            <details v-if="target?.sequence" class="structures">
+              <summary>
+                Target amplicon sequence ({{ target.length }} bp)
+              </summary>
+              <pre class="wrap">{{ target.sequence }}</pre>
+            </details>
+          </div>
+
+          <!-- Amplification -->
+          <div class="glass card">
+            <h2 class="panel-h">Amplification (SYBR-style signal)</h2>
+            <AmpChart
+              :data="chartData"
+              :threshold="result.kinetics!.threshold"
+              :ct="result.kinetics!.ct"
+              aria-label="Product concentration per cycle; the table above lists final amounts"
+            />
+            <p class="text-muted m-0 text-[13px]">
+              Signal = double-stranded product (template excluded, like a
+              baseline-subtracted qPCR trace). Ct is where the total crosses an
+              assumed detection threshold of
+              {{ result.kinetics!.threshold }} ng/µL; real thresholds are
+              instrument-specific, so compare Ct values between runs here rather
+              than with your cycler.
+            </p>
+          </div>
+
+          <!-- Gel -->
+          <div class="glass card">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="panel-h">Agarose gel</h2>
+              <div class="flex flex-wrap items-center gap-3 text-[13px]">
+                <label class="inline-flex items-center gap-2">
+                  Agarose
+                  <select v-model.number="gelOpts.percent" class="mini">
+                    <option v-for="p in [0.7, 1, 1.5, 2]" :key="p" :value="p">
+                      {{ p }} %
+                    </option>
+                  </select>
+                </label>
+                <label class="inline-flex items-center gap-2">
+                  Ladder
+                  <select v-model="gelOpts.ladder" class="mini">
+                    <option v-for="l in LADDERS" :key="l.id" :value="l.id">
+                      {{ l.label }}
+                    </option>
+                  </select>
+                </label>
+                <label class="inline-flex items-center gap-2">
+                  Load
+                  <select v-model.number="gelOpts.loadUl" class="mini">
+                    <option v-for="v in [2, 5, 10, 20]" :key="v" :value="v">
+                      {{ v }} µL
+                    </option>
+                  </select>
+                </label>
+                <div class="seg" role="group" aria-label="Gel image style">
+                  <button
+                    type="button"
+                    :aria-pressed="gelOpts.theme === 'uv'"
+                    @click="gelOpts.theme = 'uv'"
+                  >
+                    UV
+                  </button>
+                  <button
+                    type="button"
+                    :aria-pressed="gelOpts.theme === 'inverted'"
+                    @click="gelOpts.theme = 'inverted'"
+                  >
+                    Inverted
+                  </button>
+                </div>
+              </div>
+            </div>
+            <ClientOnly>
+              <GelCanvas
+                :lanes="gelLanes"
+                :migration="migration"
+                :intensity="dnaStainIntensity"
+                :format-size="formatBp"
+                :theme="gelOpts.theme"
+                :aria-label="gelAria"
+              />
+              <template #fallback>
+                <div class="h-[380px] rounded-[14px] bg-[#0e1012]" />
+              </template>
+            </ClientOnly>
+            <p class="text-muted m-0 text-[13px]">
+              Lanes load {{ gelOpts.loadUl }} µL of the {{ form.volumeUl }} µL
+              reaction. NTC = the same reaction without template. Faint smear at
+              the bottom: unused primers. Band brightness follows mass and
+              saturates above ~100 ng; positions follow log(size) within the
+              gel's resolving range.
+            </p>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- ===================== How the model works ===================== -->
+    <article id="how" class="glass card how">
+      <h2 class="panel-h text-[22px]">How the model works</h2>
+      <p>
+        Each step is a published model where one exists and a labelled
+        assumption where it does not. Assumed constants are marked
+        <em>assumed</em> here and <code>ASSUMED</code> in the source. Absolute
+        yields and Ct values are illustrative; trends (what happens when you
+        raise the annealing temperature, shorten the extension, add template)
+        are what the model is for.
+      </p>
+
+      <h3>1 · Primer melting temperature</h3>
+      <p>
+        Nearest-neighbour model with the SantaLucia (1998) unified parameters:
+        <code>Tm = ΔH / (ΔS + R ln(C<sub>T</sub>/4))</code> at 1 M Na⁺, then
+        corrected for monovalent ions and Mg²⁺ with Owczarzy et al. (2004,
+        2008), including Mg²⁺ bound by dNTPs (K<sub>a</sub> = 3·10⁴ M⁻¹).
+      </p>
+      <p class="bench">
+        <strong>Benchmark:</strong> 300 primer/condition pairs (60 primers × 5
+        salt conditions) agree with Primer3 2.4 (its default SantaLucia salt
+        mode) and with Biopython's Owczarzy 2008 implementation to within
+        <strong>0.01 °C</strong>. That is agreement with other implementations
+        of the same equations, not with measured melting curves: published
+        nearest-neighbour Tm predictions are typically within ~2 °C of
+        experiment.
+      </p>
+
+      <h3>2 · Hairpins and dimers</h3>
+      <p>
+        Exhaustive search for the most stable ungapped Watson–Crick stem, scored
+        with the same nearest-neighbour stacks, SantaLucia (1998) initiation and
+        SantaLucia &amp; Hicks (2004) hairpin loop penalties.
+      </p>
+      <p class="bench">
+        <strong>Benchmark vs Primer3 thal:</strong> strong structures (|ΔG| &gt;
+        10 kcal/mol) agree within 1.5 kcal/mol. Weak structures come out 1–4
+        kcal/mol less stable, and structures with internal loops can be badly
+        underestimated, because mismatches, dangling ends and loops are not
+        modelled yet. Treat dimer warnings as a lower bound.
+      </p>
+
+      <h3>3 · Binding sites and products</h3>
+      <p>
+        Both primers are compared with both strands at every position, allowing
+        up to three mismatches (no gaps). Mismatched duplexes are scored by
+        dropping the stacks next to each mismatch. A mismatch's effect on
+        extension depends on its distance from the 3' end (×0.06 at the terminal
+        base, ×0.25 one base in, ×0.5 two in, ×0.75 three or four in), a coarse
+        summary of Kwok et al. (1990) and Stadhouders et al. (2010); the
+        mismatch type is ignored. Every forward-facing site paired with every
+        downstream reverse-facing site within 15 kb is a candidate product,
+        including single-primer products.
+      </p>
+
+      <h3>4 · Amplification, cycle by cycle</h3>
+      <p>
+        Strands are tracked per product: template → long product (one defined
+        end) → defined product, which gives the usual two-cycle lag. In each
+        cycle a strand is copied with probability
+      </p>
+      <p class="eq">
+        <code
+          >p = capture(θ) · f<sub>ext</sub> · f<sub>comp</sub> · f<sub>cap</sub>
+          · f<sub>Mg</sub> · q</code
+        >
+      </p>
+      <ul>
+        <li>
+          <strong>θ</strong>: equilibrium fraction of sites with a primer bound
+          at the annealing temperature, <code>θ = K·C/(1+K·C)</code>,
+          <code>K = e<sup>−ΔG/RT</sup></code
+          >, from the same thermodynamics as the Tm. <strong>capture</strong> =
+          <code>1 − e<sup>−k·θ·t</sup></code
+          >: bound primers are extended and trapped at rate k = 0.5 s⁻¹
+          (<em>assumed</em>), which is why annealing a few degrees above Tm
+          still works.
+        </li>
+        <li>
+          <strong>f<sub>ext</sub></strong
+          >: chance that extension finishes the amplicon in the extension time.
+          Taq ≈ 60 nt/s (Innis et al. 1988), with per-molecule rates spread ±30
+          % (<em>assumed</em>), slowed by low dNTP (K<sub>m</sub> 15 µM,
+          <em>assumed</em>).
+        </li>
+        <li>
+          <strong>f<sub>comp</sub></strong
+          >: primer vs. complementary product strand competing for the same
+          site, with hybridisation rates ∝ √length (Wetmur &amp; Davidson 1968).
+          Matters late, when product is abundant.
+        </li>
+        <li>
+          <strong>f<sub>cap</sub></strong
+          >: polymerase capacity from the unit definition (1 U = 10 nmol dNTP
+          incorporated in 30 min at 74 °C). Capacity falls with heat
+          inactivation (Taq half-life 40 min at 95 °C, 9 min at 97.5 °C; Lawyer
+          et al. 1993) and with enzyme bound to product DNA (Kainz 2000;
+          half-inhibition at 20 ng/µL is <em>assumed</em>).
+        </li>
+        <li>
+          <strong>f<sub>Mg</sub></strong
+          >: free Mg²⁺ after dNTP binding, saturating (K = 0.25 mM,
+          <em>assumed</em>). <strong>q</strong> = 0.97: imperfect cycles
+          (<em>assumed</em>).
+        </li>
+      </ul>
+      <p>
+        Primers and dNTPs are used up as strands are made. Primer dimers are
+        seeded from 3'-overlapping primers at a rate proportional to the
+        fraction of primer in the dimer duplex (ε = 10⁻⁷ per cycle, plus a
+        set-up seed of 10⁻⁵ at 25 °C for non-hot-start enzymes; both
+        <em>assumed</em>). Then they amplify like any other product.
+      </p>
+      <p class="bench">
+        <strong>Checks (unit tests):</strong> 10× template dilutions shift Ct by
+        3.2–3.7 cycles; 100× more template gives &lt; 2× more final product
+        (plateau); yield falls monotonically as annealing temperature rises
+        above Tm; 3'-complementary primers form dimers in a no-template control
+        while the example primers do not. These are behavioural checks. Curves
+        have not yet been fitted to published qPCR data, so the model makes no
+        claim of quantitative accuracy.
+      </p>
+
+      <h3>5 · Gel</h3>
+      <p>
+        Distance travelled is a logistic function of log₁₀(bp), linear across
+        the resolving range for the agarose percentage (Helling et al. 1974;
+        ranges from Sambrook &amp; Russell 2001) and compressed outside it.
+        Brightness is proportional to mass and saturates (<code
+          >1 − e<sup>−ng/40</sup></code
+        >, <em>assumed</em>). Blur, smile and grain are cosmetic.
+      </p>
+
+      <h3>Not modelled yet</h3>
+      <p>
+        Template secondary structure and GC-rich regions, polymerase errors,
+        chimeras, heteroduplexes, Monte Carlo at low copy numbers, melt curves,
+        additives (DMSO, betaine), touchdown, gradient, multiplex, RT and nested
+        PCR. The template is only the pasted sequence: off-target sites
+        elsewhere in a genome are not searched.
+      </p>
+    </article>
   </section>
 </template>
 
 <script setup lang="ts">
 import { site } from "~/data/site";
+import { EXAMPLES } from "~/utils/pcr/examples";
+import { POLYMERASES, type Protocol } from "~/utils/pcr/kinetics";
+import { massFromCopies } from "~/utils/pcr/sequence";
+import {
+  DEFAULT_PROTOCOL,
+  simulate,
+  type SimulationInput,
+  type SimulationResult,
+} from "~/utils/pcr/simulate";
+import {
+  LADDERS,
+  agaroseMigration,
+  dnaStainIntensity,
+  formatBp,
+} from "~/utils/gel/agarose";
+import type { GelBand, GelLane } from "~/utils/gel/render";
+import type { ChartSeries } from "~/components/pcr/AmpChart.vue";
 
 useSeoMeta({
   title: `PCR simulator · ${site.meta.name}`,
+  description:
+    "Client-side PCR simulator: nearest-neighbour primer Tm, binding-site search, cycle-by-cycle amplification and a simulated agarose gel.",
   robots: "noindex, nofollow",
 });
-
 useHead({ titleTemplate: null });
+
+// ---- Form state ------------------------------------------------------------------
+const ex0 = EXAMPLES[0]!;
+const form = reactive<SimulationInput>({
+  template: ex0.template,
+  forward: ex0.forward,
+  reverse: ex0.reverse,
+  circular: false,
+  templateAmount: 1e4,
+  templateUnit: "copies",
+  moleculeLengthBp: undefined,
+  protocol: { ...DEFAULT_PROTOCOL },
+  volumeUl: 50,
+  primerUm: 0.5,
+  dntpUm: 200,
+  mgMm: 1.5,
+  monovalentMm: 50,
+  polymeraseId: "taq",
+  units: 1.25,
+});
+
+function loadExample(id: string) {
+  const e = EXAMPLES.find((x) => x.id === id)!;
+  form.template = e.template;
+  form.forward = e.forward;
+  form.reverse = e.reverse;
+  form.circular = false;
+}
+
+function onPolymerase() {
+  const p = POLYMERASES.find((x) => x.id === form.polymeraseId)!;
+  form.units = +((p.defaultUnitsPer50Ul * form.volumeUl) / 50).toFixed(2);
+}
+
+const protocolFields: {
+  key: keyof Protocol;
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  step: number;
+}[] = [
+  {
+    key: "annealC",
+    label: "Annealing",
+    unit: "°C",
+    min: 30,
+    max: 75,
+    step: 0.5,
+  },
+  {
+    key: "annealS",
+    label: "Annealing time",
+    unit: "s",
+    min: 1,
+    max: 120,
+    step: 1,
+  },
+  {
+    key: "extendS",
+    label: "Extension time",
+    unit: "s",
+    min: 1,
+    max: 600,
+    step: 1,
+  },
+  { key: "cycles", label: "Cycles", unit: "", min: 1, max: 60, step: 1 },
+  {
+    key: "denatureC",
+    label: "Denaturation",
+    unit: "°C",
+    min: 90,
+    max: 99,
+    step: 0.5,
+  },
+  {
+    key: "denatureS",
+    label: "Denaturation time",
+    unit: "s",
+    min: 1,
+    max: 120,
+    step: 1,
+  },
+  {
+    key: "initialDenatureS",
+    label: "Initial denaturation",
+    unit: "s",
+    min: 0,
+    max: 900,
+    step: 5,
+  },
+];
+
+type NumKey =
+  | "mgMm"
+  | "primerUm"
+  | "dntpUm"
+  | "monovalentMm"
+  | "volumeUl"
+  | "units";
+const reactionFields: {
+  key: NumKey;
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  step: number;
+}[] = [
+  { key: "mgMm", label: "Mg²⁺", unit: "mM", min: 0, max: 10, step: 0.1 },
+  {
+    key: "primerUm",
+    label: "Each primer",
+    unit: "µM",
+    min: 0.01,
+    max: 5,
+    step: 0.05,
+  },
+  {
+    key: "dntpUm",
+    label: "Each dNTP",
+    unit: "µM",
+    min: 10,
+    max: 1000,
+    step: 10,
+  },
+  {
+    key: "monovalentMm",
+    label: "K⁺/Na⁺",
+    unit: "mM",
+    min: 0,
+    max: 200,
+    step: 5,
+  },
+  { key: "volumeUl", label: "Volume", unit: "µL", min: 5, max: 100, step: 5 },
+  { key: "units", label: "Polymerase", unit: "U", min: 0, max: 10, step: 0.05 },
+];
+
+// ---- Simulation (debounced) ------------------------------------------------------
+const snapshot = () => JSON.parse(JSON.stringify(form)) as SimulationInput;
+const sanitize = (i: SimulationInput): SimulationInput => {
+  const num = (v: unknown, d: number) =>
+    typeof v === "number" && Number.isFinite(v) ? v : d;
+  const p = i.protocol;
+  return {
+    ...i,
+    templateAmount: Math.max(0, num(i.templateAmount, 0)),
+    moleculeLengthBp: num(i.moleculeLengthBp, 0) || undefined,
+    volumeUl: Math.max(1, num(i.volumeUl, 50)),
+    primerUm: Math.max(0.001, num(i.primerUm, 0.5)),
+    dntpUm: Math.max(1, num(i.dntpUm, 200)),
+    mgMm: Math.max(0, num(i.mgMm, 1.5)),
+    monovalentMm: Math.max(0, num(i.monovalentMm, 50)),
+    units: Math.max(0, num(i.units, 1.25)),
+    protocol: {
+      initialDenatureS: Math.max(0, num(p.initialDenatureS, 120)),
+      denatureC: num(p.denatureC, 95),
+      denatureS: Math.max(0, num(p.denatureS, 30)),
+      annealC: num(p.annealC, 58),
+      annealS: Math.max(0.1, num(p.annealS, 30)),
+      extendC: num(p.extendC, 72),
+      extendS: Math.max(0, num(p.extendS, 30)),
+      cycles: Math.min(80, Math.max(1, Math.round(num(p.cycles, 30)))),
+    },
+  };
+};
+
+function run() {
+  const input = sanitize(snapshot());
+  const main = simulate(input);
+  const ntcRun = main.errors.length
+    ? null
+    : simulate({ ...input, templateAmount: 0 });
+  return { main, ntcRun };
+}
+const first = run();
+const result = shallowRef<SimulationResult>(first.main);
+const ntc = shallowRef<SimulationResult | null>(first.ntcRun);
+let timer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  form,
+  () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const r = run();
+      result.value = r.main;
+      ntc.value = r.ntcRun;
+    }, 150);
+  },
+  { deep: true },
+);
+onBeforeUnmount(() => clearTimeout(timer));
+
+// ---- Derived views ------------------------------------------------------------------
+const levelLabel = { error: "Problem", warn: "Warning", info: "Note" } as const;
+const kindLabel = {
+  target: "Target",
+  "off-target": "Off-target",
+  "primer-dimer": "Primer dimer",
+} as const;
+
+const templateInfo = computed(() => {
+  const t = result.value.template;
+  if (!t) return "";
+  return `${t.seq.length.toLocaleString("en")} bp${t.name ? ` · ${t.name}` : ""}`;
+});
+
+const target = computed(() =>
+  result.value.products.find((p) => p.kind === "target"),
+);
+const visibleProducts = computed(() =>
+  result.value.products.filter((p) => p.kind === "target" || p.massNg >= 0.01),
+);
+const hiddenProducts = computed(
+  () => result.value.products.length - visibleProducts.value.length,
+);
+
+const summary = computed(() => {
+  const r = result.value;
+  const k = r.kinetics!;
+  const t = target.value;
+  const offMass = r.products
+    .filter((p) => p.kind !== "target")
+    .reduce((s, p) => s + p.massNg, 0);
+  const eff = t ? k.amplicons[r.products.indexOf(t)]!.earlyEfficiency : 0;
+  return [
+    {
+      label: "Target",
+      value: t ? `${t.length} bp` : "none",
+      note: t ? ng(t.massNg) : "no intended product",
+    },
+    {
+      label: "Ct",
+      value: k.ct != null ? k.ct.toFixed(1) : "—",
+      note: k.ct != null ? "total signal" : "not reached",
+    },
+    {
+      label: "Efficiency",
+      value: t ? `${Math.round(eff * 100)} %` : "—",
+      note: "early cycles, target",
+    },
+    {
+      label: "Other products",
+      value: ng(offMass),
+      note: "off-target + dimers",
+    },
+  ];
+});
+
+const structures = computed(() => {
+  const r = result.value;
+  if (!r.primers) return [];
+  const out: { title: string; dG: number; diagram: string[] }[] = [];
+  const names = ["Forward", "Reverse"];
+  r.primers.forEach((p, i) => {
+    if (p.hairpin && p.hairpin.dG < 0)
+      out.push({
+        title: `${names[i]} hairpin`,
+        dG: p.hairpin.dG,
+        diagram: p.hairpin.diagram,
+      });
+    if (p.selfDimer.any && p.selfDimer.any.dG < -3)
+      out.push({
+        title: `${names[i]} self-dimer`,
+        dG: p.selfDimer.any.dG,
+        diagram: p.selfDimer.any.diagram,
+      });
+  });
+  const c = r.pair?.crossDimer.any;
+  if (c && c.dG < -3)
+    out.push({ title: "Forward × reverse", dG: c.dG, diagram: c.diagram });
+  return out;
+});
+
+// Chart: one series per product kind (+ total when there is more than one)
+const chartData = computed<ChartSeries[]>(() => {
+  const r = result.value;
+  const k = r.kinetics!;
+  const V = form.volumeUl || 50;
+  const kinds = ["target", "off-target", "primer-dimer"] as const;
+  const colors = {
+    target: "var(--series-1)",
+    "off-target": "var(--series-2)",
+    "primer-dimer": "var(--series-3)",
+  };
+  const series: ChartSeries[] = [];
+  for (const kind of kinds) {
+    const idx = r.products
+      .map((p, i) => (p.kind === kind ? i : -1))
+      .filter((i) => i >= 0);
+    if (!idx.length) continue;
+    const values = k.cycles.map(
+      (c) =>
+        idx.reduce(
+          (s, i) => s + massFromCopies(c.copies[i]!, r.products[i]!.length),
+          0,
+        ) / V,
+    );
+    if (kind !== "target" && Math.max(...values) < 1e-3) continue;
+    series.push({
+      key: kind,
+      label: kindLabel[kind],
+      color: colors[kind],
+      values,
+    });
+  }
+  if (series.length > 1)
+    series.push({
+      key: "total",
+      label: "Total (what SYBR sees)",
+      color: "var(--ink)",
+      dash: "4 4",
+      values: k.cycles.map((c) => c.signal),
+    });
+  return series;
+});
+
+// Gel
+const gelOpts = reactive({
+  percent: 1.5,
+  ladder: "100bp",
+  loadUl: 5,
+  theme: "uv" as "uv" | "inverted",
+});
+const migration = computed(() => agaroseMigration(gelOpts.percent));
+
+function laneFor(r: SimulationResult | null, label: string): GelLane {
+  const bands: GelBand[] = [];
+  if (r && !r.errors.length) {
+    const f = gelOpts.loadUl / (form.volumeUl || 50);
+    for (const p of r.products)
+      if (p.massNg * f > 0.05)
+        bands.push({
+          size: p.length,
+          amount: p.massNg * f,
+          smear: p.kind === "primer-dimer" ? 0.15 : 0,
+        });
+    // unused primers: single-stranded, stain more weakly (×0.5, assumed) and run as a diffuse front
+    r.kinetics!.primerMassNg.forEach((m, i) =>
+      bands.push({
+        size: r.primers![i]!.length,
+        amount: m * f * 0.5,
+        smear: 0.5,
+      }),
+    );
+    const tLen = form.moleculeLengthBp || r.template!.seq.length;
+    const tMass = massFromCopies(r.templateCopies ?? 0, tLen) * f;
+    if (tMass > 0.05)
+      bands.push({
+        size: Math.min(tLen, 60000),
+        amount: tMass,
+        smear: tLen > 60000 ? 0.4 : 0,
+      });
+  }
+  return { label, bands };
+}
+
+const gelLanes = computed<GelLane[]>(() => {
+  const ladder = LADDERS.find((l) => l.id === gelOpts.ladder)!;
+  return [
+    {
+      label: "Ladder",
+      annotate: true,
+      bands: ladder.bands.map(([size, amount]) => ({
+        size,
+        amount: (amount * gelOpts.loadUl) / 5,
+      })),
+    },
+    laneFor(result.value, "PCR"),
+    laneFor(ntc.value, "NTC"),
+  ];
+});
+const gelAria = computed(() => {
+  const ps = visibleProducts.value.filter(
+    (p) => p.massNg * (gelOpts.loadUl / form.volumeUl) > 1,
+  );
+  return `Simulated ${gelOpts.percent}% agarose gel. Ladder, PCR lane${ps.length ? ` with bands at ${ps.map((p) => `${p.length} bp`).join(", ")}` : " without visible bands"}, and no-template control.`;
+});
+
+// ---- Formatting --------------------------------------------------------------------
+function sci(n: number) {
+  if (!Number.isFinite(n)) return "—";
+  if (n === 0) return "0";
+  if (n < 1000) return n < 10 ? n.toFixed(1) : Math.round(n).toString();
+  const e = Math.floor(Math.log10(n));
+  return `${(n / 10 ** e).toFixed(1)}×10${[...String(e)].map((c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c]).join("")}`;
+}
+function ng(v: number) {
+  if (v >= 1000) return `${(v / 1000).toFixed(2)} µg`;
+  if (v >= 1) return `${v.toFixed(v >= 100 ? 0 : 1)} ng`;
+  if (v >= 0.001) return `${(v * 1000).toFixed(v >= 0.1 ? 0 : 1)} pg`;
+  return v > 0 ? "< 1 pg" : "0";
+}
+const ngul = (v: number) =>
+  v >= 0.1 ? `${v.toFixed(1)} ng/µL` : `${(v * 1000).toPrecision(2)} pg/µL`;
+const dg = (v?: number) => (v == null ? "none" : v >= 0 ? "> 0" : v.toFixed(1));
 </script>
+
+<style scoped>
+/* Chart palette: first three categorical slots (validated all-pairs, light & dark) */
+.pcr {
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+}
+:global(.dark) .pcr {
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+}
+
+.panel-h {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.field-label {
+  font-size: 13px;
+  color: var(--body);
+}
+.hint {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+input:not([type="checkbox"]),
+select,
+textarea {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--chip);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 12px;
+  width: 100%;
+  min-width: 0;
+}
+textarea {
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  word-break: break-all;
+}
+input.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+select.mini {
+  width: auto;
+  padding: 4px 8px;
+  font-size: 13px;
+  border-radius: 999px;
+}
+input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+.unit-input {
+  position: relative;
+  display: flex;
+}
+.unit-input input {
+  padding-right: 40px;
+}
+.unit-input span {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.chip-btn {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--chip);
+  color: var(--ink);
+  cursor: pointer;
+}
+.chip-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.note {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 14.5px;
+  line-height: 1.5;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--chip);
+  border-left: 3px solid var(--line-strong);
+}
+.note-tag {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  min-width: 62px;
+}
+.note-error {
+  border-left-color: #d64f55;
+}
+.note-warn {
+  border-left-color: #d9873f;
+}
+.note-info {
+  border-left-color: var(--line);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 0 -4px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+td.where {
+  min-width: 220px;
+  white-space: normal;
+}
+thead th {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+tbody th {
+  font-weight: 500;
+}
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.kind i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.kind-target i {
+  background: var(--series-1);
+}
+.kind-off-target i {
+  background: var(--series-2);
+}
+.kind-primer-dimer i {
+  background: var(--series-3);
+}
+
+.structures summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--body);
+}
+.structures[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-x: auto;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--chip);
+}
+pre.wrap {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px;
+}
+.seg button {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--chip-on);
+  color: var(--ink);
+}
+
+.how {
+  gap: 12px;
+  max-width: 880px;
+}
+.how h3 {
+  margin: 14px 0 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.how p,
+.how li {
+  margin: 0;
+  color: var(--body);
+  font-size: 15.5px;
+}
+.how ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.how code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+.how .eq {
+  padding: 10px 14px;
+  background: var(--chip);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+.bench {
+  padding: 10px 14px;
+  border-radius: 12px;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+</style>
