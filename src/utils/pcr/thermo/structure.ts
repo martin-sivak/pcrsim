@@ -79,6 +79,8 @@ export interface Structure {
   pairs: number;
   /** True if a 3'-terminal base is paired, i.e. the structure is extendable */
   threePrime: boolean;
+  /** Paired bases read 5'→3' on the first strand */
+  stem: string;
   /** Monospace drawing of the structure */
   diagram: string[];
 }
@@ -119,7 +121,13 @@ export function dimer(
       if (len >= 2) {
         const dG = stemDG(a.slice(i, j), tC, naM, true);
         const threePrime = j === a.length || i + k === 0;
-        const s: Structure = { dG, pairs: len, threePrime, diagram: [] };
+        const s: Structure = {
+          dG,
+          pairs: len,
+          threePrime,
+          stem: a.slice(i, j),
+          diagram: [],
+        };
         if (!best || dG < best.dG)
           best = { ...s, diagram: drawDuplex(a, br, k, i, j) };
         if (threePrime && (!best3 || dG < best3.dG))
@@ -178,6 +186,7 @@ export function hairpin(
           dG,
           pairs: len,
           threePrime: j === n - 1,
+          stem: seq.slice(i, i + len),
           diagram: drawHairpin(seq, i, j, len),
         };
       }
