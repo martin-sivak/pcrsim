@@ -1411,9 +1411,9 @@
         above Tm; 3'-complementary primers form dimers in a no-template control
         while the example primers do not; a 78 % GC target fails at 95 °C and
         recovers with 98 °C and DMSO; degraded template and inhibitors delay Ct.
-        These are behavioural checks. Curves have not yet been fitted to
-        published qPCR data, so the model makes no claim of quantitative
-        accuracy.
+        These are behavioural checks. For comparisons with measured
+        amplification curves see
+        <a href="#validation" class="ul">Validation against published data</a>.
       </p>
 
       <h3>5 · Polymerase errors and chimeras</h3>
@@ -1554,6 +1554,109 @@
         >, <em>assumed</em>). Blur, smile and grain are cosmetic.
       </p>
 
+      <h3 id="validation">Validation against published data</h3>
+      <p>
+        The model was run against published measurements. The qPCR data come
+        from the datasets compiled in the R package qpcR (Ritz &amp; Spiess
+        2008). Their primer and template sequences are not part of the data, so
+        these tests check behaviour that does not depend on sequence. All curves
+        are processed with one fixed recipe: baseline = median of cycles 2–6,
+        threshold = 10 % of the median plateau of the most concentrated
+        dilution. Every number below is recomputed by the test suite.
+      </p>
+
+      <p>
+        <strong>Low-copy noise</strong> (Ruijter et al. 2013; MYCN, 94
+        replicates per level). The Monte Carlo model is run at the same nominal
+        copy numbers, with nothing fitted to these data.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Copies</th>
+              <th scope="col">Replicates</th>
+              <th scope="col">Observed Cq SD</th>
+              <th scope="col">Predicted Cq SD</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in LOW_COPY_BENCHMARK" :key="r.copies">
+              <th scope="row">{{ r.copies.toLocaleString("en") }}</th>
+              <td>{{ r.replicates }}</td>
+              <td>{{ r.observedSd.toFixed(2) }}</td>
+              <td>{{ r.predictedSd.toFixed(2) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        At 15 copies the spread is dominated by sampling (Poisson) and early
+        stochastic amplification, and the model reproduces it (0.41 vs 0.45
+        cycles). From ~150 copies the observed spread levels off at 0.14–0.20
+        cycles: pipetting and instrument noise, which the model does not
+        include. Data note: in qpcR's copy of this dataset the copy-number
+        labels run opposite to the curves (the "15" curves rise first and vary
+        least); copy numbers were assigned by Cq order.
+      </p>
+
+      <p>
+        <strong>Predicting a dilution series.</strong> Four assay parameters
+        (input copies, polymerase capacity, intrinsic efficiency and the
+        fluorescence scale) are fitted to the most concentrated dilution only.
+        The Cq of every other dilution is then predicted from the dilution
+        factor. As a baseline, the textbook ideal standard curve,
+        <code>Cq<sub>top</sub> + i·log(d)/log(1+E)</code>, uses E from the same
+        top curve's log-linear phase. Errors are mean absolute Cq errors in
+        cycles; shape is the RMS deviation of predicted from observed curves.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Dataset</th>
+              <th scope="col">Dilutions</th>
+              <th scope="col">Model</th>
+              <th scope="col">Ideal curve</th>
+              <th scope="col">Shape (% of plateau)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in DILUTION_BENCHMARK" :key="r.dataset">
+              <th scope="row">{{ r.citation }}</th>
+              <td>{{ r.dilutions }} × {{ r.factor }}-fold</td>
+              <td>{{ r.modelMae.toFixed(2) }}</td>
+              <td>{{ r.idealMae.toFixed(2) }}</td>
+              <td>{{ r.shapeRmsePct.toFixed(1) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The model averages {{ dilutionMeans.model.toFixed(2) }} cycles of error
+        against {{ dilutionMeans.ideal.toFixed(2) }} for the single-curve ideal
+        curve. It is better on {{ dilutionMeans.wins }} of
+        {{ DILUTION_BENCHMARK.length }} series, so it is comparable rather than
+        better: its dynamics are consistent with real reactions, but it is not a
+        more accurate quantification method. Batsch et al. (2008) SYBR series
+        were excluded: their Cq steps (~1 cycle per annotated 4-fold dilution)
+        imply efficiencies above 200 %, so the annotation does not describe the
+        curves.
+      </p>
+
+      <p class="bench">
+        <strong>Long-DNA melting:</strong> the melt model's absorbance midpoint
+        matches Marmur &amp; Doty's (1962) relation for genomic DNA within
+        {{ MELT_BENCHMARK.mae.toFixed(2) }} °C on average (max
+        {{ MELT_BENCHMARK.max.toFixed(2) }} °C) across 30–70 % GC. That check
+        was used to choose the anchoring, so it is a consistency check, not an
+        independent test. <strong>Missing:</strong> an independent test of
+        primer Tm against measured melting. The 300-point dataset of Owczarzy et
+        al. (2004) is no longer hosted where it was published, so the page
+        relies on the published accuracy of nearest-neighbour Tm (about 2 °C;
+        von Ahsen et al. 2001 report a standard error of 1.76 °C).
+      </p>
+
       <h3>Not modelled yet</h3>
       <p>
         Heteroduplexes (and their melt curves), other qPCR chemistries
@@ -1585,7 +1688,21 @@ import type { MonteCarloResult } from "~/utils/pcr/stochastic";
 import type { QpcrResult } from "~/utils/pcr/run";
 import { suggestProbe, type Chemistry } from "~/utils/pcr/qpcr";
 import type { WorkerReply } from "~/utils/pcr/worker";
-import { BENCHMARKS } from "~/utils/pcr/benchmarks";
+import {
+  BENCHMARKS,
+  DILUTION_BENCHMARK,
+  LOW_COPY_BENCHMARK,
+  MELT_BENCHMARK,
+} from "~/utils/pcr/benchmarks";
+const dilutionMeans = {
+  model:
+    DILUTION_BENCHMARK.reduce((s, r) => s + r.modelMae, 0) /
+    DILUTION_BENCHMARK.length,
+  ideal:
+    DILUTION_BENCHMARK.reduce((s, r) => s + r.idealMae, 0) /
+    DILUTION_BENCHMARK.length,
+  wins: DILUTION_BENCHMARK.filter((r) => r.modelMae < r.idealMae).length,
+};
 import {
   LADDERS,
   agaroseMigration,
