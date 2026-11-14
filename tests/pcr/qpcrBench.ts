@@ -10,8 +10,9 @@
 //   2. Dilution prediction: fit three assay parameters (input copies,
 //      polymerase capacity, intrinsic efficiency) plus a fluorescence scale
 //      to the most concentrated dilution only, then predict the Cq of every
-//      other dilution from the dilution factor. Compared with the textbook
-//      ideal standard curve built from the same top curve's efficiency.
+//      other dilution from the dilution factor. Compared with naive
+//      extrapolations from the same top curve (its own efficiency, E = 1,
+//      E = 0.9) and with a leave-one-out standard curve as a ceiling.
 import data from "../fixtures/qpcr-datasets.json";
 import { EXAMPLES } from "../../utils/pcr/examples";
 import {
@@ -257,7 +258,18 @@ export interface DilutionRow {
   dilutions: number;
   /** Mean absolute error of predicted Cq for dilutions 2…n, cycles */
   modelMae: number;
+  /** Dilutions the model predicted never to cross the threshold (excluded from modelMae) */
+  modelMissed: number;
+  /** Baselines from the top curve only: its own log-linear efficiency, E = 1, E = 0.9 */
   idealMae: number;
+  e100Mae: number;
+  e90Mae: number;
+  /**
+   * Leave-one-out standard curve: each dilution predicted from a straight-line
+   * fit to all the others. Uses far more information than the model (every
+   * other dilution, not just the top one), so it is a ceiling, not a peer.
+   */
+  looMae: number;
   /** RMS deviation of predicted curves from observed, % of plateau */
   shapeRmsePct: number;
 }
@@ -315,6 +327,10 @@ export function dilutionBenchmark(
   const eTop = windowEfficiency(top) ?? 1;
   const errModel: number[] = [];
   const errIdeal: number[] = [];
+  const errE100: number[] = [];
+  const errE90: number[] = [];
+  const errLoo: number[] = [];
+  let missed = 0;
   let sq = 0;
   let n = 0;
   groups.forEach((_, i) => {
@@ -328,15 +344,30 @@ export function dilutionBenchmark(
     if (i === 0) return;
     const cqModel = thresholdCycle(pred, thr);
     if (cqModel != null) errModel.push(Math.abs(cqModel - obsCq[i]!));
-    errIdeal.push(
-      Math.abs(obsCq[0]! + (i * Math.log(d)) / Math.log(1 + eTop) - obsCq[i]!),
-    );
+    else missed++;
+    const fromTop = (eff: number) =>
+      Math.abs(obsCq[0]! + (i * Math.log(d)) / Math.log(1 + eff) - obsCq[i]!);
+    errIdeal.push(fromTop(eTop));
+    errE100.push(fromTop(1));
+    errE90.push(fromTop(0.9));
+    // least-squares line Cq = a + b·j through every other dilution j
+    const js = obsCq.map((_, j) => j).filter((j) => j !== i);
+    const mj = mean(js);
+    const mc = mean(js.map((j) => obsCq[j]!));
+    const b =
+      js.reduce((t, j) => t + (j - mj) * (obsCq[j]! - mc), 0) /
+      js.reduce((t, j) => t + (j - mj) ** 2, 0);
+    errLoo.push(Math.abs(mc + b * (i - mj) - obsCq[i]!));
   });
   return {
     dataset: name,
     dilutions: groups.length,
     modelMae: mean(errModel),
+    modelMissed: missed,
     idealMae: mean(errIdeal),
+    e100Mae: mean(errE100),
+    e90Mae: mean(errE90),
+    looMae: mean(errLoo),
     shapeRmsePct: 100 * Math.sqrt(sq / n),
   };
 }

@@ -47,6 +47,10 @@ describe("published validation numbers", async () => {
       expect(live.dilutions).toBe(row.dilutions);
       expect(Math.abs(live.modelMae - row.modelMae)).toBeLessThan(0.002);
       expect(Math.abs(live.idealMae - row.idealMae)).toBeLessThan(0.002);
+      expect(live.modelMissed).toBe(row.modelMissed);
+      expect(Math.abs(live.e100Mae - row.e100Mae)).toBeLessThan(0.002);
+      expect(Math.abs(live.e90Mae - row.e90Mae)).toBeLessThan(0.002);
+      expect(Math.abs(live.looMae - row.looMae)).toBeLessThan(0.002);
       expect(Math.abs(live.shapeRmsePct - row.shapeRmsePct)).toBeLessThan(0.06);
     }, 60000);
 

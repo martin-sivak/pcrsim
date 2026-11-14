@@ -1830,10 +1830,14 @@
         (input copies, polymerase capacity, intrinsic efficiency and the
         fluorescence scale) are fitted to the most concentrated dilution only.
         The Cq of every other dilution is then predicted from the dilution
-        factor. As a baseline, the textbook ideal standard curve,
-        <code>Cq<sub>top</sub> + i·log(d)/log(1+E)</code>, uses E from the same
-        top curve's log-linear phase. Errors are mean absolute Cq errors in
-        cycles; shape is the RMS deviation of predicted from observed curves.
+        factor. Baselines extrapolate from the same top Cq,
+        <code>Cq<sub>top</sub> + i·log(d)/log(1+E)</code>, with E taken from the
+        top curve's log-linear phase (single-curve efficiency), or simply
+        assumed to be 100 % or 90 %. A leave-one-out standard curve, fitted to
+        every other dilution, shows what a real standard curve achieves; it sees
+        far more data than the model, so it is a ceiling rather than a peer.
+        Errors are mean absolute Cq errors in cycles; shape is the RMS deviation
+        of predicted from observed curves.
       </p>
       <div class="table-wrap">
         <table>
@@ -1842,7 +1846,10 @@
               <th scope="col">Dataset</th>
               <th scope="col">Dilutions</th>
               <th scope="col">Model</th>
-              <th scope="col">Ideal curve</th>
+              <th scope="col">Single-curve E</th>
+              <th scope="col">E = 100 %</th>
+              <th scope="col">E = 90 %</th>
+              <th scope="col">Standard curve (LOO)</th>
               <th scope="col">Shape (% of plateau)</th>
             </tr>
           </thead>
@@ -1860,18 +1867,26 @@
               <td>{{ r.dilutions }} × {{ r.factor }}-fold</td>
               <td>{{ r.modelMae.toFixed(2) }}</td>
               <td>{{ r.idealMae.toFixed(2) }}</td>
+              <td>{{ r.e100Mae.toFixed(2) }}</td>
+              <td>{{ r.e90Mae.toFixed(2) }}</td>
+              <td>{{ r.looMae.toFixed(2) }}</td>
               <td>{{ r.shapeRmsePct.toFixed(1) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p>
-        The model averages {{ dilutionMeans.model.toFixed(2) }} cycles of error
-        against {{ dilutionMeans.ideal.toFixed(2) }} for the single-curve ideal
-        curve. It is better on {{ dilutionMeans.wins }} of
-        {{ DILUTION_BENCHMARK.length }} series, so it is comparable rather than
-        better: its dynamics are consistent with real reactions, but it is not a
-        more accurate quantification method.
+        The model averages {{ dilutionMeans.model.toFixed(2) }} cycles of error,
+        against {{ dilutionMeans.ideal.toFixed(2) }} for the single-curve
+        efficiency, {{ dilutionMeans.e100.toFixed(2) }} for assuming perfect
+        doubling and {{ dilutionMeans.e90.toFixed(2) }} for assuming 90 %. It
+        beats perfect doubling on {{ dilutionMeans.winsE100 }} of
+        {{ DILUTION_BENCHMARK.length }} series and a fixed 90 % on
+        {{ dilutionMeans.winsE90 }}. A single curve's shape does not pin down
+        the efficiency well enough to extrapolate across dilutions: use the
+        model to explore how conditions change a reaction, not to quantify.
+        Quantification needs a real standard curve, which the last column shows
+        is accurate to a few tenths of a cycle.
         <a
           href="https://doi.org/10.1186/1471-2105-9-95"
           class="cite"
@@ -2118,7 +2133,14 @@ const dilutionMeans = {
   ideal:
     DILUTION_BENCHMARK.reduce((s, r) => s + r.idealMae, 0) /
     DILUTION_BENCHMARK.length,
-  wins: DILUTION_BENCHMARK.filter((r) => r.modelMae < r.idealMae).length,
+  e100:
+    DILUTION_BENCHMARK.reduce((s, r) => s + r.e100Mae, 0) /
+    DILUTION_BENCHMARK.length,
+  e90:
+    DILUTION_BENCHMARK.reduce((s, r) => s + r.e90Mae, 0) /
+    DILUTION_BENCHMARK.length,
+  winsE100: DILUTION_BENCHMARK.filter((r) => r.modelMae < r.e100Mae).length,
+  winsE90: DILUTION_BENCHMARK.filter((r) => r.modelMae < r.e90Mae).length,
 };
 import {
   LADDERS,

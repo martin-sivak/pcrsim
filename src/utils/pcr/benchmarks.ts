@@ -154,8 +154,12 @@ export const LOW_COPY_BENCHMARK = [
 /**
  * Dilution prediction: model fitted on the most concentrated dilution only
  * (input copies, capacity, intrinsic efficiency, fluorescence scale), then
- * Cq predicted for every other dilution. "Ideal" = Cq_top + i·log(d)/log(1+E)
- * with E from the same top curve's log-linear phase. MAE in cycles.
+ * Cq predicted for every other dilution. Baselines extrapolate from the same
+ * top Cq, Cq_top + i·log(d)/log(1+E), with E from the top curve's log-linear
+ * phase ("single-curve efficiency", idealMae), E = 1 and E = 0.9. looMae is a
+ * leave-one-out standard curve fitted to all other dilutions (a ceiling: it
+ * sees far more data). MAE in cycles; modelMissed = dilutions the model never
+ * brought over the threshold (excluded from modelMae).
  */
 export const DILUTION_BENCHMARK = [
   {
@@ -166,6 +170,10 @@ export const DILUTION_BENCHMARK = [
     factor: 10,
     modelMae: 1.086,
     idealMae: 0.764,
+    modelMissed: 0,
+    e100Mae: 0.876,
+    e90Mae: 0.065,
+    looMae: 0.048,
     shapeRmsePct: 7.1,
   },
   {
@@ -176,6 +184,10 @@ export const DILUTION_BENCHMARK = [
     factor: 10,
     modelMae: 1.076,
     idealMae: 1.535,
+    modelMissed: 0,
+    e100Mae: 0.969,
+    e90Mae: 0.181,
+    looMae: 0.181,
     shapeRmsePct: 9.7,
   },
   {
@@ -186,6 +198,10 @@ export const DILUTION_BENCHMARK = [
     factor: 10,
     modelMae: 0.832,
     idealMae: 0.51,
+    modelMissed: 0,
+    e100Mae: 0.701,
+    e90Mae: 0.224,
+    looMae: 0.332,
     shapeRmsePct: 16.2,
   },
   {
@@ -196,6 +212,10 @@ export const DILUTION_BENCHMARK = [
     factor: 5,
     modelMae: 0.344,
     idealMae: 2.646,
+    modelMissed: 0,
+    e100Mae: 0.392,
+    e90Mae: 0.287,
+    looMae: 0.363,
     shapeRmsePct: 4.1,
   },
 ];
