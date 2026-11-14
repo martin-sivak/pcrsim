@@ -157,13 +157,25 @@ function tm1M(p: DuplexParams, oligoNm: number): number {
  * Returns 0 when there are no cations (correction undefined; caller warns).
  */
 export function owczarzyCorrection(p: DuplexParams, c: SaltConditions): number {
+  return owczarzyTerms(p.gc, p.length, c);
+}
+
+/**
+ * Length-independent part of the Owczarzy 2004/2008 correction to 1/Tm
+ * (K⁻¹) for a given GC fraction, i.e. the limit of long duplexes. Used for
+ * PCR products, as an extrapolation beyond the 15–30 bp oligonucleotides
+ * the correction was fitted on.
+ */
+export function owczarzyDelta(fGC: number, c: SaltConditions): number {
+  return owczarzyTerms(fGC, Infinity, c);
+}
+
+function owczarzyTerms(fGC: number, nbp: number, c: SaltConditions): number {
   const mon = c.monovalentMm / 1000;
   const mg =
     c.mgFreeMm != null
       ? c.mgFreeMm / 1000
       : freeMg(c.mgMm / 1000, c.dntpMm / 1000);
-  const fGC = p.gc;
-  const nbp = p.length;
   if (mon <= 0 && mg <= 0) return 0;
   // Owczarzy 2004, eq. 22: monovalent only
   const mono = () => {
@@ -195,7 +207,9 @@ export function owczarzyCorrection(p: DuplexParams, c: SaltConditions): number {
     a +
     b * lm +
     fGC * (cc + d * lm) +
-    (1 / (2 * (nbp - 1))) * (e + f * lm + g * lm * lm)
+    (Number.isFinite(nbp)
+      ? (1 / (2 * (nbp - 1))) * (e + f * lm + g * lm * lm)
+      : 0)
   );
 }
 

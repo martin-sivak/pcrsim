@@ -6,8 +6,12 @@
 // exactly with a 2-state transfer matrix and forward–backward recursion.
 //   - each base pair is closed or open;
 //   - two neighbouring closed pairs gain the nearest-neighbour stacking free
-//     energy ΔG = ΔH − T·ΔS (SantaLucia 1998 unified parameters), with the
-//     SantaLucia salt term 0.368·ln[Na+]eq per stack;
+//   energy ΔG = ΔH − T·ΔS (SantaLucia 1998 unified parameters), re-anchored
+//   to long DNA, because oligonucleotide-derived stacks put polymer Tm
+//   several °C too high: each stack class (0, 1 or 2 G·C) gets
+//   ΔS' = ΔS + ΔH·κ so that its mean stack melts at the polymer Tm of
+//   Frank-Kamenetskii (1971) for the buffer's monovalent ions, plus the
+//   Owczarzy 2008 Mg2+ increment (see polymerKappa);
 //   - every internal boundary between a closed and an open region costs
 //     σ^½ (an internal loop costs σ). ASSUMED σ = 10⁻⁵; the loop-length
 //     (Jacobson–Stockmayer) entropy of Poland–Scheraga models is omitted;
@@ -24,13 +28,48 @@ import {
   KELVIN,
   NN_WC,
   R,
-  saltEntropy,
-  sodiumEquivalent,
+  owczarzyDelta,
   DMSO_TM_PER_PCT,
   type SaltConditions,
 } from "./thermo/nn";
 
 export const MELT_SIGMA = 1e-5; // ASSUMED cooperativity
+
+// Long-DNA anchoring. Frank-Kamenetskii (1971) Biopolymers 10:2623 fitted
+// polymer-DNA melting as Tm = 176 − (2.6 − X_GC)·(36 − 7.04·log10[Na+]);
+// at 0.195 M it reduces to Marmur & Doty (1962), 69.3 + 0.41·%GC. Each
+// stack class (0, 1 or 2 G·C) is mapped so its mean stack melts at that Tm
+// for the buffer's monovalent ions; Mg2+ is added as the Owczarzy 2008
+// increment over monovalent-only conditions (an extrapolation to long DNA).
+const CLASS_KEYS = [
+  ["AA", "TT", "AT", "TA"],
+  ["CA", "TG", "GT", "AC", "CT", "AG", "GA", "TC"],
+  ["CG", "GC", "GG", "CC"],
+];
+const CLASS_MEAN = CLASS_KEYS.map((keys) => [
+  keys.reduce((s, k) => s + NN_WC[k]![0], 0) / keys.length,
+  keys.reduce((s, k) => s + NN_WC[k]![1], 0) / keys.length,
+]);
+
+/** Frank-Kamenetskii 1971 polymer Tm, °C (monovalent ions only, M) */
+export function frankKamenetskiiTm(gc: number, naM: number): number {
+  return 176 - (2.6 - gc) * (36 - 7.04 * Math.log10(Math.max(naM, 1e-3)));
+}
+
+/** Per-class entropy shift κ (1/K) so stack classes reproduce polymer Tm in this buffer */
+export function polymerKappa(salt: SaltConditions): number[] {
+  const mon = salt.monovalentMm / 1000;
+  const monoOnly: SaltConditions = { ...salt, mgMm: 0, dntpMm: 0, mgFreeMm: 0 };
+  const hasMg = (salt.mgFreeMm ?? salt.mgMm) > 0;
+  return CLASS_MEAN.map(([dH, dS], g) => {
+    const f = g / 2;
+    const target = 1 / (frankKamenetskiiTm(f, mon) + KELVIN);
+    const mg = hasMg ? owczarzyDelta(f, salt) - owczarzyDelta(f, monoOnly) : 0;
+    // want (dS + dH·1000·κ)/(dH·1000) = 1/T  ⇒  κ = 1/T − dS/(dH·1000)
+    return target + mg - dS! / (dH! * 1000);
+  });
+}
+const isGC = (b: string) => b === "G" || b === "C";
 const INIT_DH = 0.2;
 const INIT_DS = -5.7;
 
@@ -50,17 +89,75 @@ export function fractionPaired(
   salt: SaltConditions,
   opts: MeltOptions = {},
 ): number {
+  return meltState(seq, tC, salt, opts).paired;
+}
+
+/** Fraction of strands still associated at tC (1 − separated) */
+export function fractionBoundAt(
+  seq: string,
+  tC: number,
+  salt: SaltConditions,
+  opts: MeltOptions = {},
+): number {
+  return meltState(seq, tC, salt, opts).bound;
+}
+
+/** Temperature at which half the base pairs are open (hyperchromicity midpoint), °C */
+export function midpointTm(
+  seq: string,
+  salt: SaltConditions,
+  opts: MeltOptions = {},
+): number {
+  let lo = 30;
+  let hi = 120;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (fractionPaired(seq, mid, salt, opts) > 0.5) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/** Temperature at which half the strands are separated, °C (bisection) */
+export function separationTm(
+  seq: string,
+  salt: SaltConditions,
+  opts: MeltOptions = {},
+): number {
+  let lo = 30;
+  let hi = 120;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (fractionBoundAt(seq, mid, salt, opts) > 0.5) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+export function meltState(
+  seq: string,
+  tC: number,
+  salt: SaltConditions,
+  opts: MeltOptions = {},
+): { paired: number; bound: number } {
   const L = seq.length;
-  if (L < 2) return 0;
+  if (L < 2) return { paired: 0, bound: 0 };
   const T = tC + KELVIN + DMSO_TM_PER_PCT * (salt.dmsoPct ?? 0);
   const RT = (R / 1000) * T;
-  const saltStep = saltEntropy(1, sodiumEquivalent(salt));
+  // entropy shift for stacks with 0, 1 or 2 G·C pairs (salt, Mg2+, anchoring)
+  const kappa = polymerKappa(salt);
   const wall = Math.sqrt(opts.sigma ?? MELT_SIGMA);
   // stacking weights between i and i+1
   const w = new Float64Array(L - 1);
   for (let i = 0; i < L - 1; i++) {
     const p = NN_WC[seq.slice(i, i + 2)];
-    w[i] = p ? Math.exp(-(p[0] - (T * (p[1] + saltStep)) / 1000) / RT) : 1;
+    if (!p) {
+      w[i] = 1;
+      continue;
+    }
+    const gc = (isGC(seq[i]!) ? 1 : 0) + (isGC(seq[i + 1]!) ? 1 : 0);
+    const dS = p[1] + p[0] * 1000 * kappa[gc]!;
+    w[i] = Math.exp(-(p[0] - (T * dS) / 1000) / RT);
   }
   // forward pass with per-step scaling
   const fc = new Float64Array(L);
@@ -125,7 +222,7 @@ export function fractionPaired(
   const meanClosedAll = closed / L;
   const openShare = Math.exp(-logZall);
   const meanClosedBound = openShare < 1 ? meanClosedAll / (1 - openShare) : 0;
-  return pBound * meanClosedBound;
+  return { paired: pBound * meanClosedBound, bound: pBound };
 }
 
 export interface MeltCurve {

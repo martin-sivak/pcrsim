@@ -1,14 +1,12 @@
 // =============================================================================
 // Template and amplicon features that change amplification efficiency.
 //
-// 1. Denaturation of GC-rich products. Long-duplex Tm from Wetmur (1991)
-//    Crit Rev Biochem Mol Biol 26:227:
-//      Tm = 81.5 + 16.6·log10([Na+]/(1 + 0.7[Na+])) + 0.41·%GC − 500/L
-//    with [Na+] the Na+-equivalent of the buffer (von Ahsen et al. 2001), and
-//    DMSO −0.75 °C/% (von Ahsen 2001; measured on oligos, applied here too).
-//    A product melts only when its most stable ~100 bp domain melts, so we
-//    take the highest-GC window. Fraction denatured per cycle:
-//      Φ((T_den − Tm_domain) / σ), σ = 1.5 °C (ASSUMED transition width).
+// 1. Denaturation. The fraction of product strands that separate at the
+//    denaturation temperature comes from the melt model (melt.ts: Ising
+//    model anchored to empirical long-DNA Tm, Owczarzy salt/Mg2+, DMSO),
+//    so denaturation and the melt curve agree. longDuplexTm() keeps the
+//    simple closed form (Wetmur 1991 at 1 M Na+ + Owczarzy correction) as a
+//    cross-check.
 // 2. Primer-site accessibility. The template strand around each site
 //    (site ± 20 nt) is folded at the annealing temperature (fold.ts). If the
 //    MFE structure pairs any base of the site, the site is free only a
@@ -32,10 +30,11 @@ import {
   DMSO_TM_PER_PCT,
   KELVIN,
   R,
-  sodiumEquivalent,
+  owczarzyDelta,
   type SaltConditions,
 } from "./thermo/nn";
 import { phi } from "./math";
+import { fractionBoundAt, frankKamenetskiiTm, separationTm } from "./melt";
 
 export const DENATURE_SIGMA_C = 1.5; // ASSUMED
 export const DOMAIN_BP = 100;
@@ -44,33 +43,57 @@ export const PAUSE_WINDOW = 40;
 export const PAUSE_STEP = 20;
 export const MAX_SCAN_BP = 2000;
 
-/** Wetmur 1991 long-duplex Tm, °C */
+/** Wetmur 1991 long-duplex Tm for Na+ only (M), °C */
+export function wetmurTm(gc: number, lengthBp: number, naM: number): number {
+  return (
+    81.5 + 16.6 * Math.log10(naM / (1 + 0.7 * naM)) + 41 * gc - 500 / lengthBp
+  );
+}
+
+/**
+ * Closed-form long-duplex Tm in the reaction buffer, °C: Frank-Kamenetskii
+ * (1971) for monovalent ions, the Owczarzy 2008 Mg2+ increment, Wetmur's
+ * −500/L length term and DMSO. Cross-check for the melt model.
+ */
 export function longDuplexTm(
   gc: number,
   lengthBp: number,
   salt: SaltConditions,
 ): number {
-  const na = sodiumEquivalent(salt);
+  const tm = frankKamenetskiiTm(gc, salt.monovalentMm / 1000) + KELVIN;
+  const monoOnly = { ...salt, mgMm: 0, dntpMm: 0, mgFreeMm: 0 };
+  const hasMg = (salt.mgFreeMm ?? salt.mgMm) > 0;
+  const mg = hasMg ? owczarzyDelta(gc, salt) - owczarzyDelta(gc, monoOnly) : 0;
   return (
-    81.5 +
-    16.6 * Math.log10(na / (1 + 0.7 * na)) +
-    41 * gc -
+    1 / (1 / tm + mg) -
+    KELVIN -
     500 / lengthBp -
     DMSO_TM_PER_PCT * (salt.dmsoPct ?? 0)
   );
 }
 
-/** Tm of the most stable melting domain (highest-GC window) of a product */
+/**
+ * Strand-separation temperature of a product from the melt model (melt.ts),
+ * so denaturation and the melt curve come from the same model. Strand
+ * concentration taken as 10 nM (it matters little for long products).
+ */
+export const DENATURE_STRAND_M = 1e-8;
 export function domainTm(seq: string, salt: SaltConditions): number {
-  const L = seq.length;
-  if (L <= DOMAIN_BP) return longDuplexTm(gcFraction(seq), L, salt);
-  let maxGc = 0;
-  for (let i = 0; i + DOMAIN_BP <= L; i += 10) {
-    maxGc = Math.max(maxGc, gcFraction(seq.slice(i, i + DOMAIN_BP)));
-  }
-  return longDuplexTm(maxGc, L, salt);
+  return separationTm(seq, salt, { strandM: DENATURE_STRAND_M });
 }
 
+/** Fraction of product strands separated at the denaturation temperature */
+export function denatureFractionOf(
+  seq: string,
+  denatureC: number,
+  salt: SaltConditions,
+): number {
+  return (
+    1 - fractionBoundAt(seq, denatureC, salt, { strandM: DENATURE_STRAND_M })
+  );
+}
+
+/** Legacy two-parameter form: Φ((T_den − Tm)/σ) */
 export function denatureFraction(tmDomain: number, denatureC: number): number {
   return phi((denatureC - tmDomain) / DENATURE_SIGMA_C);
 }

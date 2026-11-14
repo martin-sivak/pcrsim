@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { findPeaks, fractionPaired, meltCurve } from "../../utils/pcr/melt";
+import {
+  findPeaks,
+  fractionPaired,
+  meltCurve,
+  midpointTm,
+  separationTm,
+} from "../../utils/pcr/melt";
 import { gcFraction } from "../../utils/pcr/sequence";
 import { longDuplexTm } from "../../utils/pcr/template";
 
@@ -37,7 +43,7 @@ describe("melt model", () => {
     expect(mainPeak(s)).toBeGreaterThan(mainPeak(s, lowSalt) + 3);
   });
 
-  it("agrees with Wetmur's empirical long-DNA formula within 3.5 °C", () => {
+  it("agrees with the closed-form long-duplex Tm within 3.5 °C (cross-check)", () => {
     for (const [L, gc, seed] of [
       [100, 0.4, 2],
       [250, 0.5, 3],
@@ -49,6 +55,18 @@ describe("melt model", () => {
       expect(
         Math.abs(mainPeak(seq) - longDuplexTm(gcFraction(seq), L, salt)),
       ).toBeLessThan(3.5);
+    }
+  });
+
+  it("matches the Marmur–Doty relation for long DNA in 0.195 M Na+ within 2 °C", () => {
+    // Marmur & Doty 1962: Tm = 69.3 + 0.41·%GC in 0.15 M NaCl + 0.015 M citrate
+    const ssc = { monovalentMm: 195, mgMm: 0, dntpMm: 0, oligoNm: 300 };
+    for (const gc of [0.4, 0.5, 0.6]) {
+      const s = rnd(2000, 21, gc);
+      const pct = gcFraction(s) * 100;
+      // Marmur–Doty Tm is the absorbance midpoint (half the base pairs open)
+      const d = midpointTm(s, ssc) - (69.3 + 0.41 * pct);
+      expect(Math.abs(d)).toBeLessThan(2);
     }
   });
 

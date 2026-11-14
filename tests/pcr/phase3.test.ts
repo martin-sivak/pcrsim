@@ -27,6 +27,7 @@ import {
   domainTm,
   integrityFraction,
   longDuplexTm,
+  wetmurTm,
   siteAccessibility,
   structurePause,
 } from "../../utils/pcr/template";
@@ -98,13 +99,14 @@ describe("math helpers", () => {
 });
 
 describe("template features", () => {
-  it("long-duplex Tm follows Wetmur 1991 and rises with GC", () => {
+  it("closed-form long-duplex Tm follows polymer data in Na+ and rises with GC", () => {
+    const ssc = { ...DEFAULT_SALT, mgMm: 0, dntpMm: 0, monovalentMm: 195 };
+    // Marmur & Doty 1962 in 0.195 M Na+ (no length term for very long DNA)
+    expect(longDuplexTm(0.5, 1e9, ssc)).toBeCloseTo(69.3 + 41 * 0.5, 0);
     const na50 = { ...DEFAULT_SALT, mgMm: 0, dntpMm: 0, monovalentMm: 50 };
-    // 81.5 + 16.6·log10(0.05/1.035) + 20.5 − 2 at 50 % GC, 250 bp
-    expect(longDuplexTm(0.5, 250, na50)).toBeCloseTo(
-      81.5 + 16.6 * Math.log10(0.05 / 1.035) + 20.5 - 2,
-      6,
-    );
+    expect(
+      Math.abs(longDuplexTm(0.5, 250, na50) - wetmurTm(0.5, 250, 0.05)),
+    ).toBeLessThan(1.5);
     expect(longDuplexTm(0.7, 250, na50)).toBeGreaterThan(
       longDuplexTm(0.5, 250, na50),
     );
