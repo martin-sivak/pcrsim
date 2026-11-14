@@ -21,7 +21,7 @@
           <span class="text-body">{{ s.label }}</span>
         </li>
       </ul>
-      <div class="seg" role="group" aria-label="Y axis scale">
+      <div class="toggle-group" role="group" aria-label="Y axis scale">
         <button type="button" :aria-pressed="!log" @click="log = false">
           Linear
         </button>
@@ -51,7 +51,7 @@
             :x2="W - M.r"
             :y1="t.y"
             :y2="t.y"
-            class="grid"
+            class="gridline"
           />
           <text
             v-for="t in yTicks"
@@ -335,7 +335,7 @@ function fmt(v: number) {
   font-size: 11px;
   fill: var(--muted);
 }
-.grid {
+.gridline {
   stroke: var(--line);
   stroke-width: 1;
 }
@@ -382,13 +382,13 @@ function fmt(v: number) {
   flex-direction: column;
   gap: 4px;
 }
-.seg {
+.toggle-group {
   display: inline-flex;
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 2px;
 }
-.seg button {
+.toggle-group button {
   font: inherit;
   font-family: var(--font-mono);
   font-size: 12px;
@@ -399,7 +399,7 @@ function fmt(v: number) {
   color: var(--muted);
   cursor: pointer;
 }
-.seg button[aria-pressed="true"] {
+.toggle-group button[aria-pressed="true"] {
   background: var(--chip-on);
   color: var(--ink);
 }

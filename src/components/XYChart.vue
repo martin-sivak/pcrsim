@@ -42,7 +42,7 @@
             :x2="W - M.r"
             :y1="y(t)"
             :y2="y(t)"
-            class="grid"
+            class="gridline"
           />
           <text
             v-for="t in yTicks"
@@ -341,7 +341,7 @@ function onMove(e: PointerEvent) {
 .marker-label {
   fill: var(--ink);
 }
-.grid {
+.gridline {
   stroke: var(--line);
 }
 .baseline {

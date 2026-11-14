@@ -31,7 +31,7 @@
         <div class="glass card">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="panel-h">Mode</h2>
-            <div class="seg" role="group" aria-label="Simulation mode">
+            <div class="toggle-group" role="group" aria-label="Simulation mode">
               <button
                 type="button"
                 :aria-pressed="!qpcrOpts.enabled"
@@ -1166,7 +1166,11 @@
                     </option>
                   </select>
                 </label>
-                <div class="seg" role="group" aria-label="Gel image style">
+                <div
+                  class="toggle-group"
+                  role="group"
+                  aria-label="Gel image style"
+                >
                   <button
                     type="button"
                     :aria-pressed="gelOpts.theme === 'uv'"
@@ -3034,13 +3038,13 @@ pre.wrap {
   word-break: break-all;
 }
 
-.seg {
+.toggle-group {
   display: inline-flex;
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 2px;
 }
-.seg button {
+.toggle-group button {
   font: inherit;
   font-family: var(--font-mono);
   font-size: 12px;
@@ -3051,7 +3055,7 @@ pre.wrap {
   color: var(--muted);
   cursor: pointer;
 }
-.seg button[aria-pressed="true"] {
+.toggle-group button[aria-pressed="true"] {
   background: var(--chip-on);
   color: var(--ink);
 }

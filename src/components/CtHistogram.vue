@@ -15,7 +15,7 @@
         :x2="W - M.r"
         :y1="y(t)"
         :y2="y(t)"
-        class="grid"
+        class="gridline"
       />
       <text
         v-for="t in yTicks"
@@ -172,7 +172,7 @@ const ariaLabel = computed(
   font-size: 11px;
   fill: var(--muted);
 }
-.grid {
+.gridline {
   stroke: var(--line);
 }
 .baseline {
