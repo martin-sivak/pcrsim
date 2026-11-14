@@ -692,22 +692,33 @@
 
       <h3>4 · Amplification, cycle by cycle</h3>
       <p>
-        Strands are tracked per product: template → long product (one defined
-        end) → defined product, which gives the usual two-cycle lag. In each
-        cycle a strand is copied with probability
+        Each cycle is simulated as three steps: denaturation, annealing and
+        extension. Strands are tracked per product: template → long product (one
+        defined end) → defined product, which gives the usual two-cycle lag. In
+        each cycle a denatured strand is copied with probability
       </p>
       <p class="eq">
         <code
-          >p = capture(θ) · f<sub>ext</sub> · f<sub>comp</sub> · f<sub>cap</sub>
+          >p = D · capture(θ) · f<sub>ext</sub> · f<sub>comp</sub> · f<sub
+            >cap</sub
+          >
           · f<sub>Mg</sub> · q</code
         >
       </p>
       <ul>
         <li>
-          <strong>θ</strong>: equilibrium fraction of sites with a primer bound
-          at the annealing temperature, <code>θ = K·C/(1+K·C)</code>,
-          <code>K = e<sup>−ΔG/RT</sup></code
-          >, from the same thermodynamics as the Tm. <strong>capture</strong> =
+          <strong>D</strong>: fraction of product that melts at the denaturation
+          temperature. Long-duplex Tm of the most GC-rich 100 bp domain (Wetmur
+          1991), with a transition width of 1.5 °C (<em>assumed</em>).
+        </li>
+        <li>
+          <strong>θ</strong>: fraction of priming sites occupied at the
+          annealing temperature, from competing equilibria on the site:
+          <code>θ = x/(1 + K<sub>s</sub> + x)</code>, with
+          <code>x = K·[free primer]</code> from the same thermodynamics as the
+          Tm, and K<sub>s</sub> for template secondary structure covering the
+          site (folded at the annealing temperature). Primer folded into a
+          hairpin is not free. <strong>capture</strong> =
           <code>1 − e<sup>−k·θ·t</sup></code
           >: bound primers are extended and trapped at rate k = 0.5 s⁻¹
           (<em>assumed</em>), which is why annealing a few degrees above Tm
@@ -715,10 +726,18 @@
         </li>
         <li>
           <strong>f<sub>ext</sub></strong
-          >: chance that extension finishes the amplicon in the extension time.
-          Taq ≈ 60 nt/s (Innis et al. 1988), with per-molecule rates spread ±30
-          % (<em>assumed</em>), slowed by low dNTP (K<sub>m</sub> 15 µM,
-          <em>assumed</em>).
+          >: chance that the polymerase finishes the amplicon in the extension
+          time. Time needed = L/v + (L/P)·τ + stalls: rate v (Taq ≈ 60 nt/s,
+          Innis et al. 1988), processivity P with τ = 1 s per rebinding
+          (<em>assumed</em>, calibrated so Taq needs about 1 min/kb and the
+          Sso7d-fusion enzyme about 35 s/kb for 95 % completion, close to common
+          protocol guidance), and stalls at hairpins inside the amplicon. Stalls
+          use a passive-unwinding picture (Betterton &amp; Jülicher 2005): the
+          polymerase steps only when the structure ahead is open, so a hairpin
+          costs about <code>e<sup>−ΔG/RT</sup>/v</code> seconds, an upper bound
+          since real polymerases help open the fork. Per-molecule rates spread
+          ±30 % (<em>assumed</em>); low dNTP (K<sub>m</sub> 15 µM,
+          <em>assumed</em>), low free Mg²⁺ and inhibitors slow v.
         </li>
         <li>
           <strong>f<sub>comp</sub></strong
@@ -731,34 +750,87 @@
           >: polymerase capacity from the unit definition (1 U = 10 nmol dNTP
           incorporated in 30 min at 74 °C). Capacity falls with heat
           inactivation (Taq half-life 40 min at 95 °C, 9 min at 97.5 °C; Lawyer
-          et al. 1993) and with enzyme bound to product DNA (Kainz 2000;
-          half-inhibition at 20 ng/µL is <em>assumed</em>).
+          et al. 1993), with enzyme bound to product DNA (Kainz 2000;
+          half-inhibition at 20 ng/µL is <em>assumed</em>) and with inhibitors
+          (the "activity left" setting).
         </li>
         <li>
           <strong>f<sub>Mg</sub></strong
-          >: free Mg²⁺ after dNTP binding, saturating (K = 0.25 mM,
+          >: free Mg²⁺, recomputed every cycle from total Mg²⁺, the remaining
+          dNTPs (K<sub>a</sub> 3·10⁴ M⁻¹, Owczarzy 2008) and the pyrophosphate
+          released by synthesis (one per nucleotide; K<sub>a</sub> 10⁵ M⁻¹,
+          <em>assumed</em> tighter than dNTP). Free Mg²⁺ also feeds back into
+          primer Tm. Activity is saturating in free Mg²⁺ (K = 0.25 mM,
           <em>assumed</em>). <strong>q</strong> = 0.97: imperfect cycles
           (<em>assumed</em>).
         </li>
       </ul>
       <p>
-        Primers and dNTPs are used up as strands are made. Primer dimers are
-        seeded from 3'-overlapping primers at a rate proportional to the
-        fraction of primer in the dimer duplex (ε = 10⁻⁷ per cycle, plus a
-        set-up seed of 10⁻⁵ at 25 °C for non-hot-start enzymes; both
-        <em>assumed</em>). Then they amplify like any other product.
+        Primers and dNTPs are used up as strands are made. Under standard
+        conditions pyrophosphate reaches only tens of µM, so in this model it
+        contributes little to the plateau, which comes mostly from polymerase
+        capacity, product binding and re-annealing. Primer dimers are seeded
+        from 3'-overlapping primers at a rate proportional to the fraction of
+        primer in the dimer duplex (ε = 10⁻⁷ per cycle, plus a set-up seed of
+        10⁻⁵ at 25 °C for non-hot-start enzymes; both <em>assumed</em>). Then
+        they amplify like any other product.
+      </p>
+      <p>
+        <strong>Template quality.</strong> With random breaks or blocking
+        lesions every S bp on average, a fraction <code>e<sup>−L/S</sup></code>
+        of template molecules is intact over an amplicon of length L (the basis
+        of long-amplicon qPCR damage assays; Ayala-Torres et al. 2000).
+        Inhibitors are summarised as the fraction of polymerase activity left.
       </p>
       <p class="bench">
         <strong>Checks (unit tests):</strong> 10× template dilutions shift Ct by
         3.2–3.7 cycles; 100× more template gives &lt; 2× more final product
         (plateau); yield falls monotonically as annealing temperature rises
         above Tm; 3'-complementary primers form dimers in a no-template control
-        while the example primers do not. These are behavioural checks. Curves
-        have not yet been fitted to published qPCR data, so the model makes no
-        claim of quantitative accuracy.
+        while the example primers do not; a 78 % GC target fails at 95 °C and
+        recovers with 98 °C and DMSO; degraded template and inhibitors delay Ct.
+        These are behavioural checks. Curves have not yet been fitted to
+        published qPCR data, so the model makes no claim of quantitative
+        accuracy.
       </p>
 
-      <h3>5 · Gel</h3>
+      <h3>5 · Polymerase errors and chimeras</h3>
+      <p>
+        Error rates per base per doubling from single-molecule sequencing
+        (Potapov &amp; Ong 2017): Taq 1.8·10⁻⁴ (all errors), Pfu 5.1·10⁻⁶,
+        Pfu–Sso7d fusion (Phusion) 3.9·10⁻⁶ (substitutions). With their
+        definition, a product of length L after n = log₂(final/input) doublings
+        carries <code>L·n·e/2</code> errors on average, so the error-free
+        fraction is <code>e<sup>−L·n·e/2</sup></code
+        >. Fidelity also depends on Mg²⁺ and dNTP balance (Eckert &amp; Kunkel
+        1990); the rates are for each vendor's recommended buffer.
+      </p>
+      <p>
+        Chimeras need related templates: paste several FASTA records to model a
+        mixture (alleles, related species). For targets of equal length, the
+        chimera fraction is <code>(n·r·D/2)·4x(1−x)</code>, where D is the span
+        between the outermost differing sites, x the share of one template, and
+        r = 1.1·10⁻⁴ per base per doubling, the recombination rate Potapov &amp;
+        Ong measured for Taq. It is applied to all enzymes because it has not
+        been measured for the others; Judo et al. (1998) found a proofreading
+        enzyme recombined several times more than Taq. Recombination also rises
+        with incomplete extension, which is not modelled, so read these as
+        order-of-magnitude estimates.
+      </p>
+
+      <h3>6 · Replicates at low copy number</h3>
+      <p>
+        Monte Carlo mode samples each replicate's starting copies from a Poisson
+        distribution and amplifies them as a branching process (each molecule
+        copied with the model's per-cycle efficiency) until about 10⁴ copies,
+        then follows the deterministic curve, shifted by how far the replicate
+        is ahead of or behind the mean (Peccoud &amp; Jacob 1996). That captures
+        dropouts (<code>P = e<sup>−λ</sup></code
+        >) and the Ct spread at low input. Plateau variation and stochastic
+        primer dimers in negative replicates are not sampled.
+      </p>
+
+      <h3>7 · Gel</h3>
       <p>
         Distance travelled is a logistic function of log₁₀(bp), linear across
         the resolving range for the agarose percentage (Helling et al. 1974;
@@ -770,12 +842,11 @@
 
       <h3>Not modelled yet</h3>
       <p>
-        Template secondary structure and GC-rich regions, polymerase errors,
-        chimeras, heteroduplexes, Monte Carlo at low copy numbers, melt curves,
-        betaine, DMSO's effect on the polymerase (only its effect on Tm is
-        modelled), touchdown, gradient, multiplex, RT and nested PCR. The
-        template is only the pasted sequence: off-target sites elsewhere in a
-        genome are not searched.
+        Heteroduplexes, melt curves and qPCR chemistries, betaine, DMSO's effect
+        on the polymerase (only its effect on Tm is modelled), mismatch type at
+        priming sites, indel-aware chimera estimates, touchdown, gradient,
+        multiplex, RT and nested PCR. The template is only the pasted sequence:
+        off-target sites elsewhere in a genome are not searched.
       </p>
     </article>
   </section>
