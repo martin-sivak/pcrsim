@@ -155,13 +155,15 @@ export interface Product {
   length: number;
   /** Amplicon sequence; primer sequences are incorporated at both ends */
   sequence: string;
+  /** Index of the intended primer pair this product belongs to, if any */
+  pair?: number;
 }
 
 export interface ProductOptions {
   maxLength?: number;
   circular?: boolean;
-  /** Primer indices that form the intended pair, e.g. [0, 1] */
-  intended?: [number, number];
+  /** Primer index pairs that are meant to work together, e.g. [[0, 1]] */
+  intendedPairs?: [number, number][];
 }
 
 /**
@@ -180,7 +182,7 @@ export function predictProducts(
   const plus = sites.filter((s) => s.strand === "+");
   const minus = sites.filter((s) => s.strand === "-");
   const products: Product[] = [];
-  const intended = opts.intended ?? [0, 1];
+  const intended = opts.intendedPairs ?? [[0, 1]];
 
   for (const f of plus) {
     for (const r of minus) {
@@ -202,12 +204,16 @@ export function predictProducts(
           : pf + reverseComplement(pr).slice(pf.length + pr.length - length);
 
       const perfect = f.mismatches === 0 && r.mismatches === 0;
-      const isPair =
-        (f.primer === intended[0] && r.primer === intended[1]) ||
-        (f.primer === intended[1] && r.primer === intended[0]);
+      const pair = intended.findIndex(
+        ([a, b]) =>
+          (f.primer === a && r.primer === b) ||
+          (f.primer === b && r.primer === a),
+      );
+      const isPair = pair >= 0;
       products.push({
         id: `${f.primer}${f.strand}${f.start}:${r.primer}${r.strand}${r.end}`,
         kind: perfect && isPair ? "target" : "off-target",
+        pair: isPair ? pair : undefined,
         fwd: f,
         rev: r,
         start: f.start,

@@ -199,3 +199,11 @@ export function parseTemplates(input: string): {
     warnings,
   };
 }
+
+/** Average mass of one nucleotide of single-stranded RNA, g/mol */
+export const RNA_NT_MASS = 320;
+
+/** Copies of an RNA molecule of `lengthNt` in `ng` nanograms */
+export function copiesFromRnaMass(ng: number, lengthNt: number): number {
+  return (ng * 1e-9 * AVOGADRO) / (lengthNt * RNA_NT_MASS);
+}

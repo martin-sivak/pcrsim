@@ -228,6 +228,11 @@ export interface AmpliconSpec extends AmpliconFeatures {
   dimer?: DuplexParams;
   /** Amplifiable template copies for this product (defaults to templateCopies) */
   templateCopies?: number;
+  /**
+   * "A": the template is single-stranded and only primer A can prime it
+   * (first-strand cDNA after reverse transcription of a sense mRNA).
+   */
+  seedOnly?: "A";
 }
 
 export interface KineticsInput {
@@ -235,7 +240,12 @@ export interface KineticsInput {
    * `unfolded`: fraction of each primer not held in a hairpin at the
    * annealing temperature (two-state, 1/(1 + e^(−ΔG_hairpin/RT))).
    */
-  primers: { seq: string; params: DuplexParams; unfolded?: number }[];
+  primers: {
+    seq: string;
+    params: DuplexParams;
+    unfolded?: number;
+    um?: number;
+  }[];
   amplicons: AmpliconSpec[];
   templateCopies: number;
   /** Length of the template molecule, for dsDNA mass (inhibition) */
@@ -402,8 +412,11 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
   const pol = rx.polymerase;
   const V = rx.volumeUl * 1e-6; // L
   const toM = (n: number) => n / (V * AVOGADRO);
-  const nPrimer0 = rx.primerUm * 1e-6 * V * AVOGADRO;
-  const primers = input.primers.map(() => nPrimer0);
+  // Each primer may have its own concentration (primer-limited multiplex)
+  const nPrimer0 = input.primers.map(
+    (x) => (x.um ?? rx.primerUm) * 1e-6 * V * AVOGADRO,
+  );
+  const primers = [...nPrimer0];
   const dntp0 = 4 * rx.dntpUm * 1e-6 * V * AVOGADRO; // nucleotides
   let dntp = dntp0;
   let ppi = 0; // molecules
@@ -472,7 +485,9 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
       cycle,
       copies,
       signal: (bp * BP_MASS * 1e9) / AVOGADRO / rx.volumeUl,
-      primerFraction: primers.map((p) => p / nPrimer0),
+      primerFraction: primers.map((p, j) =>
+        nPrimer0[j]! > 0 ? p / nPrimer0[j]! : 0,
+      ),
       dntpFraction: dntp / dntp0,
       enzymeActivity: activity,
       ppiUm: toM(ppi) * 1e6,
@@ -568,7 +583,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
           a.siteB.extensionFactor;
         // New long products from the original template strands
         seedA[i] = T * den * sA * common;
-        seedB[i] = T * den * sB * common;
+        seedB[i] = a.seedOnly === "A" ? 0 : T * den * sB * common;
         // Long products primed at the opposite site give defined-length strands
         newDefined[i] =
           den * (longA[i]! * sB * fExtB + longB[i]! * sA * fExtA) * common;

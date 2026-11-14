@@ -39,6 +39,7 @@ import {
 } from "./kinetics";
 import {
   copiesFromMass,
+  copiesFromRnaMass,
   parseSequence,
   parseTemplates,
   reverseComplement,
@@ -57,6 +58,37 @@ import {
   type SaltConditions,
 } from "./thermo/nn";
 import { dimer, hairpin } from "./thermo/structure";
+
+export interface PrimerPairInput {
+  name?: string;
+  forward: string;
+  reverse: string;
+  /** Concentration of each primer of this pair, µM (defaults to primerUm) */
+  primerUm?: number;
+}
+
+/**
+ * Reverse transcription before PCR (RT-PCR). RT yield depends on the gene,
+ * the priming strategy and the enzyme and cannot be predicted from sequence
+ * (Ståhlberg et al. 2004 Clin Chem 50:509), so the efficiency is an input.
+ * The model adds how much of the cDNA covers the amplicon:
+ *   gene-specific  primed at the reverse-primer site: e^(−L/λ) for the
+ *                  amplicon length L
+ *   oligo(dT)      primed at the poly(A) tail: e^(−d/λ), d = distance from the
+ *                  3' end of the RNA to the far end of the amplicon
+ *   random         random hexamers: cDNA fragments of mean length F cover
+ *                  the amplicon with probability e^(−L/F)
+ * λ = 2000 nt and F = 800 nt are ASSUMED typical values. First-strand cDNA
+ * is single-stranded, so in the first cycle only the forward primer can
+ * prime it.
+ */
+export interface RtOptions {
+  priming: "gene-specific" | "oligo-dT" | "random";
+  /** Fraction of RNA molecules reverse transcribed (0–1) */
+  efficiency: number;
+}
+export const RT_LENGTH_NT = 2000; // ASSUMED
+export const RANDOM_CDNA_NT = 800; // ASSUMED
 
 export interface SimulationInput {
   /** One or more FASTA records; several records form a template mixture */
@@ -85,6 +117,10 @@ export interface SimulationInput {
   inhibitorActivity?: number;
   /** Skip the (slower) template-structure scans */
   fast?: boolean;
+  /** Additional primer pairs (multiplex PCR) */
+  extraPairs?: PrimerPairInput[];
+  /** Template is RNA: reverse-transcribe first (RT-PCR) */
+  rt?: RtOptions | null;
 }
 
 export const DEFAULT_PROTOCOL: Protocol = {
@@ -144,6 +180,9 @@ export interface ProductRow {
   detail: string;
   /** Template record this product comes from (mixtures) */
   template?: string;
+  /** Intended primer pair (multiplex), for targets */
+  pair?: number;
+  pairName?: string;
   copies: number;
   massNg: number;
   concNgUl: number;
@@ -176,8 +215,14 @@ export interface SimulationResult {
   warnings: Warning[];
   template?: { seq: string; name?: string };
   templates?: TemplateSummary[];
-  primers?: [PrimerReport, PrimerReport];
+  primers?: PrimerReport[];
+  /** Report for the first primer pair (and all pairs in `pairs`) */
   pair?: PairReport;
+  pairs?: { name: string; primers: [number, number]; report: PairReport }[];
+  /** Names of every primer, in order (F, R, F2, R2, …) */
+  primerNames?: string[];
+  /** Fraction of RNA converted to cDNA covering each target (RT-PCR) */
+  rtCoverage?: { pair: string; coverage: number }[];
   products: ProductRow[];
   kinetics?: KineticsResult;
   kineticsInput?: KineticsInput;
@@ -188,7 +233,6 @@ export interface SimulationResult {
 }
 
 const MAX_KINETIC_PRODUCTS = 40;
-const PRIMER_NAMES = ["F", "R"];
 
 interface TaggedProduct extends Product {
   record: number;
@@ -199,15 +243,37 @@ export function simulate(input: SimulationInput): SimulationResult {
   const warnings: Warning[] = [];
 
   const tp = parseTemplates(input.template);
-  const f = parseSequence(input.forward);
-  const r = parseSequence(input.reverse);
   tp.errors.forEach((e) => errors.push(`Template: ${e}`));
-  f.errors.forEach((e) => errors.push(`Forward primer: ${e}`));
-  r.errors.forEach((e) => errors.push(`Reverse primer: ${e}`));
   const records = tp.records;
   if (!records.length) errors.push("Template is empty.");
-  if (f.seq.length < 10) errors.push("Forward primer needs at least 10 nt.");
-  if (r.seq.length < 10) errors.push("Reverse primer needs at least 10 nt.");
+  // Primer pairs: the main pair plus any multiplex pairs
+  const pairInputs: PrimerPairInput[] = [
+    { name: "Pair 1", forward: input.forward, reverse: input.reverse },
+    ...(input.extraPairs ?? []).map((x, i) => ({
+      ...x,
+      name: x.name?.trim() || `Pair ${i + 2}`,
+    })),
+  ];
+  const multiplex = pairInputs.length > 1;
+  const primers: string[] = [];
+  const primerNames: string[] = [];
+  const intendedPairs: [number, number][] = [];
+  pairInputs.forEach((pi, k) => {
+    const label = multiplex ? `${pi.name}: ` : "";
+    const f = parseSequence(pi.forward);
+    const r = parseSequence(pi.reverse);
+    f.errors.forEach((e) => errors.push(`${label}Forward primer: ${e}`));
+    r.errors.forEach((e) => errors.push(`${label}Reverse primer: ${e}`));
+    if (f.seq.length < 10)
+      errors.push(`${label}Forward primer needs at least 10 nt.`);
+    if (r.seq.length < 10)
+      errors.push(`${label}Reverse primer needs at least 10 nt.`);
+    intendedPairs.push([primers.length, primers.length + 1]);
+    primers.push(f.seq, r.seq);
+    primerNames.push(k === 0 ? "F" : `F${k + 1}`, k === 0 ? "R" : `R${k + 1}`);
+  });
+  if (pairInputs.length > 6)
+    errors.push("At most 6 primer pairs are supported.");
   const totalBp = records.reduce((s, x) => s + x.seq.length, 0);
   if (totalBp > 2_000_000)
     errors.push("Template is longer than 2 Mb; paste the region of interest.");
@@ -228,14 +294,45 @@ export function simulate(input: SimulationInput): SimulationResult {
     method: "owczarzy2008",
     dmsoPct: input.dmsoPct ?? 0,
   };
-  const primers = [f.seq, r.seq];
   const p = input.protocol;
+  const pairName = (k: number) => pairInputs[k]!.name!;
 
   // ---- Primer report ----------------------------------------------------------
-  const fr = analyzePrimer(f.seq, salt, "Forward primer");
-  const rr = analyzePrimer(r.seq, salt, "Reverse primer");
-  const pair = analyzePair(fr, rr, salt);
-  annealingWarnings(warnings, fr, rr, f.seq, r.seq, input, salt);
+  const reports = primers.map((seq, i) => {
+    const k = Math.floor(i / 2);
+    const role = i % 2 === 0 ? "Forward primer" : "Reverse primer";
+    return analyzePrimer(
+      seq,
+      salt,
+      multiplex ? `${pairName(k)} ${role.toLowerCase()}` : role,
+    );
+  });
+  const pairs = intendedPairs.map(([a, b], k) => ({
+    name: pairName(k),
+    primers: [a, b] as [number, number],
+    report: analyzePair(reports[a]!, reports[b]!, salt),
+  }));
+  intendedPairs.forEach(([a, b], k) =>
+    annealingWarnings(
+      warnings,
+      reports[a]!,
+      reports[b]!,
+      primers[a]!,
+      primers[b]!,
+      input,
+      salt,
+      multiplex ? pairName(k) : "",
+    ),
+  );
+  if (multiplex) {
+    const tms = reports.map((x) => x.tm);
+    const spread = Math.max(...tms) - Math.min(...tms);
+    if (spread > 5)
+      warnings.push({
+        level: "warn",
+        text: `Primer Tm values across the multiplex span ${spread.toFixed(1)} °C; one annealing temperature cannot suit all pairs, so yields will be unequal.`,
+      });
+  }
 
   // ---- Template copies per record ----------------------------------------------
   const templates: TemplateSummary[] = records.map((rec) => {
@@ -246,7 +343,9 @@ export function simulate(input: SimulationInput): SimulationResult {
     const copies =
       input.templateUnit === "copies"
         ? input.templateAmount * rec.fraction
-        : copiesFromMass(input.templateAmount * rec.fraction, molLen);
+        : input.rt
+          ? copiesFromRnaMass(input.templateAmount * rec.fraction, molLen)
+          : copiesFromMass(input.templateAmount * rec.fraction, molLen);
     return {
       name: records.length > 1 ? rec.name : rec.name,
       length: molLen,
@@ -268,6 +367,7 @@ export function simulate(input: SimulationInput): SimulationResult {
     allSites.push(sites);
     predictProducts(rec.seq, primers, sites, {
       circular: input.circular,
+      intendedPairs,
     }).forEach((pr) =>
       tagged.push({ ...pr, id: `t${ri}:${pr.id}`, record: ri }),
     );
@@ -285,13 +385,32 @@ export function simulate(input: SimulationInput): SimulationResult {
     });
 
   const intact = (L: number) => integrityFraction(L, input.templateFragmentBp);
+  const reversePrimers = new Set(intendedPairs.map(([, b]) => b));
+  // Fraction of RNA molecules that become cDNA covering this product
+  const rtCover = (pr: TaggedProduct) => {
+    const rt = input.rt;
+    if (!rt) return 1;
+    const eff = Math.min(1, Math.max(0, rt.efficiency));
+    const L = pr.length;
+    if (rt.priming === "random") return eff * Math.exp(-L / RANDOM_CDNA_NT);
+    if (rt.priming === "oligo-dT") {
+      const rnaLen = records[pr.record]!.seq.length;
+      return eff * Math.exp(-Math.max(0, rnaLen - pr.fwd.start) / RT_LENGTH_NT);
+    }
+    // gene-specific: cDNA starts at a reverse-primer site
+    return reversePrimers.has(pr.rev.primer)
+      ? eff * Math.exp(-L / RT_LENGTH_NT)
+      : 0;
+  };
   const amplicons: AmpliconSpec[] = kept.map((pr) => ({
     id: pr.id,
     kind: pr.kind,
     length: pr.length,
     primerA: pr.fwd.primer,
     primerB: pr.rev.primer,
-    templateCopies: templates[pr.record]!.copies * intact(pr.length),
+    templateCopies:
+      templates[pr.record]!.copies * intact(pr.length) * rtCover(pr),
+    seedOnly: input.rt ? ("A" as const) : undefined,
     siteA: pr.fwd.params
       ? {
           primer: pr.fwd.primer,
@@ -308,18 +427,17 @@ export function simulate(input: SimulationInput): SimulationResult {
       : null,
   }));
 
-  // Primer dimers from 3'-overlapping primer pairs (F·F, R·R, F·R)
+  // Primer dimers from every 3'-overlapping primer combination
   const dimerRows: { spec: AmpliconSpec; detail: string; sequence: string }[] =
     [];
-  for (const [i, j] of [
-    [0, 1],
-    [0, 0],
-    [1, 1],
-  ] as const) {
+  const combos: [number, number][] = [];
+  for (let i = 0; i < primers.length; i++)
+    for (let j = i; j < primers.length; j++) combos.push([i, j]);
+  for (const [i, j] of combos) {
     const d = dimer(primers[i]!, primers[j]!, salt).threePrime;
     if (!d || d.pairs < 3) continue;
     const spec: AmpliconSpec = {
-      id: `dimer-${PRIMER_NAMES[i]}${PRIMER_NAMES[j]}`,
+      id: `dimer-${primerNames[i]}${primerNames[j]}`,
       kind: "primer-dimer",
       length: primers[i]!.length + primers[j]!.length - d.pairs,
       primerA: i,
@@ -332,19 +450,21 @@ export function simulate(input: SimulationInput): SimulationResult {
       spec,
       // primer A extended across primer B (overlap counted once)
       sequence: primers[i]! + reverseComplement(primers[j]!).slice(d.pairs),
-      detail: `${PRIMER_NAMES[i]}·${PRIMER_NAMES[j]} overlap of ${d.pairs} bp at the 3' end (ΔG37 ${d.dG.toFixed(1)} kcal/mol)`,
+      detail: `${primerNames[i]}·${primerNames[j]} overlap of ${d.pairs} bp at the 3' end (ΔG37 ${d.dG.toFixed(1)} kcal/mol)`,
     });
     amplicons.push(spec);
   }
 
   const RT = (1.987 * (p.annealC + 273.15)) / 1000;
   const kinInput: KineticsInput = {
-    primers: primers.map((s) => {
+    primers: primers.map((s, i) => {
+      const um = pairInputs[Math.floor(i / 2)]!.primerUm;
       const hp = hairpin(s, salt, p.annealC);
       return {
         seq: s,
         params: nnParams(s),
         unfolded: hp ? 1 / (1 + Math.exp(-hp.dG / RT)) : 1,
+        um: um && um > 0 ? um : undefined,
       };
     }),
     amplicons,
@@ -485,7 +605,7 @@ export function simulate(input: SimulationInput): SimulationResult {
   }
 
   // ---- Product table ----------------------------------------------------------
-  const name = (i: number) => PRIMER_NAMES[i]!;
+  const name = (i: number) => primerNames[i]!;
   const rows: ProductRow[] = amplicons.map((a, k) => {
     const res = kinetics.amplicons[k]!;
     const pr = k < kept.length ? kept[k] : undefined;
@@ -503,6 +623,8 @@ export function simulate(input: SimulationInput): SimulationResult {
       const e = errorSummary(pr.length, n, pol.errorRate);
       row = {
         template: records.length > 1 ? records[pr.record]!.name : undefined,
+        pair: pr.pair,
+        pairName: pr.pair != null && multiplex ? pairName(pr.pair) : undefined,
         features: features[k],
         doublings: n,
         mutationsPerMolecule: e.mutationsPerMolecule,
@@ -573,10 +695,24 @@ export function simulate(input: SimulationInput): SimulationResult {
     pol,
     templateCopies,
     chimeras,
+    intendedPairs,
+    pairInputs.map((x) => x.name!),
   );
-  [...fr.warnings, ...rr.warnings, ...pair.warnings].forEach((w) =>
-    warnings.push(w),
-  );
+  [
+    ...reports.flatMap((x) => x.warnings),
+    ...pairs.flatMap((x) => x.report.warnings),
+  ].forEach((w) => warnings.push(w));
+  const rtCoverage = input.rt
+    ? intendedPairs.map((_, k) => {
+        const t = kept.find((x) => x.kind === "target" && x.pair === k);
+        return { pair: pairName(k), coverage: t ? rtCover(t) : 0 };
+      })
+    : undefined;
+  if (input.rt)
+    warnings.push({
+      level: "info",
+      text: `RT-PCR (${input.rt.priming} priming): ${rtCoverage!.map((c) => `${multiplex ? `${c.pair}: ` : ""}~${(c.coverage * 100).toPrecision(2)} %`).join(", ")} of RNA molecules become cDNA covering the amplicon. RT yields vary strongly between genes and priming strategies, so treat absolute numbers with care.`,
+    });
   const order = { error: 0, warn: 1, info: 2 };
   warnings.sort((a, b) => order[a.level] - order[b.level]);
 
@@ -585,8 +721,11 @@ export function simulate(input: SimulationInput): SimulationResult {
     warnings,
     template: { seq: records[0]!.seq, name: records[0]!.name },
     templates,
-    primers: [fr, rr],
-    pair,
+    primers: reports,
+    pair: pairs[0]!.report,
+    pairs,
+    primerNames,
+    rtCoverage,
     products: rows,
     kinetics,
     kineticsInput: kinInput,
@@ -605,6 +744,7 @@ function annealingWarnings(
   rSeq: string,
   input: SimulationInput,
   salt: SaltConditions,
+  pairLabel = "",
 ) {
   const p = input.protocol;
   const minTm = Math.min(fr.tm, rr.tm);
@@ -622,7 +762,13 @@ function annealingWarnings(
     ),
   );
   const pct = `${Math.round(primed * 100)} %`;
-  const above = `Annealing at ${p.annealC} °C is ${dTa.toFixed(1)} °C above the lower primer Tm (${minTm.toFixed(1)} °C)`;
+  const who = pairLabel ? `${pairLabel}: a` : "A";
+  if (p.touchdown && p.touchdown.startC > p.annealC && !pairLabel)
+    warnings.push({
+      level: "info",
+      text: `Touchdown: annealing starts at ${p.touchdown.startC} °C and drops ${p.touchdown.stepC} °C every ${p.touchdown.everyCycles} cycle(s) to ${p.annealC} °C. Early cycles favour fully matched sites; the warnings below refer to the final temperature.`,
+    });
+  const above = `${who}nnealing at ${p.annealC} °C is ${dTa.toFixed(1)} °C above the lower primer Tm (${minTm.toFixed(1)} °C)`;
   if (primed < 0.3)
     warnings.push({
       level: "error",
@@ -641,7 +787,7 @@ function annealingWarnings(
   else if (dTa < -10)
     warnings.push({
       level: "info",
-      text: `Annealing at ${p.annealC} °C is ${(-dTa).toFixed(1)} °C below the lower primer Tm: partly matching sites can be primed. Check the product table for off-target products.`,
+      text: `${who}nnealing at ${p.annealC} °C is ${(-dTa).toFixed(1)} °C below the lower primer Tm: partly matching sites can be primed. Check the product table for off-target products.`,
     });
 }
 
@@ -654,19 +800,71 @@ function outcomeWarnings(
   pol: Polymerase,
   templateCopies: number,
   chimeras: ChimeraRow[],
+  intendedPairs: [number, number][],
+  pairNames: string[],
 ) {
   const p = input.protocol;
-  const target = rows.find((x) => x.kind === "target");
+  const multiplex = intendedPairs.length > 1;
   const exact = (pi: number) =>
     allSites.some((sites) =>
       sites.some((s) => s.primer === pi && s.mismatches === 0),
     );
+  intendedPairs.forEach(([fi, ri], k) => {
+    const pre = multiplex ? `${pairNames[k]}: ` : "";
+    // largest target of this pair (mixtures can have several)
+    const target = rows
+      .filter((x) => x.kind === "target" && (x.pair ?? 0) === k)
+      .sort((a, b) => b.massNg - a.massNg)[0];
+    targetWarnings(
+      warnings,
+      pre,
+      target,
+      rows,
+      kinetics,
+      input,
+      pol,
+      templateCopies,
+      () =>
+        !exact(fi) || !exact(ri)
+          ? `${!exact(fi) ? "the forward" : "the reverse"} primer has no exact binding site on the template`
+          : "the exact sites do not face each other within 15 kb",
+    );
+  });
+  if (multiplex) {
+    const masses = intendedPairs.map((_, k) =>
+      rows
+        .filter((x) => x.kind === "target" && x.pair === k)
+        .reduce((s, x) => s + x.massNg, 0),
+    );
+    const hi = Math.max(...masses);
+    const lo = Math.min(...masses);
+    if (hi > 0 && lo / hi < 0.2)
+      warnings.push({
+        level: "warn",
+        text: `Multiplex imbalance: the weakest target reaches ${lo < 0.1 ? "<0.1" : lo.toFixed(1)} ng vs ${hi.toFixed(1)} ng for the strongest. Pairs compete for polymerase and dNTPs; lowering the dominant pair's primer concentration is the usual fix.`,
+      });
+  }
+  otherWarnings(warnings, rows, kinetics, input, templateCopies, chimeras);
+}
+
+function targetWarnings(
+  warnings: Warning[],
+  pre: string,
+  target: ProductRow | undefined,
+  rows: ProductRow[],
+  kinetics: KineticsResult,
+  input: SimulationInput,
+  pol: Polymerase,
+  templateCopies: number,
+  whyMissing: () => string,
+) {
+  const p = input.protocol;
   if (!target) {
-    const why =
-      !exact(0) || !exact(1)
-        ? `${!exact(0) ? "the forward" : "the reverse"} primer has no exact binding site on the template`
-        : "the exact sites do not face each other within 15 kb";
-    warnings.push({ level: "error", text: `No intended product: ${why}.` });
+    if (templateCopies > 0 || !input.rt)
+      warnings.push({
+        level: "error",
+        text: `${pre}No intended product: ${whyMissing()}.`,
+      });
   } else {
     const k = rows.indexOf(target);
     const ft = target.features;
@@ -675,7 +873,7 @@ function outcomeWarnings(
     if (fExt < 0.95 && stall > p.extendS) {
       warnings.push({
         level: "error",
-        text: `Template secondary structure blocks extension of the ${target.length} bp product${ft?.worstHairpinDG != null ? ` (hairpin ΔG ${ft.worstHairpinDG.toFixed(1)} kcal/mol at ${p.extendC} °C)` : ""}. Longer extension will not fix this; DMSO, a higher extension temperature or primers that avoid the structure can.`,
+        text: `${pre}Template secondary structure blocks extension of the ${target.length} bp product${ft?.worstHairpinDG != null ? ` (hairpin ΔG ${ft.worstHairpinDG.toFixed(1)} kcal/mol at ${p.extendC} °C)` : ""}. Longer extension will not fix this; DMSO, a higher extension temperature or primers that avoid the structure can.`,
       });
     } else if (fExt < 0.95) {
       // time for 95 % completion: available ≥ L / (v·(1 − 1.645·CV)) plus overheads
@@ -690,19 +888,19 @@ function outcomeWarnings(
       );
       warnings.push({
         level: fExt < 0.5 ? "error" : "warn",
-        text: `Extension of ${p.extendS} s is short for the ${target.length} bp product with ${pol.label} (only ~${Math.round(fExt * 100)} % of strands finish per cycle). Try ≥ ${need} s.`,
+        text: `${pre}Extension of ${p.extendS} s is short for the ${target.length} bp product with ${pol.label} (only ~${Math.round(fExt * 100)} % of strands finish per cycle). Try ≥ ${need} s.`,
       });
     }
     if (ft) {
       if (ft.denature < 0.9)
         warnings.push({
           level: ft.denature < 0.3 ? "error" : "warn",
-          text: `The target has a GC-rich domain (Tm ≈ ${ft.domainTm.toFixed(1)} °C): at ${p.denatureC} °C only ~${Math.round(ft.denature * 100)} % of product melts per cycle. Raise the denaturation temperature or add DMSO.`,
+          text: `${pre}The target has a GC-rich domain (Tm ≈ ${ft.domainTm.toFixed(1)} °C): at ${p.denatureC} °C only ~${Math.round(ft.denature * 100)} % of product melts per cycle. Raise the denaturation temperature or add DMSO.`,
         });
       if (ft.siteLoss > 0.2)
         warnings.push({
           level: ft.siteLoss > 0.6 ? "error" : "warn",
-          text: `Template secondary structure competes with a primer for its site at ${p.annealC} °C${ft.siteDG != null ? ` (ΔG ${ft.siteDG.toFixed(1)} kcal/mol)` : ""}: priming there drops by ~${Math.round(ft.siteLoss * 100)} %.`,
+          text: `${pre}Template secondary structure competes with a primer for its site at ${p.annealC} °C${ft.siteDG != null ? ` (ΔG ${ft.siteDG.toFixed(1)} kcal/mol)` : ""}: priming there drops by ~${Math.round(ft.siteLoss * 100)} %.`,
         });
       const pause = Math.max(ft.pauseA, ft.pauseB);
       if (
@@ -712,26 +910,41 @@ function outcomeWarnings(
       )
         warnings.push({
           level: pause > p.extendS ? "error" : "warn",
-          text: `Secondary structure inside the amplicon (strongest hairpin ΔG ${ft.worstHairpinDG.toFixed(1)} kcal/mol at ${p.extendC} °C) stalls the polymerase for ~${pause < 10 ? pause.toFixed(1) : Math.round(pause)} s per strand.`,
+          text: `${pre}Secondary structure inside the amplicon (strongest hairpin ΔG ${ft.worstHairpinDG.toFixed(1)} kcal/mol at ${p.extendC} °C) stalls the polymerase for ~${pause < 10 ? pause.toFixed(1) : Math.round(pause)} s per strand.`,
         });
       if (ft.integrity < 0.5)
         warnings.push({
           level: ft.integrity < 0.1 ? "error" : "warn",
-          text: `Template fragmentation: only ~${(ft.integrity * 100).toPrecision(2)} % of template molecules are intact over the ${target.length} bp amplicon. Shorter amplicons work better on degraded DNA.`,
+          text: `${pre}Template fragmentation: only ~${(ft.integrity * 100).toPrecision(2)} % of template molecules are intact over the ${target.length} bp amplicon. Shorter amplicons work better on degraded DNA.`,
         });
     }
     if (target.massNg < 5 && templateCopies > 0)
       warnings.push({
         level: "warn",
-        text: `Little target product (${target.massNg.toFixed(1)} ng): it may not be visible on a gel.`,
+        text: `${pre}Little target product (${target.massNg.toFixed(1)} ng): it may not be visible on a gel.`,
       });
     if (target.errorFree != null && target.doublings)
       warnings.push({
         level: target.errorFree < 0.5 ? "warn" : "info",
-        text: `${pol.label}: ~${Math.round((1 - target.errorFree) * 100)} % of target molecules carry at least one polymerase error after ~${target.doublings.toFixed(0)} doublings (${target.mutationsPerMolecule!.toFixed(2)} per molecule on average).${target.errorFree < 0.5 ? " Use a proofreading enzyme for cloning." : ""}`,
+        text: `${pre}${pol.label}: ~${Math.round((1 - target.errorFree) * 100)} % of target molecules carry at least one polymerase error after ~${target.doublings.toFixed(0)} doublings (${target.mutationsPerMolecule!.toFixed(2)} per molecule on average).${target.errorFree < 0.5 ? " Use a proofreading enzyme for cloning." : ""}`,
       });
   }
-  const ref = Math.max(target?.massNg ?? 0, 5);
+}
+
+function otherWarnings(
+  warnings: Warning[],
+  rows: ProductRow[],
+  kinetics: KineticsResult,
+  input: SimulationInput,
+  templateCopies: number,
+  chimeras: ChimeraRow[],
+) {
+  const p = input.protocol;
+  const targetMass = Math.max(
+    0,
+    ...rows.filter((x) => x.kind === "target").map((x) => x.massNg),
+  );
+  const ref = Math.max(targetMass, 5);
   for (const row of rows) {
     if (row.kind === "off-target" && row.massNg > 0.1 * ref)
       warnings.push({
