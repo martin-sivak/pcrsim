@@ -188,6 +188,12 @@ export interface Reaction {
   hotStart: boolean;
   /** Fraction of polymerase activity left by inhibitors in the sample (0–1) */
   inhibitorActivity?: number;
+  /**
+   * Calibration only: multiplies the per-strand success probability, to fit
+   * an assay whose intrinsic efficiency differs from the model's (used by the
+   * benchmarks against published curves). Default 1.
+   */
+  efficiencyScale?: number;
 }
 
 /** One way a strand can be primed: a duplex and a 3'-mismatch factor */
@@ -557,7 +563,8 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
           hybridRate(input.primers[primerIdx]!.seq.length);
         return P / (P + compl || 1);
       };
-      const common = Q_INTRINSIC * mgFactor;
+      const common =
+        Math.min(1, Q_INTRINSIC * (rx.efficiencyScale ?? 1)) * mgFactor;
       const thA = thetaAt(
         input.primers[a.primerA]!.params,
         a.primerA,

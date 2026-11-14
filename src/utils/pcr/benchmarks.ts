@@ -115,3 +115,74 @@ export const BENCHMARKS: BenchmarkRow[] = [
     bias: 0.4,
   },
 ];
+
+// =============================================================================
+// Validation against published measurements (tests/pcr/qpcrBench.ts and
+// tests/pcr/melt.test.ts recompute every number below).
+// =============================================================================
+
+/** Long-DNA melting: absorbance midpoint vs Marmur & Doty (1962), 0.195 M Na+ */
+export const MELT_BENCHMARK = {
+  reference: "Marmur & Doty 1962 (Tm = 69.3 + 0.41·%GC, 0.195 M Na⁺)",
+  n: 5,
+  gcRange: "30–70 % GC, 2 kb sequences",
+  mae: 0.41,
+  max: 0.68,
+};
+
+/**
+ * Low-copy noise: Ruijter et al. 2013 (qpcR dataset dil4reps94; MYCN,
+ * 94 replicates per level) vs Monte Carlo predictions at the same nominal
+ * copy numbers. No parameters fitted to these data.
+ */
+export const LOW_COPY_BENCHMARK = [
+  { copies: 15, replicates: 94, observedSd: 0.451, predictedSd: 0.412 },
+  { copies: 150, replicates: 94, observedSd: 0.188, predictedSd: 0.123 },
+  { copies: 1500, replicates: 93, observedSd: 0.2, predictedSd: 0.038 },
+  { copies: 15000, replicates: 94, observedSd: 0.143, predictedSd: 0.012 },
+];
+
+/**
+ * Dilution prediction: model fitted on the most concentrated dilution only
+ * (input copies, capacity, intrinsic efficiency, fluorescence scale), then
+ * Cq predicted for every other dilution. "Ideal" = Cq_top + i·log(d)/log(1+E)
+ * with E from the same top curve's log-linear phase. MAE in cycles.
+ */
+export const DILUTION_BENCHMARK = [
+  {
+    dataset: "guescini1",
+    citation: "Guescini et al. 2008",
+    dilutions: 7,
+    factor: 10,
+    modelMae: 1.086,
+    idealMae: 0.764,
+    shapeRmsePct: 7.1,
+  },
+  {
+    dataset: "rutledge",
+    citation: "Rutledge 2004",
+    dilutions: 6,
+    factor: 10,
+    modelMae: 1.076,
+    idealMae: 1.535,
+    shapeRmsePct: 9.7,
+  },
+  {
+    dataset: "boggy",
+    citation: "Boggy & Woolf 2010",
+    dilutions: 6,
+    factor: 10,
+    modelMae: 0.832,
+    idealMae: 0.51,
+    shapeRmsePct: 16.2,
+  },
+  {
+    dataset: "lievens1",
+    citation: "Lievens et al. 2012",
+    dilutions: 5,
+    factor: 5,
+    modelMae: 0.344,
+    idealMae: 2.646,
+    shapeRmsePct: 4.1,
+  },
+];
