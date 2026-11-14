@@ -1,0 +1,464 @@
+// =============================================================================
+// Real-time PCR: detection chemistries, Cq, amplification efficiency,
+// standard curves and melt curves of the products.
+//
+// SYBR Green I: fluorescence ∝ all dsDNA (every product, including primer
+//   dimers); see kinetics.ts. Melt curves come from melt.ts.
+// Hydrolysis (5'-nuclease) probe: the probe hybridises inside the amplicon
+//   and is cleaved by the polymerase's 5'→3' exonuclease as it extends
+//   through (Holland et al. 1991 PNAS 88:7276). Per cycle, every extension
+//   along a probe-bound strand cleaves one probe with probability
+//   θ_probe(T_ext), from the same nearest-neighbour model as the primers
+//   (mismatch-aware, so single-mismatch discrimination follows). New
+//   extensions on that strand ≈ the increase in duplex copies. Only products
+//   containing the probe site give signal. Enzymes without 5'→3' exo give
+//   none. Threshold: 1 % of probe cleaved (ASSUMED; instrument-specific).
+//   Design guidance: probe Tm ~10 °C above the primers (vendor guidance for
+//   5'-nuclease assays), no G at the probe's 5' end (quenches FAM).
+// Cq: fixed threshold, interpolated in log space.
+// Per-curve efficiency: slope of log10(signal) over the log-linear window
+//   (Ramakers et al. 2003 Neurosci Lett 339:62, "LinRegPCR"), here the
+//   cycles where the signal is between 1 % and 100 % of the threshold.
+// Standard curve: the same reaction at serial dilutions; Cq = m·log10(N0) +
+//   b by least squares; E = 10^(−1/m) − 1 (m = −3.32 ⇔ 100 %). Inhibitors
+//   carried with the template are diluted with it: if the undiluted sample
+//   leaves activity a0 = 1/(1 + I/I50), dilution d leaves 1/(1 + I/(d·I50)).
+// =============================================================================
+
+import { siteDuplex } from "./thermo/fold";
+import {
+  fractionBound,
+  primerTm,
+  type DuplexParams,
+  type SaltConditions,
+} from "./thermo/nn";
+import { hairpin } from "./thermo/structure";
+import {
+  simulateAmplification,
+  THRESHOLD_NG_UL,
+  type KineticsInput,
+  type KineticsResult,
+  type Polymerase,
+} from "./kinetics";
+import { meltCurve, temperatureGrid, derivativeOf, findPeaks } from "./melt";
+import { AVOGADRO, BP_MASS, gcFraction, reverseComplement } from "./sequence";
+import type { Warning } from "./analysis";
+
+export const PROBE_THRESHOLD_FRACTION = 0.01; // ASSUMED
+
+export type Chemistry = "sybr" | "probe";
+
+export interface QpcrOptions {
+  chemistry: Chemistry;
+  probe?: string;
+  /** Probe concentration, µM */
+  probeUm?: number;
+  dilution?: { factor: number; points: number } | null;
+}
+
+// ---- Cq and curve efficiency -----------------------------------------------------
+
+/** Threshold crossing of a per-cycle signal (index = cycle), log interpolation */
+export function thresholdCycle(
+  signal: number[],
+  threshold: number,
+): number | null {
+  for (let k = 1; k < signal.length; k++) {
+    const a = signal[k - 1]!;
+    const b = signal[k]!;
+    if (b >= threshold && a < threshold) {
+      return a > 0 ? k - 1 + Math.log(threshold / a) / Math.log(b / a) : k;
+    }
+  }
+  return null;
+}
+
+/** LinRegPCR-style efficiency from the log-linear window below the threshold */
+export function curveEfficiency(
+  signal: number[],
+  threshold: number,
+): number | null {
+  const pts: [number, number][] = [];
+  signal.forEach((s, k) => {
+    if (s >= threshold * 0.01 && s <= threshold) pts.push([k, Math.log10(s)]);
+  });
+  if (pts.length < 3) return null;
+  const { slope } = linearFit(pts);
+  return 10 ** slope - 1;
+}
+
+export function linearFit(pts: [number, number][]) {
+  const n = pts.length;
+  const mx = pts.reduce((s, p) => s + p[0], 0) / n;
+  const my = pts.reduce((s, p) => s + p[1], 0) / n;
+  let sxx = 0;
+  let sxy = 0;
+  let syy = 0;
+  for (const [x, y] of pts) {
+    sxx += (x - mx) ** 2;
+    sxy += (x - mx) * (y - my);
+    syy += (y - my) ** 2;
+  }
+  const slope = sxx > 0 ? sxy / sxx : 0;
+  const intercept = my - slope * mx;
+  const r2 = sxx > 0 && syy > 0 ? (sxy * sxy) / (sxx * syy) : 1;
+  return { slope, intercept, r2 };
+}
+
+/** SYBR signal series (ng/µL dsDNA, all products) */
+export const sybrSignal = (k: KineticsResult) => k.cycles.map((c) => c.signal);
+
+// ---- Probe ---------------------------------------------------------------------------
+
+export interface ProbeSite {
+  productIndex: number;
+  /** "+" probe matches the product top strand; "-" the bottom strand */
+  strand: "+" | "-";
+  /** Start on the product top strand */
+  start: number;
+  mismatches: number;
+  params: DuplexParams;
+  overlapsPrimer: boolean;
+}
+
+export interface ProbeReport {
+  seq: string;
+  length: number;
+  gc: number;
+  tm: number;
+  tmAbovePrimers: number;
+  sites: ProbeSite[];
+  warnings: Warning[];
+}
+
+/** Locate the probe (≤ 2 mismatches) on both strands of each product */
+export function findProbeSites(
+  probe: string,
+  products: { sequence?: string; primerLengths?: [number, number] }[],
+): ProbeSite[] {
+  const out: ProbeSite[] = [];
+  const m = probe.length;
+  products.forEach((p, pi) => {
+    const P = p.sequence;
+    if (!P || P.length < m) return;
+    const rc = reverseComplement(P);
+    let best: ProbeSite | null = null;
+    for (const strand of ["+", "-"] as const) {
+      const hay = strand === "+" ? P : rc;
+      for (let s = 0; s + m <= hay.length; s++) {
+        let mm = 0;
+        for (let i = 0; i < m && mm <= 2; i++)
+          if (hay[s + i] !== probe[i]) mm++;
+        if (mm > 2) continue;
+        const d = siteDuplex(probe, hay.slice(s, s + m));
+        if (!d) continue;
+        const start = strand === "+" ? s : P.length - s - m;
+        const [mA, mB] = p.primerLengths ?? [0, 0];
+        const site: ProbeSite = {
+          productIndex: pi,
+          strand,
+          start,
+          mismatches: mm,
+          params: {
+            dH: d.dH,
+            dS: d.dS,
+            length: d.pairs,
+            gc: d.gc,
+            selfComplementary: false,
+          },
+          overlapsPrimer: start < mA || start + m > P.length - mB,
+        };
+        if (!best || mm < best.mismatches) best = site;
+      }
+    }
+    if (best) out.push(best);
+  });
+  return out;
+}
+
+export function analyzeProbe(
+  probe: string,
+  products: {
+    sequence?: string;
+    kind: string;
+    primerLengths?: [number, number];
+  }[],
+  primerTms: number[],
+  salt: SaltConditions,
+  pol: Polymerase,
+  extendC: number,
+  probeUm: number,
+): ProbeReport {
+  const w: Warning[] = [];
+  const pSalt = { ...salt, oligoNm: probeUm * 1000 };
+  const tm = primerTm(probe, pSalt);
+  const above = tm - Math.max(...primerTms);
+  const sites = findProbeSites(probe, products);
+  const onTarget = sites.filter(
+    (s) => products[s.productIndex]!.kind === "target",
+  );
+  if (!pol.fiveExo)
+    w.push({
+      level: "error",
+      text: `${pol.label} has no 5'→3' exonuclease activity, so it cannot cleave a hydrolysis probe: no probe signal. Use Taq-based master mixes for 5'-nuclease assays.`,
+    });
+  if (!onTarget.length)
+    w.push({
+      level: "error",
+      text: "The probe does not bind the target amplicon (≤ 2 mismatches searched on both strands).",
+    });
+  else if (onTarget.some((s) => s.overlapsPrimer))
+    w.push({
+      level: "warn",
+      text: "The probe overlaps a primer binding site; it should sit between the primers.",
+    });
+  if (above < 5)
+    w.push({
+      level: "warn",
+      text: `Probe Tm (${tm.toFixed(1)} °C) is only ${above.toFixed(1)} °C above the higher primer Tm; ~10 °C above is usual so the probe is bound before the polymerase arrives.`,
+    });
+  if (probe[0] === "G")
+    w.push({
+      level: "info",
+      text: "Probe starts with G at its 5' end, which quenches common reporter dyes (FAM).",
+    });
+  const offSignal = sites.filter(
+    (s) => products[s.productIndex]!.kind !== "target",
+  );
+  if (offSignal.length)
+    w.push({
+      level: "info",
+      text: `The probe also binds ${offSignal.length} non-target product(s); they contribute signal if amplified.`,
+    });
+  const hp = hairpin(probe, pSalt, extendC);
+  if (hp && hp.dG < -1)
+    w.push({
+      level: "info",
+      text: `Probe hairpin at ${extendC} °C (ΔG ${hp.dG.toFixed(1)} kcal/mol) reduces binding.`,
+    });
+  return {
+    seq: probe,
+    length: probe.length,
+    gc: gcFraction(probe),
+    tm,
+    tmAbovePrimers: above,
+    sites,
+    warnings: w,
+  };
+}
+
+/** Probe signal per cycle as fraction of probe cleaved (0–1) */
+export function probeSignal(
+  k: KineticsResult,
+  sites: ProbeSite[],
+  pol: Polymerase,
+  salt: SaltConditions,
+  extendC: number,
+  probeUm: number,
+  volumeUl: number,
+): number[] {
+  const V = volumeUl * 1e-6;
+  const probe0 = probeUm * 1e-6 * V * AVOGADRO;
+  let left = probe0;
+  const out = [0];
+  for (let c = 1; c < k.cycles.length; c++) {
+    let cleaved = 0;
+    if (pol.fiveExo) {
+      const cs = { ...salt, mgFreeMm: k.cycles[c]!.mgFreeMm };
+      for (const s of sites) {
+        const dN =
+          k.cycles[c]!.copies[s.productIndex]! -
+          k.cycles[c - 1]!.copies[s.productIndex]!;
+        if (dN <= 0) continue;
+        const theta = fractionBound(
+          s.params,
+          extendC,
+          cs,
+          Math.max(left / (V * AVOGADRO), 1e-15),
+        );
+        cleaved += dN * theta;
+      }
+    }
+    cleaved = Math.min(cleaved, left);
+    left -= cleaved;
+    out.push(1 - left / probe0);
+  }
+  return out;
+}
+
+// ---- Standard curve -------------------------------------------------------------
+
+export interface StandardPoint {
+  copies: number;
+  dilution: number;
+  cq: number | null;
+  inhibitorActivity: number;
+}
+
+export interface StandardCurve {
+  points: StandardPoint[];
+  /** Highest-concentration points left out of the linear range (inhibition) */
+  excludedTop: number;
+  slope: number | null;
+  intercept: number | null;
+  r2: number | null;
+  efficiency: number | null;
+  /** Points used in the fit */
+  used: number;
+}
+
+export function standardCurve(
+  base: KineticsInput,
+  cqOf: (k: KineticsResult) => number | null,
+  factor: number,
+  points: number,
+): StandardCurve {
+  const a0 = base.reaction.inhibitorActivity ?? 1;
+  const out: StandardPoint[] = [];
+  for (let i = 0; i < points; i++) {
+    const d = factor ** i;
+    const act = a0 >= 1 ? 1 : 1 / (1 + (1 / a0 - 1) / d);
+    const input: KineticsInput = {
+      ...base,
+      templateCopies: base.templateCopies / d,
+      amplicons: base.amplicons.map((a) => ({
+        ...a,
+        templateCopies:
+          a.templateCopies != null ? a.templateCopies / d : undefined,
+      })),
+      reaction: { ...base.reaction, inhibitorActivity: act },
+    };
+    out.push({
+      copies: base.templateCopies / d,
+      dilution: d,
+      cq: cqOf(simulateAmplification(input)),
+      inhibitorActivity: act,
+    });
+  }
+  let fitPts = out
+    .filter((p) => p.cq != null && p.copies > 0)
+    .map((p) => [Math.log10(p.copies), p.cq!] as [number, number]);
+  if (fitPts.length < 2)
+    return {
+      points: out,
+      excludedTop: 0,
+      slope: null,
+      intercept: null,
+      r2: null,
+      efficiency: null,
+      used: fitPts.length,
+    };
+  // Linear dynamic range: drop the most concentrated points while the fit is
+  // poor (R² < 0.98) or they come up later than the next dilution
+  // (inhibition), keeping at least three points.
+  let excludedTop = 0;
+  let f = linearFit(fitPts);
+  while (fitPts.length > 3 && (f.r2 < 0.98 || fitPts[0]![1] > fitPts[1]![1])) {
+    fitPts = fitPts.slice(1);
+    excludedTop++;
+    f = linearFit(fitPts);
+  }
+  return {
+    points: out,
+    excludedTop,
+    slope: f.slope,
+    intercept: f.intercept,
+    r2: f.r2,
+    efficiency: f.slope < 0 ? 10 ** (-1 / f.slope) - 1 : null,
+    used: fitPts.length,
+  };
+}
+
+// ---- Melt curves of the final reaction --------------------------------------------
+
+export interface ProductMelt {
+  productIndex: number;
+  kind: string;
+  length: number;
+  peaks: { t: number; height: number }[];
+}
+
+export interface ReactionMelt {
+  t: number[];
+  /** −dF/dT of the whole reaction (arbitrary units, max = 1) */
+  total: number[];
+  /** −dF/dT of each melted product, scaled consistently with total */
+  perProduct: {
+    productIndex: number;
+    kind: string;
+    length: number;
+    values: number[];
+  }[];
+  products: ProductMelt[];
+  peaks: { t: number; height: number }[];
+}
+
+const MAX_MELT_PRODUCTS = 6;
+const MAX_MELT_BP = 3000;
+
+export function reactionMelt(
+  products: {
+    sequence?: string;
+    kind: string;
+    length: number;
+    copies: number;
+  }[],
+  salt: SaltConditions,
+  volumeUl: number,
+): ReactionMelt | null {
+  const t = temperatureGrid({ tMin: 60, tMax: 98, step: 0.25 });
+  const totalBp = products.reduce((s, p) => s + p.copies * p.length, 0);
+  if (!(totalBp > 0)) return null;
+  const chosen = products
+    .map((p, i) => ({ p, i, bp: p.copies * p.length }))
+    .filter(
+      (x) =>
+        x.p.sequence && x.p.length <= MAX_MELT_BP && x.bp >= 0.005 * totalBp,
+    )
+    .sort((a, b) => b.bp - a.bp)
+    .slice(0, MAX_MELT_PRODUCTS);
+  if (!chosen.length) return null;
+  const V = volumeUl * 1e-6;
+  const fluor = new Array<number>(t.length).fill(0);
+  const per: ReactionMelt["perProduct"] = [];
+  const meltProducts: ProductMelt[] = [];
+  for (const { p, i, bp } of chosen) {
+    const curve = meltCurve(p.sequence!, salt, {
+      tMin: 60,
+      tMax: 98,
+      step: 0.25,
+      strandM: Math.max(p.copies / (V * AVOGADRO), 1e-12),
+    });
+    // weight by base pairs present
+    const values = curve.paired.map((f) => f * bp);
+    values.forEach((v, j) => (fluor[j] += v));
+    per.push({
+      productIndex: i,
+      kind: p.kind,
+      length: p.length,
+      values: derivativeOf(t, values),
+    });
+    meltProducts.push({
+      productIndex: i,
+      kind: p.kind,
+      length: p.length,
+      peaks: curve.peaks,
+    });
+  }
+  const total = derivativeOf(t, fluor);
+  const max = Math.max(...total, 1e-300);
+  return {
+    t,
+    total: total.map((v) => v / max),
+    perProduct: per.map((x) => ({
+      ...x,
+      values: x.values.map((v) => v / max),
+    })),
+    products: meltProducts,
+    peaks: findPeaks(t, total),
+  };
+}
+
+export const SYBR_THRESHOLD = THRESHOLD_NG_UL;
+export const massPerCopyNg = (lengthBp: number) =>
+  (lengthBp * BP_MASS * 1e9) / AVOGADRO;

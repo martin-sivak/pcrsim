@@ -85,6 +85,11 @@ export interface Polymerase {
   recombinationRate: number;
   /** Leaves a 3' A overhang (non-proofreading) */
   aOverhang: boolean;
+  /**
+   * 5'→3' exonuclease activity, needed to cleave hydrolysis probes (Holland
+   * et al. 1991 PNAS 88:7276). Taq has it; Pfu and Pfu–Sso7d fusions do not.
+   */
+  fiveExo: boolean;
   notes: string;
 }
 
@@ -103,6 +108,7 @@ export const POLYMERASES: Polymerase[] = [
       "1.8×10⁻⁴ total errors (1.5×10⁻⁴ substitutions) per base per doubling",
     recombinationRate: 1.1e-4,
     aOverhang: true,
+    fiveExo: true,
     notes:
       "Rate ≈ 60 nt/s: Innis et al. 1988. Half-life: Lawyer et al. 1993. Error and recombination rates: Potapov & Ong 2017. Processivity ASSUMED (calibrated so a 1 kb product needs ~40 s, in line with the usual 1 min/kb guidance).",
   },
@@ -119,6 +125,7 @@ export const POLYMERASES: Polymerase[] = [
     errorRateNote: "5.1×10⁻⁶ substitutions per base per doubling",
     recombinationRate: 1.1e-4,
     aOverhang: false,
+    fiveExo: false,
     notes:
       "Error rate: Potapov & Ong 2017. Rate, processivity and half-life ASSUMED (calibrated to the usual 1–2 min/kb guidance; family-B archaeal enzymes are more thermostable than Taq). Recombination rate measured for Taq only.",
   },
@@ -136,6 +143,7 @@ export const POLYMERASES: Polymerase[] = [
       "3.9×10⁻⁶ substitutions per base per doubling (Phusion, the archetypal Pfu–Sso7d fusion)",
     recombinationRate: 1.1e-4,
     aOverhang: false,
+    fiveExo: false,
     notes:
       "Error rate: Potapov & Ong 2017. The Sso7d DNA-binding domain raises processivity (Wang et al. 2004 Nucleic Acids Res 32:1197); value ASSUMED, calibrated to the usual 15–30 s/kb guidance. Recombination rate measured for Taq only.",
   },

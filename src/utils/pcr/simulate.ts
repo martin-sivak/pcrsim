@@ -44,7 +44,7 @@ import {
   reverseComplement,
 } from "./sequence";
 import {
-  denatureFraction,
+  denatureFractionOf,
   domainTm,
   integrityFraction,
   siteAccessibility,
@@ -99,9 +99,9 @@ export const DEFAULT_PROTOCOL: Protocol = {
 };
 
 /**
- * Typical two-step qPCR protocol (combined annealing/extension at 60 °C)
- * and reaction (20 µL, hot-start enzyme, 0.3 µM primers, 3 mM Mg2+ as in
- * common SYBR master mixes). A starting point, not a vendor protocol.
+ * Typical two-step qPCR protocol (combined annealing/extension at 60 °C,
+ * 40 cycles) in 20 µL with 0.3 µM primers. Mg2+ is left as set: master-mix
+ * compositions are proprietary. A starting point, not a vendor protocol.
  */
 export const QPCR_PRESET = {
   protocol: {
@@ -116,8 +116,6 @@ export const QPCR_PRESET = {
   } satisfies Protocol,
   volumeUl: 20,
   primerUm: 0.3,
-  mgMm: 3,
-  dntpUm: 200,
 };
 
 export interface ProductFeatures {
@@ -311,7 +309,8 @@ export function simulate(input: SimulationInput): SimulationResult {
   }));
 
   // Primer dimers from 3'-overlapping primer pairs (F·F, R·R, F·R)
-  const dimerRows: { spec: AmpliconSpec; detail: string }[] = [];
+  const dimerRows: { spec: AmpliconSpec; detail: string; sequence: string }[] =
+    [];
   for (const [i, j] of [
     [0, 1],
     [0, 0],
@@ -331,6 +330,8 @@ export function simulate(input: SimulationInput): SimulationResult {
     };
     dimerRows.push({
       spec,
+      // primer A extended across primer B (overlap counted once)
+      sequence: primers[i]! + reverseComplement(primers[j]!).slice(d.pairs),
       detail: `${PRIMER_NAMES[i]}·${PRIMER_NAMES[j]} overlap of ${d.pairs} bp at the 3' end (ΔG37 ${d.dG.toFixed(1)} kcal/mol)`,
     });
     amplicons.push(spec);
@@ -369,7 +370,7 @@ export function simulate(input: SimulationInput): SimulationResult {
   kept.forEach((pr, k) => {
     const a = amplicons[k]!;
     const dTm = domainTm(pr.sequence, salt);
-    a.denature = denatureFraction(dTm, p.denatureC);
+    a.denature = denatureFractionOf(pr.sequence, p.denatureC, salt);
     features[k] = {
       domainTm: dTm,
       denature: a.denature,
@@ -520,7 +521,8 @@ export function simulate(input: SimulationInput): SimulationResult {
       copies: res.copies,
       massNg: res.massNg,
       concNgUl: res.massNg / input.volumeUl,
-      sequence: pr?.sequence,
+      sequence:
+        pr?.sequence ?? dimerRows.find((x) => x.spec.id === a.id)?.sequence,
       product: pr,
       ...row,
     };
