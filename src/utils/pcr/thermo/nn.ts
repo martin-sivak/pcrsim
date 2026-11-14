@@ -82,6 +82,11 @@ export interface SaltConditions {
   method?: "owczarzy2008" | "santalucia1998";
   /** DMSO, % (v/v) */
   dmsoPct?: number;
+  /**
+   * Free Mg2+ in mM, if known (e.g. from the kinetic model, where
+   * pyrophosphate also binds Mg2+). Overrides the dNTP chelation estimate.
+   */
+  mgFreeMm?: number;
 }
 
 /** von Ahsen et al. 2001 */
@@ -127,7 +132,7 @@ export function freeMg(mgM: number, dntpM: number, ka = 3e4): number {
 
 /** Na+-equivalent concentration (von Ahsen 2001), M */
 export function sodiumEquivalent(c: SaltConditions): number {
-  const free = Math.max(0, c.mgMm - c.dntpMm);
+  const free = c.mgFreeMm != null ? c.mgFreeMm : Math.max(0, c.mgMm - c.dntpMm);
   return (c.monovalentMm + 120 * Math.sqrt(free)) / 1000;
 }
 
@@ -153,7 +158,10 @@ function tm1M(p: DuplexParams, oligoNm: number): number {
  */
 export function owczarzyCorrection(p: DuplexParams, c: SaltConditions): number {
   const mon = c.monovalentMm / 1000;
-  const mg = freeMg(c.mgMm / 1000, c.dntpMm / 1000);
+  const mg =
+    c.mgFreeMm != null
+      ? c.mgFreeMm / 1000
+      : freeMg(c.mgMm / 1000, c.dntpMm / 1000);
   const fGC = p.gc;
   const nbp = p.length;
   if (mon <= 0 && mg <= 0) return 0;
