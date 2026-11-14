@@ -186,3 +186,38 @@ export const DILUTION_BENCHMARK = [
     shapeRmsePct: 4.1,
   },
 ];
+
+/**
+ * Primer Tm vs measured melting temperatures: 443 UV-melting measurements
+ * of 127 DNA duplexes (15–30 bp) at 0.07–1.02 M Na+, from Tables S1–S3 of
+ * Khandelwal & Bhyravabhotla 2010 (S1+S2 = Panjkovich & Melo 2005
+ * benchmark; S3 = Owczarzy et al. 2004 15-mers). Na+ only, no Mg2+.
+ * Errors in °C; bias = mean(predicted − measured).
+ */
+export const MEASURED_TM_BENCHMARK = {
+  n: 443,
+  sequences: 127,
+  excluded: 5,
+  rows: [
+    {
+      method: "Owczarzy 2004/2008 salt (default)",
+      id: "owczarzy2008",
+      mae: 1.83,
+      median: 1.42,
+      p90: 4.09,
+      max: 6.51,
+      bias: 1.0,
+    },
+    {
+      method: "SantaLucia 1998 salt (Primer3 default)",
+      id: "santalucia1998",
+      mae: 1.33,
+      median: 1.03,
+      p90: 2.81,
+      max: 6.15,
+      bias: -0.11,
+    },
+  ],
+  /** Mean signed error near 1 M Na+ (79 measurements at 1.02 M), both methods */
+  biasAt1M: 1.16,
+};

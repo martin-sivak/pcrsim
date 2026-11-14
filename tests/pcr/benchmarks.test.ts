@@ -75,3 +75,47 @@ describe("published validation numbers", async () => {
     expect(Math.abs(Math.max(...d) - MELT_BENCHMARK.max)).toBeLessThan(0.006);
   });
 });
+
+describe("primer Tm vs measured melting temperatures", async () => {
+  const { MEASURED_TM_BENCHMARK } = await import("../../utils/pcr/benchmarks");
+  const ref = (await import("../fixtures/tm-measured.json")).default;
+  const { nnParams, tmFromParams } = await import("../../utils/pcr/thermo/nn");
+  const { stats } = await import("./benchStats");
+  const predict = (
+    r: (typeof ref.rows)[number],
+    method: "owczarzy2008" | "santalucia1998",
+  ) =>
+    tmFromParams(nnParams(r.seq), {
+      monovalentMm: r.naM * 1000,
+      mgMm: 0,
+      dntpMm: 0,
+      oligoNm: r.ctM * 1e9,
+      method,
+    });
+
+  it("fixture size", () => {
+    expect(ref.rows).toHaveLength(MEASURED_TM_BENCHMARK.n);
+    expect(new Set(ref.rows.map((r) => r.seq)).size).toBe(
+      MEASURED_TM_BENCHMARK.sequences,
+    );
+    expect(ref.excluded).toHaveLength(MEASURED_TM_BENCHMARK.excluded);
+  });
+
+  for (const row of MEASURED_TM_BENCHMARK.rows)
+    it(row.method, () => {
+      const s = stats(
+        ref.rows.map((r) => [r.tm, predict(r, row.id as "owczarzy2008")]),
+      );
+      for (const k of ["mae", "median", "p90", "max", "bias"] as const)
+        expect(Math.abs(s[k] - row[k]), k).toBeLessThan(0.006);
+    });
+
+  it("bias near 1 M Na+ comes from the nearest-neighbour parameters", () => {
+    const at1M = ref.rows.filter((r) => r.naM === 1.02);
+    for (const m of ["owczarzy2008", "santalucia1998"] as const) {
+      const bias =
+        at1M.reduce((s, r) => s + predict(r, m) - r.tm, 0) / at1M.length;
+      expect(Math.abs(bias - MEASURED_TM_BENCHMARK.biasAt1M)).toBeLessThan(0.1);
+    }
+  });
+});

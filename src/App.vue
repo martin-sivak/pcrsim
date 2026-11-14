@@ -1271,10 +1271,9 @@
         test suite from reference data generated with Primer3 and Biopython, so
         the page cannot claim more than the code delivers. Agreement with
         Primer3 shows the parameters and algorithm are implemented correctly. It
-        is <em>not</em> agreement with experiment: nearest-neighbour Tm
-        predictions are typically within about 2 °C of measured values (von
-        Ahsen et al. 2001 report a standard error of 1.76 °C under PCR
-        conditions).
+        is <em>not</em> agreement with experiment; for that, see the comparison
+        with 443 measured melting temperatures under
+        <a href="#validation" class="ul">Validation against published data</a>.
       </p>
       <div class="table-wrap">
         <table>
@@ -1650,11 +1649,57 @@
         {{ MELT_BENCHMARK.mae.toFixed(2) }} °C on average (max
         {{ MELT_BENCHMARK.max.toFixed(2) }} °C) across 30–70 % GC. That check
         was used to choose the anchoring, so it is a consistency check, not an
-        independent test. <strong>Missing:</strong> an independent test of
-        primer Tm against measured melting. The 300-point dataset of Owczarzy et
-        al. (2004) is no longer hosted where it was published, so the page
-        relies on the published accuracy of nearest-neighbour Tm (about 2 °C;
-        von Ahsen et al. 2001 report a standard error of 1.76 °C).
+        independent test.
+      </p>
+
+      <p>
+        <strong>Primer Tm against measured melting temperatures.</strong>
+        {{ MEASURED_TM_BENCHMARK.n }} UV-melting measurements of
+        {{ MEASURED_TM_BENCHMARK.sequences }} DNA duplexes (15–30 bp) at
+        0.07–1.02 M Na⁺, each at its stated strand concentration. They come from
+        the tables published with Khandelwal &amp; Bhyravabhotla (2010): the
+        benchmark compiled by Panjkovich &amp; Melo (2005) and 15-mers from
+        Owczarzy et al. (2004).
+        {{ MEASURED_TM_BENCHMARK.excluded }} measurements of one sequence were
+        left out because its stated length does not match its sequence.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Salt model</th>
+              <th scope="col">Mean abs. error</th>
+              <th scope="col">Median</th>
+              <th scope="col">90th pct.</th>
+              <th scope="col">Max</th>
+              <th scope="col">Bias</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in MEASURED_TM_BENCHMARK.rows" :key="r.id">
+              <th scope="row">{{ r.method }}</th>
+              <td>{{ r.mae.toFixed(2) }} °C</td>
+              <td>{{ r.median.toFixed(2) }} °C</td>
+              <td>{{ r.p90.toFixed(2) }} °C</td>
+              <td>{{ r.max.toFixed(2) }} °C</td>
+              <td>{{ r.bias >= 0 ? "+" : "" }}{{ r.bias.toFixed(2) }} °C</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The default (Owczarzy) model predicts about 1 °C too high on average.
+        The bias is already present near 1 M Na⁺, where both salt models make
+        almost no correction (+{{ MEASURED_TM_BENCHMARK.biasAt1M.toFixed(1) }}
+        °C there), so it comes from the nearest-neighbour parameters. Owczarzy's
+        correction carries it to every salt level, while the SantaLucia salt
+        term happens to offset it at intermediate salt. The default stays
+        because these measurements contain no Mg²⁺, and PCR buffers do: Owczarzy
+        2008 is the better-supported treatment of Mg²⁺, which this dataset
+        cannot test. No offset was fitted to these data. In Na⁺-only conditions,
+        read primer Tm as roughly 1 °C high. Much of this data helped derive the
+        nearest-neighbour and salt parameters, so this is agreement with the
+        measurements behind the model, not a fully independent test.
       </p>
 
       <h3>Not modelled yet</h3>
@@ -1692,6 +1737,7 @@ import {
   BENCHMARKS,
   DILUTION_BENCHMARK,
   LOW_COPY_BENCHMARK,
+  MEASURED_TM_BENCHMARK,
   MELT_BENCHMARK,
 } from "~/utils/pcr/benchmarks";
 const dilutionMeans = {

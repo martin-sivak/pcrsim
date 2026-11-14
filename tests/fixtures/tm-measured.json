@@ -1,0 +1,3134 @@
+{
+  "source": "Khandelwal & Bhyravabhotla 2010 PLoS ONE 5:e12433, Tables S1\u2013S3 (CC BY)",
+  "generator": "scripts/bench/gen_tm_measured_fixtures.py",
+  "excluded": [
+    {
+      "table": "S3",
+      "seq": "ATCGTCTCGGGTATAA",
+      "statedLength": 15
+    },
+    {
+      "table": "S3",
+      "seq": "ATCGTCTCGGGTATAA",
+      "statedLength": 15
+    },
+    {
+      "table": "S3",
+      "seq": "ATCGTCTCGGGTATAA",
+      "statedLength": 15
+    },
+    {
+      "table": "S3",
+      "seq": "ATCGTCTCGGGTATAA",
+      "statedLength": 15
+    },
+    {
+      "table": "S3",
+      "seq": "ATCGTCTCGGGTATAA",
+      "statedLength": 15
+    }
+  ],
+  "rows": [
+    {
+      "table": "S1",
+      "seq": "AAAAAAAGCTTTTTTT",
+      "naM": 0.12,
+      "ctM": 5e-6,
+      "tm": 44.0
+    },
+    {
+      "table": "S1",
+      "seq": "AACGTGAATTCTGGCA",
+      "naM": 0.12,
+      "ctM": 7.4e-6,
+      "tm": 58.3
+    },
+    {
+      "table": "S1",
+      "seq": "CAACTTGATATTAATA",
+      "naM": 1.0,
+      "ctM": 1.8e-5,
+      "tm": 52.0
+    },
+    {
+      "table": "S1",
+      "seq": "CATATTGGCCAATATG",
+      "naM": 1.0,
+      "ctM": 0.0001,
+      "tm": 65.3
+    },
+    {
+      "table": "S1",
+      "seq": "CTCGTACCTTCCGGTCC",
+      "naM": 0.1,
+      "ctM": 4e-6,
+      "tm": 60.6
+    },
+    {
+      "table": "S1",
+      "seq": "AAAAAAAAAGCTTTTTTTTT",
+      "naM": 0.12,
+      "ctM": 5e-6,
+      "tm": 51.0
+    },
+    {
+      "table": "S1",
+      "seq": "AGAAGGGAGAGAAAAAGAAA",
+      "naM": 1.0,
+      "ctM": 2e-6,
+      "tm": 61.9
+    },
+    {
+      "table": "S1",
+      "seq": "TATGTATATTTTGTAATCAG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 44.4
+    },
+    {
+      "table": "S1",
+      "seq": "TATGTATATTTTGTAATCAG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 57.6
+    },
+    {
+      "table": "S1",
+      "seq": "TTCAAGTTAAACATTCTATC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 49.5
+    },
+    {
+      "table": "S1",
+      "seq": "TTCAAGTTAAACATTCTATC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 61.5
+    },
+    {
+      "table": "S1",
+      "seq": "TGATTCTACCTATGTGATTT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 57.4
+    },
+    {
+      "table": "S1",
+      "seq": "GAGATTGTTTCCCTTTCAAA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 49.3
+    },
+    {
+      "table": "S1",
+      "seq": "GAGATTGTTTCCCTTTCAAA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 52.8
+    },
+    {
+      "table": "S1",
+      "seq": "GAGATTGTTTCCCTTTCAAA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 57.6
+    },
+    {
+      "table": "S1",
+      "seq": "GAGATTGTTTCCCTTTCAAA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 62.6
+    },
+    {
+      "table": "S1",
+      "seq": "GAGATTGTTTCCCTTTCAAA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 65.3
+    },
+    {
+      "table": "S1",
+      "seq": "CCACTATACCATCTATGTAC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 51.1
+    },
+    {
+      "table": "S1",
+      "seq": "CCACTATACCATCTATGTAC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 64.4
+    },
+    {
+      "table": "S1",
+      "seq": "CCATCATTGTGTCTACCTCA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 63.1
+    },
+    {
+      "table": "S1",
+      "seq": "CCATCATTGTGTCTACCTCA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 67.3
+    },
+    {
+      "table": "S1",
+      "seq": "CGGGACCAACTAAAGGAAAT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 68.5
+    },
+    {
+      "table": "S1",
+      "seq": "TAGTGGCGATTAGATTCTGC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 64.8
+    },
+    {
+      "table": "S1",
+      "seq": "TAGTGGCGATTAGATTCTGC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 71.2
+    },
+    {
+      "table": "S1",
+      "seq": "AGCTGCAGTGGATGTGAGAA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 59.7
+    },
+    {
+      "table": "S1",
+      "seq": "AGCTGCAGTGGATGTGAGAA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 71.3
+    },
+    {
+      "table": "S1",
+      "seq": "TACTTCCAGTGCTCAGCGTA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 60.3
+    },
+    {
+      "table": "S1",
+      "seq": "TACTTCCAGTGCTCAGCGTA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 67.7
+    },
+    {
+      "table": "S1",
+      "seq": "CAGTGAGACAGCAATGGTCG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 59.8
+    },
+    {
+      "table": "S1",
+      "seq": "CAGTGAGACAGCAATGGTCG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 63.5
+    },
+    {
+      "table": "S1",
+      "seq": "CAGTGAGACAGCAATGGTCG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 67.0
+    },
+    {
+      "table": "S1",
+      "seq": "CAGTGAGACAGCAATGGTCG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 71.1
+    },
+    {
+      "table": "S1",
+      "seq": "CAGTGAGACAGCAATGGTCG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 72.5
+    },
+    {
+      "table": "S1",
+      "seq": "CGAGCTTATCCCTATCCCTC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 68.5
+    },
+    {
+      "table": "S1",
+      "seq": "CGTACTAGCGTTGGTCATGG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 66.6
+    },
+    {
+      "table": "S1",
+      "seq": "AAGGCGAGTCAGGCTCAGTG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 64.5
+    },
+    {
+      "table": "S1",
+      "seq": "AAGGCGAGTCAGGCTCAGTG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 76.3
+    },
+    {
+      "table": "S1",
+      "seq": "ACCGACGACGCTGATCCGAT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 69.1
+    },
+    {
+      "table": "S1",
+      "seq": "AGCAGTCCGCCACACCCTGA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 69.9
+    },
+    {
+      "table": "S1",
+      "seq": "AGCAGTCCGCCACACCCTGA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 74.0
+    },
+    {
+      "table": "S1",
+      "seq": "CAGCCTCGTTCGCACAGCCC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 77.7
+    },
+    {
+      "table": "S1",
+      "seq": "GTGGTGGGCCGTGCGCTCTG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 81.0
+    },
+    {
+      "table": "S1",
+      "seq": "GTCCACGCCCGGTGCGACGG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 70.9
+    },
+    {
+      "table": "S1",
+      "seq": "AATATATATAGAGTGCGCGCAA",
+      "naM": 0.12,
+      "ctM": 3.3e-6,
+      "tm": 64.1
+    },
+    {
+      "table": "S1",
+      "seq": "ACTGGCGAGGATCCAGCGGTCA",
+      "naM": 0.12,
+      "ctM": 4.1e-6,
+      "tm": 71.8
+    },
+    {
+      "table": "S1",
+      "seq": "ATAAATTAGGATCCATATAAAT",
+      "naM": 0.12,
+      "ctM": 5.8e-6,
+      "tm": 47.7
+    },
+    {
+      "table": "S1",
+      "seq": "GCGGGCGAGGATCCAGCGCGCG",
+      "naM": 0.12,
+      "ctM": 5.3e-6,
+      "tm": 77.2
+    },
+    {
+      "table": "S1",
+      "seq": "AACGCCGGTAGAGTGCGCGCAA",
+      "naM": 0.12,
+      "ctM": 5.9e-6,
+      "tm": 79.1
+    },
+    {
+      "table": "S1",
+      "seq": "GATGACGCTAGCTAGCTAGGAC",
+      "naM": 0.15,
+      "ctM": 1.1e-6,
+      "tm": 64.0
+    },
+    {
+      "table": "S1",
+      "seq": "AATATATATGAATTCTAATTATAA",
+      "naM": 0.12,
+      "ctM": 4.4e-6,
+      "tm": 46.2
+    },
+    {
+      "table": "S1",
+      "seq": "GTAGAATTCTTTTCCTTCTAGATCG",
+      "naM": 0.1,
+      "ctM": 1e-6,
+      "tm": 62.0
+    },
+    {
+      "table": "S1",
+      "seq": "ATAACTTTACGTGTGTGACCTATTA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 56.6
+    },
+    {
+      "table": "S1",
+      "seq": "ATAACTTTACGTGTGTGACCTATTA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 60.7
+    },
+    {
+      "table": "S1",
+      "seq": "ATAACTTTACGTGTGTGACCTATTA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 64.7
+    },
+    {
+      "table": "S1",
+      "seq": "ATAACTTTACGTGTGTGACCTATTA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 69.6
+    },
+    {
+      "table": "S1",
+      "seq": "ATAACTTTACGTGTGTGACCTATTA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 71.8
+    },
+    {
+      "table": "S1",
+      "seq": "CCCTGCACTTTAACTGAATTGTTTA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 70.1
+    },
+    {
+      "table": "S1",
+      "seq": "CCCTGCACTTTAACTGAATTGTTTA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 72.5
+    },
+    {
+      "table": "S1",
+      "seq": "TAACCATACTGAATACCTTTTGACG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 64.3
+    },
+    {
+      "table": "S1",
+      "seq": "TAACCATACTGAATACCTTTTGACG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 71.3
+    },
+    {
+      "table": "S1",
+      "seq": "TCCACACGGTAGTAAAATTAGGCTT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 67.3
+    },
+    {
+      "table": "S1",
+      "seq": "TCCACACGGTAGTAAAATTAGGCTT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 71.8
+    },
+    {
+      "table": "S1",
+      "seq": "TTCCAAAAGGAGTTATGAGTTGCGA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 63.0
+    },
+    {
+      "table": "S1",
+      "seq": "TTCCAAAAGGAGTTATGAGTTGCGA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 73.8
+    },
+    {
+      "table": "S1",
+      "seq": "AATATCTCTCATGCGCCAAGCTACA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 65.7
+    },
+    {
+      "table": "S1",
+      "seq": "AATATCTCTCATGCGCCAAGCTACA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 75.1
+    },
+    {
+      "table": "S1",
+      "seq": "TAGTATATCGCAGCATCATACAGGC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 64.7
+    },
+    {
+      "table": "S1",
+      "seq": "TAGTATATCGCAGCATCATACAGGC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 69.1
+    },
+    {
+      "table": "S1",
+      "seq": "TGGATTCTACTCAACCTTAGTCTGG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 59.0
+    },
+    {
+      "table": "S1",
+      "seq": "TGGATTCTACTCAACCTTAGTCTGG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 73.6
+    },
+    {
+      "table": "S1",
+      "seq": "CGGAATCCATGTTACTTCGGCTATC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 60.9
+    },
+    {
+      "table": "S1",
+      "seq": "CGGAATCCATGTTACTTCGGCTATC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 73.3
+    },
+    {
+      "table": "S1",
+      "seq": "CTGGTCTGGATCTGAGAACTTCAGG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 62.1
+    },
+    {
+      "table": "S1",
+      "seq": "CTGGTCTGGATCTGAGAACTTCAGG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 69.6
+    },
+    {
+      "table": "S1",
+      "seq": "ACAGCGAATGGACCTACGTGGCCTT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 68.1
+    },
+    {
+      "table": "S1",
+      "seq": "ACAGCGAATGGACCTACGTGGCCTT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 72.1
+    },
+    {
+      "table": "S1",
+      "seq": "AGCAAGTCGAGCAGGGCCTACGTTT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 81.5
+    },
+    {
+      "table": "S1",
+      "seq": "GCGAGCGACAGGTTACTTGGCTGAT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 74.7
+    },
+    {
+      "table": "S1",
+      "seq": "AAAGGTGTCGCGGAGAGTCGTGCTG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 81.2
+    },
+    {
+      "table": "S1",
+      "seq": "ATGGGTGGGAGCCTCGGTAGCAGCC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 74.5
+    },
+    {
+      "table": "S1",
+      "seq": "CAGTGGGCTCCTGGGCGTGCTGGTC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 72.0
+    },
+    {
+      "table": "S1",
+      "seq": "GCCAACTCCGTCGCCGTTCGTGCGC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 73.5
+    },
+    {
+      "table": "S1",
+      "seq": "GCCAACTCCGTCGCCGTTCGTGCGC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 76.5
+    },
+    {
+      "table": "S1",
+      "seq": "GCCAACTCCGTCGCCGTTCGTGCGC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 80.6
+    },
+    {
+      "table": "S1",
+      "seq": "GCCAACTCCGTCGCCGTTCGTGCGC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 83.2
+    },
+    {
+      "table": "S1",
+      "seq": "GCCAACTCCGTCGCCGTTCGTGCGC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 84.6
+    },
+    {
+      "table": "S1",
+      "seq": "TTATGTATTAAGTTATATAGTAGTAGTAGT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 50.7
+    },
+    {
+      "table": "S1",
+      "seq": "TTATGTATTAAGTTATATAGTAGTAGTAGT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 55.0
+    },
+    {
+      "table": "S1",
+      "seq": "TTATGTATTAAGTTATATAGTAGTAGTAGT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 59.3
+    },
+    {
+      "table": "S1",
+      "seq": "TTATGTATTAAGTTATATAGTAGTAGTAGT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 65.1
+    },
+    {
+      "table": "S1",
+      "seq": "TTATGTATTAAGTTATATAGTAGTAGTAGT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 66.6
+    },
+    {
+      "table": "S1",
+      "seq": "CTCAACTTGCGGTAAATAAATCGCTTAATC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 75.5
+    },
+    {
+      "table": "S1",
+      "seq": "TATTGAGAACAAGTGTCCGATTAGCAGAAA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 69.6
+    },
+    {
+      "table": "S1",
+      "seq": "GTCATACGACTGAGTGCAACATTGTTCAAA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 62.7
+    },
+    {
+      "table": "S1",
+      "seq": "GTCATACGACTGAGTGCAACATTGTTCAAA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 66.8
+    },
+    {
+      "table": "S1",
+      "seq": "GTCATACGACTGAGTGCAACATTGTTCAAA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 70.8
+    },
+    {
+      "table": "S1",
+      "seq": "GTCATACGACTGAGTGCAACATTGTTCAAA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 75.9
+    },
+    {
+      "table": "S1",
+      "seq": "GTCATACGACTGAGTGCAACATTGTTCAAA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 76.9
+    },
+    {
+      "table": "S1",
+      "seq": "CCGTGCGGTGTGTACGTTTTATTCATCATA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 63.9
+    },
+    {
+      "table": "S1",
+      "seq": "CCGTGCGGTGTGTACGTTTTATTCATCATA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 68.3
+    },
+    {
+      "table": "S1",
+      "seq": "CCGTGCGGTGTGTACGTTTTATTCATCATA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 71.8
+    },
+    {
+      "table": "S1",
+      "seq": "CCGTGCGGTGTGTACGTTTTATTCATCATA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 76.5
+    },
+    {
+      "table": "S1",
+      "seq": "CCGTGCGGTGTGTACGTTTTATTCATCATA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 77.6
+    },
+    {
+      "table": "S1",
+      "seq": "AGTCTGGTCTGGATCTGAGAACTTCAGGCT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 74.5
+    },
+    {
+      "table": "S1",
+      "seq": "AGTCTGGTCTGGATCTGAGAACTTCAGGCT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 78.8
+    },
+    {
+      "table": "S1",
+      "seq": "AGTCTGGTCTGGATCTGAGAACTTCAGGCT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 80.6
+    },
+    {
+      "table": "S1",
+      "seq": "TCGGAGAAATCACTGAGCTGCCTGAGAAGA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 74.1
+    },
+    {
+      "table": "S1",
+      "seq": "TCGGAGAAATCACTGAGCTGCCTGAGAAGA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 79.0
+    },
+    {
+      "table": "S1",
+      "seq": "CTTCAACGGATCAGGTAGGACTGTGGTGGG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 71.7
+    },
+    {
+      "table": "S1",
+      "seq": "CTTCAACGGATCAGGTAGGACTGTGGTGGG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 80.1
+    },
+    {
+      "table": "S1",
+      "seq": "ACGCCCACAGGATTAGGCTGGCCCACATTG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 74.7
+    },
+    {
+      "table": "S1",
+      "seq": "ACGCCCACAGGATTAGGCTGGCCCACATTG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 82.7
+    },
+    {
+      "table": "S1",
+      "seq": "GTTATTCCGCAGTCCGATGGCAGCAGGCTC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 74.9
+    },
+    {
+      "table": "S1",
+      "seq": "GTTATTCCGCAGTCCGATGGCAGCAGGCTC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 78.1
+    },
+    {
+      "table": "S1",
+      "seq": "TCAGTAGGCGTGACGCAGAGCTGGCGATGG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 72.2
+    },
+    {
+      "table": "S1",
+      "seq": "TCAGTAGGCGTGACGCAGAGCTGGCGATGG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 84.6
+    },
+    {
+      "table": "S1",
+      "seq": "CGCGCCACGTGTGATCTACAGCCGTTCGGC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 72.7
+    },
+    {
+      "table": "S1",
+      "seq": "CGCGCCACGTGTGATCTACAGCCGTTCGGC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 83.4
+    },
+    {
+      "table": "S1",
+      "seq": "GACCTGACGTGGACCGCTCCTGGGCGTGGT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 81.5
+    },
+    {
+      "table": "S1",
+      "seq": "CGCCGCTGCCGACTGGAGGAGCGCGGGACG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 77.8
+    },
+    {
+      "table": "S1",
+      "seq": "CGCCGCTGCCGACTGGAGGAGCGCGGGACG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 81.6
+    },
+    {
+      "table": "S1",
+      "seq": "CGCCGCTGCCGACTGGAGGAGCGCGGGACG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 84.6
+    },
+    {
+      "table": "S1",
+      "seq": "CGCCGCTGCCGACTGGAGGAGCGCGGGACG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 87.7
+    },
+    {
+      "table": "S2",
+      "seq": "AAATATAGCTATATTT",
+      "naM": 0.12,
+      "ctM": 5e-6,
+      "tm": 40.4
+    },
+    {
+      "table": "S2",
+      "seq": "AATATGAATTCTAATA",
+      "naM": 0.12,
+      "ctM": 6e-6,
+      "tm": 41.4
+    },
+    {
+      "table": "S2",
+      "seq": "ATATATAGCTATATAT",
+      "naM": 0.12,
+      "ctM": 5e-6,
+      "tm": 39.1
+    },
+    {
+      "table": "S2",
+      "seq": "GTATAACCGGTTATAC",
+      "naM": 1.0,
+      "ctM": 0.0001,
+      "tm": 65.9
+    },
+    {
+      "table": "S2",
+      "seq": "CGCGCGCGACTGACTG",
+      "naM": 0.12,
+      "ctM": 4.4e-5,
+      "tm": 69.4
+    },
+    {
+      "table": "S2",
+      "seq": "CGCAAAAAAAAAACGC",
+      "naM": 0.1,
+      "ctM": 4e-6,
+      "tm": 54.1
+    },
+    {
+      "table": "S2",
+      "seq": "AAGCTATATATATCGAT",
+      "naM": 0.12,
+      "ctM": 5e-6,
+      "tm": 50.2
+    },
+    {
+      "table": "S2",
+      "seq": "AATATATAGCTATCGAT",
+      "naM": 0.12,
+      "ctM": 4e-6,
+      "tm": 49.7
+    },
+    {
+      "table": "S2",
+      "seq": "AATATATGATCATCGAT",
+      "naM": 0.12,
+      "ctM": 3e-6,
+      "tm": 50.0
+    },
+    {
+      "table": "S2",
+      "seq": "AGATCATATATATCGAT",
+      "naM": 0.12,
+      "ctM": 4e-6,
+      "tm": 49.2
+    },
+    {
+      "table": "S2",
+      "seq": "CTCGTACCTTTCCGGTCC",
+      "naM": 0.1,
+      "ctM": 4e-6,
+      "tm": 61.7
+    },
+    {
+      "table": "S2",
+      "seq": "AAATAAATAGCTATTTATTT",
+      "naM": 0.12,
+      "ctM": 7e-6,
+      "tm": 47.1
+    },
+    {
+      "table": "S2",
+      "seq": "AACGCGTGAATTCTGGCCAA",
+      "naM": 0.12,
+      "ctM": 6e-6,
+      "tm": 66.6
+    },
+    {
+      "table": "S2",
+      "seq": "AATATATGAATTCTAATTAA",
+      "naM": 0.12,
+      "ctM": 6e-6,
+      "tm": 44.7
+    },
+    {
+      "table": "S2",
+      "seq": "ATAAATAAAGCTTTATTTAT",
+      "naM": 0.12,
+      "ctM": 7e-6,
+      "tm": 46.2
+    },
+    {
+      "table": "S2",
+      "seq": "ATATATATAGCTTTTTTTTT",
+      "naM": 0.12,
+      "ctM": 6e-6,
+      "tm": 44.3
+    },
+    {
+      "table": "S2",
+      "seq": "TATGTATATTTTGTAATCAG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 47.7
+    },
+    {
+      "table": "S2",
+      "seq": "TATGTATATTTTGTAATCAG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 52.6
+    },
+    {
+      "table": "S2",
+      "seq": "TATGTATATTTTGTAATCAG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 61.2
+    },
+    {
+      "table": "S2",
+      "seq": "TTCAAGTTAAACATTCTATC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 45.7
+    },
+    {
+      "table": "S2",
+      "seq": "TTCAAGTTAAACATTCTATC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 53.9
+    },
+    {
+      "table": "S2",
+      "seq": "TTCAAGTTAAACATTCTATC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 59.4
+    },
+    {
+      "table": "S2",
+      "seq": "TGATTCTACCTATGTGATTT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 49.1
+    },
+    {
+      "table": "S2",
+      "seq": "TGATTCTACCTATGTGATTT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 53.5
+    },
+    {
+      "table": "S2",
+      "seq": "TGATTCTACCTATGTGATTT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 62.3
+    },
+    {
+      "table": "S2",
+      "seq": "TGATTCTACCTATGTGATTT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 64.4
+    },
+    {
+      "table": "S2",
+      "seq": "ATGCAATGCTACATATTCGC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 55.2
+    },
+    {
+      "table": "S2",
+      "seq": "ATGCAATGCTACATATTCGC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 59.5
+    },
+    {
+      "table": "S2",
+      "seq": "ATGCAATGCTACATATTCGC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 62.9
+    },
+    {
+      "table": "S2",
+      "seq": "ATGCAATGCTACATATTCGC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 67.0
+    },
+    {
+      "table": "S2",
+      "seq": "ATGCAATGCTACATATTCGC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 68.9
+    },
+    {
+      "table": "S2",
+      "seq": "CCACTATACCATCTATGTAC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 54.6
+    },
+    {
+      "table": "S2",
+      "seq": "CCACTATACCATCTATGTAC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 58.4
+    },
+    {
+      "table": "S2",
+      "seq": "CCACTATACCATCTATGTAC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 62.2
+    },
+    {
+      "table": "S2",
+      "seq": "CCATCATTGTGTCTACCTCA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 55.6
+    },
+    {
+      "table": "S2",
+      "seq": "CCATCATTGTGTCTACCTCA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 59.5
+    },
+    {
+      "table": "S2",
+      "seq": "CCATCATTGTGTCTACCTCA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 68.5
+    },
+    {
+      "table": "S2",
+      "seq": "CGGGACCAACTAAAGGAAAT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 53.7
+    },
+    {
+      "table": "S2",
+      "seq": "CGGGACCAACTAAAGGAAAT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 57.7
+    },
+    {
+      "table": "S2",
+      "seq": "CGGGACCAACTAAAGGAAAT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 61.7
+    },
+    {
+      "table": "S2",
+      "seq": "CGGGACCAACTAAAGGAAAT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 66.7
+    },
+    {
+      "table": "S2",
+      "seq": "TAGTGGCGATTAGATTCTGC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 57.0
+    },
+    {
+      "table": "S2",
+      "seq": "TAGTGGCGATTAGATTCTGC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 60.6
+    },
+    {
+      "table": "S2",
+      "seq": "TAGTGGCGATTAGATTCTGC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 69.1
+    },
+    {
+      "table": "S2",
+      "seq": "AGCTGCAGTGGATGTGAGAA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 63.5
+    },
+    {
+      "table": "S2",
+      "seq": "AGCTGCAGTGGATGTGAGAA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 67.6
+    },
+    {
+      "table": "S2",
+      "seq": "AGCTGCAGTGGATGTGAGAA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 73.1
+    },
+    {
+      "table": "S2",
+      "seq": "TACTTCCAGTGCTCAGCGTA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 64.4
+    },
+    {
+      "table": "S2",
+      "seq": "TACTTCCAGTGCTCAGCGTA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 71.6
+    },
+    {
+      "table": "S2",
+      "seq": "TACTTCCAGTGCTCAGCGTA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 73.6
+    },
+    {
+      "table": "S2",
+      "seq": "CGAGCTTATCCCTATCCCTC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 56.0
+    },
+    {
+      "table": "S2",
+      "seq": "CGAGCTTATCCCTATCCCTC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 60.2
+    },
+    {
+      "table": "S2",
+      "seq": "CGAGCTTATCCCTATCCCTC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 64.1
+    },
+    {
+      "table": "S2",
+      "seq": "CGAGCTTATCCCTATCCCTC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 70.3
+    },
+    {
+      "table": "S2",
+      "seq": "CGTACTAGCGTTGGTCATGG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 59.6
+    },
+    {
+      "table": "S2",
+      "seq": "CGTACTAGCGTTGGTCATGG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 63.1
+    },
+    {
+      "table": "S2",
+      "seq": "CGTACTAGCGTTGGTCATGG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 70.5
+    },
+    {
+      "table": "S2",
+      "seq": "CGTACTAGCGTTGGTCATGG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 71.1
+    },
+    {
+      "table": "S2",
+      "seq": "AAGGCGAGTCAGGCTCAGTG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 67.7
+    },
+    {
+      "table": "S2",
+      "seq": "AAGGCGAGTCAGGCTCAGTG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 71.4
+    },
+    {
+      "table": "S2",
+      "seq": "AAGGCGAGTCAGGCTCAGTG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 75.1
+    },
+    {
+      "table": "S2",
+      "seq": "ACCGACGACGCTGATCCGAT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 66.0
+    },
+    {
+      "table": "S2",
+      "seq": "ACCGACGACGCTGATCCGAT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 72.6
+    },
+    {
+      "table": "S2",
+      "seq": "ACCGACGACGCTGATCCGAT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 76.8
+    },
+    {
+      "table": "S2",
+      "seq": "ACCGACGACGCTGATCCGAT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 77.3
+    },
+    {
+      "table": "S2",
+      "seq": "AGCAGTCCGCCACACCCTGA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 66.5
+    },
+    {
+      "table": "S2",
+      "seq": "AGCAGTCCGCCACACCCTGA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 76.9
+    },
+    {
+      "table": "S2",
+      "seq": "AGCAGTCCGCCACACCCTGA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 78.5
+    },
+    {
+      "table": "S2",
+      "seq": "CAGCCTCGTTCGCACAGCCC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 67.2
+    },
+    {
+      "table": "S2",
+      "seq": "CAGCCTCGTTCGCACAGCCC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 70.7
+    },
+    {
+      "table": "S2",
+      "seq": "CAGCCTCGTTCGCACAGCCC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 74.0
+    },
+    {
+      "table": "S2",
+      "seq": "CAGCCTCGTTCGCACAGCCC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 78.1
+    },
+    {
+      "table": "S2",
+      "seq": "GTGGTGGGCCGTGCGCTCTG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 69.2
+    },
+    {
+      "table": "S2",
+      "seq": "GTGGTGGGCCGTGCGCTCTG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 72.7
+    },
+    {
+      "table": "S2",
+      "seq": "GTGGTGGGCCGTGCGCTCTG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 76.2
+    },
+    {
+      "table": "S2",
+      "seq": "GTGGTGGGCCGTGCGCTCTG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 79.6
+    },
+    {
+      "table": "S2",
+      "seq": "GTCCACGCCCGGTGCGACGG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 73.9
+    },
+    {
+      "table": "S2",
+      "seq": "GTCCACGCCCGGTGCGACGG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 77.3
+    },
+    {
+      "table": "S2",
+      "seq": "GTCCACGCCCGGTGCGACGG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 79.8
+    },
+    {
+      "table": "S2",
+      "seq": "GTCCACGCCCGGTGCGACGG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 81.1
+    },
+    {
+      "table": "S2",
+      "seq": "ATATATATAGCTATATATAT",
+      "naM": 0.12,
+      "ctM": 5e-6,
+      "tm": 44.8
+    },
+    {
+      "table": "S2",
+      "seq": "GCCGAGGTCCATGTCGTACGC",
+      "naM": 0.1,
+      "ctM": 4e-6,
+      "tm": 69.5
+    },
+    {
+      "table": "S2",
+      "seq": "GCTAAAAAGAGAGAGAGATCG",
+      "naM": 1.0,
+      "ctM": 3e-6,
+      "tm": 69.0
+    },
+    {
+      "table": "S2",
+      "seq": "AAAAAAAAGAATTCTTTTTTTT",
+      "naM": 0.12,
+      "ctM": 6e-6,
+      "tm": 49.9
+    },
+    {
+      "table": "S2",
+      "seq": "AAATATAAGAATTCTTATATTT",
+      "naM": 0.12,
+      "ctM": 7e-6,
+      "tm": 48.9
+    },
+    {
+      "table": "S2",
+      "seq": "AACGCGCGTAGAGTAATTATAA",
+      "naM": 0.12,
+      "ctM": 6e-6,
+      "tm": 65.0
+    },
+    {
+      "table": "S2",
+      "seq": "AACGCGCGTAGAGTGGCCGCAA",
+      "naM": 0.12,
+      "ctM": 6e-6,
+      "tm": 77.3
+    },
+    {
+      "table": "S2",
+      "seq": "AATATATATAGAGTGGCCGCAA",
+      "naM": 0.12,
+      "ctM": 6e-6,
+      "tm": 65.2
+    },
+    {
+      "table": "S2",
+      "seq": "ACTGATTAGGATCCATATGTCA",
+      "naM": 0.12,
+      "ctM": 5e-6,
+      "tm": 58.3
+    },
+    {
+      "table": "S2",
+      "seq": "ATAAAAATGAATTCATTTTTAT",
+      "naM": 0.12,
+      "ctM": 7e-6,
+      "tm": 52.8
+    },
+    {
+      "table": "S2",
+      "seq": "ATACGCGAGGATCCAGCGCAAT",
+      "naM": 0.12,
+      "ctM": 4e-6,
+      "tm": 71.1
+    },
+    {
+      "table": "S2",
+      "seq": "ATATATATGAATTCATATATAT",
+      "naM": 0.12,
+      "ctM": 6e-6,
+      "tm": 48.9
+    },
+    {
+      "table": "S2",
+      "seq": "GCGGATTAGGATCCATATCGCG",
+      "naM": 0.12,
+      "ctM": 4e-6,
+      "tm": 65.4
+    },
+    {
+      "table": "S2",
+      "seq": "AATATATATAGAGTAATTATAA",
+      "naM": 0.12,
+      "ctM": 5e-6,
+      "tm": 45.1
+    },
+    {
+      "table": "S2",
+      "seq": "AACGCGCGTGAATTCTGGCCGCAA",
+      "naM": 0.12,
+      "ctM": 6e-6,
+      "tm": 75.8
+    },
+    {
+      "table": "S2",
+      "seq": "GATATAGCAAAATTCTAAGTTAATA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 49.1
+    },
+    {
+      "table": "S2",
+      "seq": "GATATAGCAAAATTCTAAGTTAATA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 53.5
+    },
+    {
+      "table": "S2",
+      "seq": "GATATAGCAAAATTCTAAGTTAATA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 57.7
+    },
+    {
+      "table": "S2",
+      "seq": "GATATAGCAAAATTCTAAGTTAATA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 63.3
+    },
+    {
+      "table": "S2",
+      "seq": "GATATAGCAAAATTCTAAGTTAATA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 66.1
+    },
+    {
+      "table": "S2",
+      "seq": "GTTCTATACTCTTGAAGTTGATTAC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 52.7
+    },
+    {
+      "table": "S2",
+      "seq": "GTTCTATACTCTTGAAGTTGATTAC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 56.1
+    },
+    {
+      "table": "S2",
+      "seq": "GTTCTATACTCTTGAAGTTGATTAC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 60.6
+    },
+    {
+      "table": "S2",
+      "seq": "GTTCTATACTCTTGAAGTTGATTAC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 66.1
+    },
+    {
+      "table": "S2",
+      "seq": "GTTCTATACTCTTGAAGTTGATTAC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 67.7
+    },
+    {
+      "table": "S2",
+      "seq": "CCCTGCACTTTAACTGAATTGTTTA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 57.4
+    },
+    {
+      "table": "S2",
+      "seq": "CCCTGCACTTTAACTGAATTGTTTA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 61.4
+    },
+    {
+      "table": "S2",
+      "seq": "CCCTGCACTTTAACTGAATTGTTTA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 65.6
+    },
+    {
+      "table": "S2",
+      "seq": "TAACCATACTGAATACCTTTTGACG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 56.5
+    },
+    {
+      "table": "S2",
+      "seq": "TAACCATACTGAATACCTTTTGACG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 60.2
+    },
+    {
+      "table": "S2",
+      "seq": "TAACCATACTGAATACCTTTTGACG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 68.9
+    },
+    {
+      "table": "S2",
+      "seq": "TCCACACGGTAGTAAAATTAGGCTT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 59.3
+    },
+    {
+      "table": "S2",
+      "seq": "TCCACACGGTAGTAAAATTAGGCTT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 63.1
+    },
+    {
+      "table": "S2",
+      "seq": "TCCACACGGTAGTAAAATTAGGCTT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 73.8
+    },
+    {
+      "table": "S2",
+      "seq": "TTCCAAAAGGAGTTATGAGTTGCGA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 59.1
+    },
+    {
+      "table": "S2",
+      "seq": "TTCCAAAAGGAGTTATGAGTTGCGA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 67.2
+    },
+    {
+      "table": "S2",
+      "seq": "TTCCAAAAGGAGTTATGAGTTGCGA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 71.6
+    },
+    {
+      "table": "S2",
+      "seq": "AATATCTCTCATGCGCCAAGCTACA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 62.1
+    },
+    {
+      "table": "S2",
+      "seq": "AATATCTCTCATGCGCCAAGCTACA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 70.3
+    },
+    {
+      "table": "S2",
+      "seq": "AATATCTCTCATGCGCCAAGCTACA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 76.5
+    },
+    {
+      "table": "S2",
+      "seq": "TAGTATATCGCAGCATCATACAGGC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 61.2
+    },
+    {
+      "table": "S2",
+      "seq": "TAGTATATCGCAGCATCATACAGGC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 72.8
+    },
+    {
+      "table": "S2",
+      "seq": "TAGTATATCGCAGCATCATACAGGC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 75.0
+    },
+    {
+      "table": "S2",
+      "seq": "TGGATTCTACTCAACCTTAGTCTGG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 63.1
+    },
+    {
+      "table": "S2",
+      "seq": "TGGATTCTACTCAACCTTAGTCTGG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 67.1
+    },
+    {
+      "table": "S2",
+      "seq": "TGGATTCTACTCAACCTTAGTCTGG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 71.3
+    },
+    {
+      "table": "S2",
+      "seq": "CGGAATCCATGTTACTTCGGCTATC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 64.7
+    },
+    {
+      "table": "S2",
+      "seq": "CGGAATCCATGTTACTTCGGCTATC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 68.7
+    },
+    {
+      "table": "S2",
+      "seq": "CGGAATCCATGTTACTTCGGCTATC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 74.8
+    },
+    {
+      "table": "S2",
+      "seq": "CTGGTCTGGATCTGAGAACTTCAGG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 65.8
+    },
+    {
+      "table": "S2",
+      "seq": "CTGGTCTGGATCTGAGAACTTCAGG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 74.2
+    },
+    {
+      "table": "S2",
+      "seq": "CTGGTCTGGATCTGAGAACTTCAGG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 75.6
+    },
+    {
+      "table": "S2",
+      "seq": "ACAGCGAATGGACCTACGTGGCCTT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 76.0
+    },
+    {
+      "table": "S2",
+      "seq": "ACAGCGAATGGACCTACGTGGCCTT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 79.4
+    },
+    {
+      "table": "S2",
+      "seq": "ACAGCGAATGGACCTACGTGGCCTT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 81.0
+    },
+    {
+      "table": "S2",
+      "seq": "AGCAAGTCGAGCAGGGCCTACGTTT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 68.3
+    },
+    {
+      "table": "S2",
+      "seq": "AGCAAGTCGAGCAGGGCCTACGTTT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 72.6
+    },
+    {
+      "table": "S2",
+      "seq": "AGCAAGTCGAGCAGGGCCTACGTTT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 76.3
+    },
+    {
+      "table": "S2",
+      "seq": "AGCAAGTCGAGCAGGGCCTACGTTT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 80.0
+    },
+    {
+      "table": "S2",
+      "seq": "GCGAGCGACAGGTTACTTGGCTGAT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 67.0
+    },
+    {
+      "table": "S2",
+      "seq": "GCGAGCGACAGGTTACTTGGCTGAT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 70.8
+    },
+    {
+      "table": "S2",
+      "seq": "GCGAGCGACAGGTTACTTGGCTGAT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 78.6
+    },
+    {
+      "table": "S2",
+      "seq": "GCGAGCGACAGGTTACTTGGCTGAT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 80.1
+    },
+    {
+      "table": "S2",
+      "seq": "AAAGGTGTCGCGGAGAGTCGTGCTG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 69.6
+    },
+    {
+      "table": "S2",
+      "seq": "AAAGGTGTCGCGGAGAGTCGTGCTG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 73.6
+    },
+    {
+      "table": "S2",
+      "seq": "AAAGGTGTCGCGGAGAGTCGTGCTG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 77.4
+    },
+    {
+      "table": "S2",
+      "seq": "AAAGGTGTCGCGGAGAGTCGTGCTG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 82.4
+    },
+    {
+      "table": "S2",
+      "seq": "ATGGGTGGGAGCCTCGGTAGCAGCC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 70.7
+    },
+    {
+      "table": "S2",
+      "seq": "ATGGGTGGGAGCCTCGGTAGCAGCC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 78.2
+    },
+    {
+      "table": "S2",
+      "seq": "ATGGGTGGGAGCCTCGGTAGCAGCC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 81.6
+    },
+    {
+      "table": "S2",
+      "seq": "ATGGGTGGGAGCCTCGGTAGCAGCC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 83.4
+    },
+    {
+      "table": "S2",
+      "seq": "CAGTGGGCTCCTGGGCGTGCTGGTC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 75.6
+    },
+    {
+      "table": "S2",
+      "seq": "CAGTGGGCTCCTGGGCGTGCTGGTC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 79.2
+    },
+    {
+      "table": "S2",
+      "seq": "CAGTGGGCTCCTGGGCGTGCTGGTC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 82.6
+    },
+    {
+      "table": "S2",
+      "seq": "CAGTGGGCTCCTGGGCGTGCTGGTC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 83.4
+    },
+    {
+      "table": "S2",
+      "seq": "ACGGGTCCCCGCACCGCACCGCCAG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 76.8
+    },
+    {
+      "table": "S2",
+      "seq": "ACGGGTCCCCGCACCGCACCGCCAG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 79.9
+    },
+    {
+      "table": "S2",
+      "seq": "ACGGGTCCCCGCACCGCACCGCCAG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 84.0
+    },
+    {
+      "table": "S2",
+      "seq": "ACGGGTCCCCGCACCGCACCGCCAG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 87.1
+    },
+    {
+      "table": "S2",
+      "seq": "ACGGGTCCCCGCACCGCACCGCCAG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 88.3
+    },
+    {
+      "table": "S2",
+      "seq": "CAGCAGCAGCAGCAGCAGCAGCAGCAGCAG",
+      "naM": 0.15,
+      "ctM": 0.0001,
+      "tm": 83.0
+    },
+    {
+      "table": "S2",
+      "seq": "GACGACGACGACGACGACGACGACGACGAC",
+      "naM": 0.15,
+      "ctM": 0.0001,
+      "tm": 83.0
+    },
+    {
+      "table": "S2",
+      "seq": "ATTGATATCCTTTTCTATTCATCTTTCATT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 53.5
+    },
+    {
+      "table": "S2",
+      "seq": "ATTGATATCCTTTTCTATTCATCTTTCATT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 58.3
+    },
+    {
+      "table": "S2",
+      "seq": "ATTGATATCCTTTTCTATTCATCTTTCATT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 62.3
+    },
+    {
+      "table": "S2",
+      "seq": "ATTGATATCCTTTTCTATTCATCTTTCATT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 68.6
+    },
+    {
+      "table": "S2",
+      "seq": "ATTGATATCCTTTTCTATTCATCTTTCATT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 70.4
+    },
+    {
+      "table": "S2",
+      "seq": "AAAGTACATCAACATAGAGAATTGCATTTC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 58.3
+    },
+    {
+      "table": "S2",
+      "seq": "AAAGTACATCAACATAGAGAATTGCATTTC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 61.9
+    },
+    {
+      "table": "S2",
+      "seq": "AAAGTACATCAACATAGAGAATTGCATTTC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 66.1
+    },
+    {
+      "table": "S2",
+      "seq": "AAAGTACATCAACATAGAGAATTGCATTTC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 71.3
+    },
+    {
+      "table": "S2",
+      "seq": "AAAGTACATCAACATAGAGAATTGCATTTC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 73.2
+    },
+    {
+      "table": "S2",
+      "seq": "CTTAAGATATGAGAACTTCAACTAATGTGT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 56.8
+    },
+    {
+      "table": "S2",
+      "seq": "CTTAAGATATGAGAACTTCAACTAATGTGT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 61.3
+    },
+    {
+      "table": "S2",
+      "seq": "CTTAAGATATGAGAACTTCAACTAATGTGT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 64.9
+    },
+    {
+      "table": "S2",
+      "seq": "CTTAAGATATGAGAACTTCAACTAATGTGT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 70.5
+    },
+    {
+      "table": "S2",
+      "seq": "CTTAAGATATGAGAACTTCAACTAATGTGT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 71.8
+    },
+    {
+      "table": "S2",
+      "seq": "CTCAACTTGCGGTAAATAAATCGCTTAATC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 60.9
+    },
+    {
+      "table": "S2",
+      "seq": "CTCAACTTGCGGTAAATAAATCGCTTAATC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 64.8
+    },
+    {
+      "table": "S2",
+      "seq": "CTCAACTTGCGGTAAATAAATCGCTTAATC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 68.7
+    },
+    {
+      "table": "S2",
+      "seq": "CTCAACTTGCGGTAAATAAATCGCTTAATC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 74.4
+    },
+    {
+      "table": "S2",
+      "seq": "TATTGAGAACAAGTGTCCGATTAGCAGAAA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 61.3
+    },
+    {
+      "table": "S2",
+      "seq": "TATTGAGAACAAGTGTCCGATTAGCAGAAA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 65.4
+    },
+    {
+      "table": "S2",
+      "seq": "TATTGAGAACAAGTGTCCGATTAGCAGAAA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 74.8
+    },
+    {
+      "table": "S2",
+      "seq": "TATTGAGAACAAGTGTCCGATTAGCAGAAA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 76.4
+    },
+    {
+      "table": "S2",
+      "seq": "AACCTGCAACATGGAGTTTTTGTCTCATGC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 64.5
+    },
+    {
+      "table": "S2",
+      "seq": "AACCTGCAACATGGAGTTTTTGTCTCATGC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 68.3
+    },
+    {
+      "table": "S2",
+      "seq": "AACCTGCAACATGGAGTTTTTGTCTCATGC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 72.5
+    },
+    {
+      "table": "S2",
+      "seq": "AACCTGCAACATGGAGTTTTTGTCTCATGC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 77.7
+    },
+    {
+      "table": "S2",
+      "seq": "AACCTGCAACATGGAGTTTTTGTCTCATGC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 78.7
+    },
+    {
+      "table": "S2",
+      "seq": "GTTCACGTCCGAAAGCTCGAAAAAGGATAC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 64.3
+    },
+    {
+      "table": "S2",
+      "seq": "GTTCACGTCCGAAAGCTCGAAAAAGGATAC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 68.2
+    },
+    {
+      "table": "S2",
+      "seq": "GTTCACGTCCGAAAGCTCGAAAAAGGATAC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 72.1
+    },
+    {
+      "table": "S2",
+      "seq": "GTTCACGTCCGAAAGCTCGAAAAAGGATAC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 77.1
+    },
+    {
+      "table": "S2",
+      "seq": "GTTCACGTCCGAAAGCTCGAAAAAGGATAC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 78.7
+    },
+    {
+      "table": "S2",
+      "seq": "AGTCTGGTCTGGATCTGAGAACTTCAGGCT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 66.3
+    },
+    {
+      "table": "S2",
+      "seq": "AGTCTGGTCTGGATCTGAGAACTTCAGGCT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 70.4
+    },
+    {
+      "table": "S2",
+      "seq": "TCGGAGAAATCACTGAGCTGCCTGAGAAGA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 66.3
+    },
+    {
+      "table": "S2",
+      "seq": "TCGGAGAAATCACTGAGCTGCCTGAGAAGA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 70.4
+    },
+    {
+      "table": "S2",
+      "seq": "TCGGAGAAATCACTGAGCTGCCTGAGAAGA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 80.9
+    },
+    {
+      "table": "S2",
+      "seq": "CTTCAACGGATCAGGTAGGACTGTGGTGGG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 67.6
+    },
+    {
+      "table": "S2",
+      "seq": "CTTCAACGGATCAGGTAGGACTGTGGTGGG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 74.7
+    },
+    {
+      "table": "S2",
+      "seq": "CTTCAACGGATCAGGTAGGACTGTGGTGGG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 78.8
+    },
+    {
+      "table": "S2",
+      "seq": "ACGCCCACAGGATTAGGCTGGCCCACATTG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 71.3
+    },
+    {
+      "table": "S2",
+      "seq": "ACGCCCACAGGATTAGGCTGGCCCACATTG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 78.5
+    },
+    {
+      "table": "S2",
+      "seq": "ACGCCCACAGGATTAGGCTGGCCCACATTG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 84.0
+    },
+    {
+      "table": "S2",
+      "seq": "GTTATTCCGCAGTCCGATGGCAGCAGGCTC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 70.6
+    },
+    {
+      "table": "S2",
+      "seq": "GTTATTCCGCAGTCCGATGGCAGCAGGCTC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 82.4
+    },
+    {
+      "table": "S2",
+      "seq": "GTTATTCCGCAGTCCGATGGCAGCAGGCTC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 84.1
+    },
+    {
+      "table": "S2",
+      "seq": "TCAGTAGGCGTGACGCAGAGCTGGCGATGG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 75.7
+    },
+    {
+      "table": "S2",
+      "seq": "TCAGTAGGCGTGACGCAGAGCTGGCGATGG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 79.3
+    },
+    {
+      "table": "S2",
+      "seq": "TCAGTAGGCGTGACGCAGAGCTGGCGATGG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 83.3
+    },
+    {
+      "table": "S2",
+      "seq": "CGCGCCACGTGTGATCTACAGCCGTTCGGC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 76.3
+    },
+    {
+      "table": "S2",
+      "seq": "CGCGCCACGTGTGATCTACAGCCGTTCGGC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 79.5
+    },
+    {
+      "table": "S2",
+      "seq": "CGCGCCACGTGTGATCTACAGCCGTTCGGC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 84.5
+    },
+    {
+      "table": "S2",
+      "seq": "GACCTGACGTGGACCGCTCCTGGGCGTGGT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 74.4
+    },
+    {
+      "table": "S2",
+      "seq": "GACCTGACGTGGACCGCTCCTGGGCGTGGT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 78.4
+    },
+    {
+      "table": "S2",
+      "seq": "GACCTGACGTGGACCGCTCCTGGGCGTGGT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 85.2
+    },
+    {
+      "table": "S2",
+      "seq": "GACCTGACGTGGACCGCTCCTGGGCGTGGT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 86.4
+    },
+    {
+      "table": "S2",
+      "seq": "GCCCCTCCACTGGCCGACGGCAGCAGGCTC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 76.3
+    },
+    {
+      "table": "S2",
+      "seq": "GCCCCTCCACTGGCCGACGGCAGCAGGCTC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 79.8
+    },
+    {
+      "table": "S2",
+      "seq": "GCCCCTCCACTGGCCGACGGCAGCAGGCTC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 83.6
+    },
+    {
+      "table": "S2",
+      "seq": "GCCCCTCCACTGGCCGACGGCAGCAGGCTC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 87.1
+    },
+    {
+      "table": "S2",
+      "seq": "GCCCCTCCACTGGCCGACGGCAGCAGGCTC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 87.7
+    },
+    {
+      "table": "S2",
+      "seq": "CGCCGCTGCCGACTGGAGGAGCGCGGGACG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 88.6
+    },
+    {
+      "table": "S3",
+      "seq": "TACTAACATTAACTA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 35.3
+    },
+    {
+      "table": "S3",
+      "seq": "TACTAACATTAACTA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 40.4
+    },
+    {
+      "table": "S3",
+      "seq": "TACTAACATTAACTA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 44.1
+    },
+    {
+      "table": "S3",
+      "seq": "TACTAACATTAACTA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 49.3
+    },
+    {
+      "table": "S3",
+      "seq": "TACTAACATTAACTA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 51.1
+    },
+    {
+      "table": "S3",
+      "seq": "ATACTTACTGATTAG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 38.1
+    },
+    {
+      "table": "S3",
+      "seq": "ATACTTACTGATTAG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 41.4
+    },
+    {
+      "table": "S3",
+      "seq": "ATACTTACTGATTAG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 45.0
+    },
+    {
+      "table": "S3",
+      "seq": "ATACTTACTGATTAG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 49.9
+    },
+    {
+      "table": "S3",
+      "seq": "ATACTTACTGATTAG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 51.5
+    },
+    {
+      "table": "S3",
+      "seq": "GTACACTGTCTTATA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 41.0
+    },
+    {
+      "table": "S3",
+      "seq": "GTACACTGTCTTATA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 44.8
+    },
+    {
+      "table": "S3",
+      "seq": "GTACACTGTCTTATA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 48.3
+    },
+    {
+      "table": "S3",
+      "seq": "GTACACTGTCTTATA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 52.9
+    },
+    {
+      "table": "S3",
+      "seq": "GTACACTGTCTTATA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 54.8
+    },
+    {
+      "table": "S3",
+      "seq": "GTATGAGAGACTTTA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 39.9
+    },
+    {
+      "table": "S3",
+      "seq": "GTATGAGAGACTTTA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 44.2
+    },
+    {
+      "table": "S3",
+      "seq": "GTATGAGAGACTTTA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 47.9
+    },
+    {
+      "table": "S3",
+      "seq": "GTATGAGAGACTTTA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 53.3
+    },
+    {
+      "table": "S3",
+      "seq": "GTATGAGAGACTTTA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 55.4
+    },
+    {
+      "table": "S3",
+      "seq": "TTCTACCTATGTGAT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 40.6
+    },
+    {
+      "table": "S3",
+      "seq": "TTCTACCTATGTGAT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 44.6
+    },
+    {
+      "table": "S3",
+      "seq": "TTCTACCTATGTGAT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 48.1
+    },
+    {
+      "table": "S3",
+      "seq": "TTCTACCTATGTGAT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 52.3
+    },
+    {
+      "table": "S3",
+      "seq": "TTCTACCTATGTGAT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 53.7
+    },
+    {
+      "table": "S3",
+      "seq": "AGTAGTAATCACACC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 44.3
+    },
+    {
+      "table": "S3",
+      "seq": "AGTAGTAATCACACC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 47.8
+    },
+    {
+      "table": "S3",
+      "seq": "AGTAGTAATCACACC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 51.6
+    },
+    {
+      "table": "S3",
+      "seq": "AGTAGTAATCACACC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 56.2
+    },
+    {
+      "table": "S3",
+      "seq": "AGTAGTAATCACACC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 57.1
+    },
+    {
+      "table": "S3",
+      "seq": "ACGACAGGTTTACCA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 47.8
+    },
+    {
+      "table": "S3",
+      "seq": "ACGACAGGTTTACCA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 51.2
+    },
+    {
+      "table": "S3",
+      "seq": "ACGACAGGTTTACCA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 55.5
+    },
+    {
+      "table": "S3",
+      "seq": "ACGACAGGTTTACCA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 59.8
+    },
+    {
+      "table": "S3",
+      "seq": "ACGACAGGTTTACCA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 61.3
+    },
+    {
+      "table": "S3",
+      "seq": "CTTTCATGTCCGCAT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 49.9
+    },
+    {
+      "table": "S3",
+      "seq": "CTTTCATGTCCGCAT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 53.9
+    },
+    {
+      "table": "S3",
+      "seq": "CTTTCATGTCCGCAT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 57.1
+    },
+    {
+      "table": "S3",
+      "seq": "CTTTCATGTCCGCAT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 61.4
+    },
+    {
+      "table": "S3",
+      "seq": "CTTTCATGTCCGCAT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 62.8
+    },
+    {
+      "table": "S3",
+      "seq": "TGGATGTGTGAACAC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 46.5
+    },
+    {
+      "table": "S3",
+      "seq": "TGGATGTGTGAACAC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 51.6
+    },
+    {
+      "table": "S3",
+      "seq": "TGGATGTGTGAACAC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 54.6
+    },
+    {
+      "table": "S3",
+      "seq": "TGGATGTGTGAACAC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 59.1
+    },
+    {
+      "table": "S3",
+      "seq": "TGGATGTGTGAACAC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 60.4
+    },
+    {
+      "table": "S3",
+      "seq": "ACCCCGCAATACATG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 51.3
+    },
+    {
+      "table": "S3",
+      "seq": "ACCCCGCAATACATG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 55.2
+    },
+    {
+      "table": "S3",
+      "seq": "ACCCCGCAATACATG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 58.5
+    },
+    {
+      "table": "S3",
+      "seq": "ACCCCGCAATACATG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 62.4
+    },
+    {
+      "table": "S3",
+      "seq": "ACCCCGCAATACATG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 62.9
+    },
+    {
+      "table": "S3",
+      "seq": "GCAGTGGATGTGAGA",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 51.2
+    },
+    {
+      "table": "S3",
+      "seq": "GCAGTGGATGTGAGA",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 54.8
+    },
+    {
+      "table": "S3",
+      "seq": "GCAGTGGATGTGAGA",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 58.0
+    },
+    {
+      "table": "S3",
+      "seq": "GCAGTGGATGTGAGA",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 61.7
+    },
+    {
+      "table": "S3",
+      "seq": "GCAGTGGATGTGAGA",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 63.3
+    },
+    {
+      "table": "S3",
+      "seq": "GGTCCTTACTTGGTG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 47.8
+    },
+    {
+      "table": "S3",
+      "seq": "GGTCCTTACTTGGTG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 51.6
+    },
+    {
+      "table": "S3",
+      "seq": "GGTCCTTACTTGGTG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 55.1
+    },
+    {
+      "table": "S3",
+      "seq": "GGTCCTTACTTGGTG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 59.1
+    },
+    {
+      "table": "S3",
+      "seq": "GGTCCTTACTTGGTG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 60.3
+    },
+    {
+      "table": "S3",
+      "seq": "CGCCTCATGCTCATC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 52.8
+    },
+    {
+      "table": "S3",
+      "seq": "CGCCTCATGCTCATC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 56.7
+    },
+    {
+      "table": "S3",
+      "seq": "CGCCTCATGCTCATC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 60.1
+    },
+    {
+      "table": "S3",
+      "seq": "CGCCTCATGCTCATC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 63.6
+    },
+    {
+      "table": "S3",
+      "seq": "CGCCTCATGCTCATC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 65.8
+    },
+    {
+      "table": "S3",
+      "seq": "AAATAGCCGGGCCGC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 59.0
+    },
+    {
+      "table": "S3",
+      "seq": "AAATAGCCGGGCCGC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 62.2
+    },
+    {
+      "table": "S3",
+      "seq": "AAATAGCCGGGCCGC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 65.3
+    },
+    {
+      "table": "S3",
+      "seq": "AAATAGCCGGGCCGC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 69.0
+    },
+    {
+      "table": "S3",
+      "seq": "AAATAGCCGGGCCGC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 70.4
+    },
+    {
+      "table": "S3",
+      "seq": "CCAGCCAGTCTCTCC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 54.1
+    },
+    {
+      "table": "S3",
+      "seq": "CCAGCCAGTCTCTCC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 58.0
+    },
+    {
+      "table": "S3",
+      "seq": "CCAGCCAGTCTCTCC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 61.5
+    },
+    {
+      "table": "S3",
+      "seq": "CCAGCCAGTCTCTCC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 65.1
+    },
+    {
+      "table": "S3",
+      "seq": "CCAGCCAGTCTCTCC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 66.7
+    },
+    {
+      "table": "S3",
+      "seq": "GACGACAAGACCGCG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 57.9
+    },
+    {
+      "table": "S3",
+      "seq": "GACGACAAGACCGCG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 61.5
+    },
+    {
+      "table": "S3",
+      "seq": "GACGACAAGACCGCG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 64.4
+    },
+    {
+      "table": "S3",
+      "seq": "GACGACAAGACCGCG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 67.6
+    },
+    {
+      "table": "S3",
+      "seq": "GACGACAAGACCGCG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 68.6
+    },
+    {
+      "table": "S3",
+      "seq": "CAGCCTCGTCGCAGC",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 60.8
+    },
+    {
+      "table": "S3",
+      "seq": "CAGCCTCGTCGCAGC",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 64.1
+    },
+    {
+      "table": "S3",
+      "seq": "CAGCCTCGTCGCAGC",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 67.4
+    },
+    {
+      "table": "S3",
+      "seq": "CAGCCTCGTCGCAGC",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 70.1
+    },
+    {
+      "table": "S3",
+      "seq": "CAGCCTCGTCGCAGC",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 72.0
+    },
+    {
+      "table": "S3",
+      "seq": "CTCGCGGTCGAAGCG",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 61.5
+    },
+    {
+      "table": "S3",
+      "seq": "CTCGCGGTCGAAGCG",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 64.6
+    },
+    {
+      "table": "S3",
+      "seq": "CTCGCGGTCGAAGCG",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 67.1
+    },
+    {
+      "table": "S3",
+      "seq": "CTCGCGGTCGAAGCG",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 70.0
+    },
+    {
+      "table": "S3",
+      "seq": "CTCGCGGTCGAAGCG",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 70.7
+    },
+    {
+      "table": "S3",
+      "seq": "GCGTCGGTCCGGGCT",
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 64.9
+    },
+    {
+      "table": "S3",
+      "seq": "GCGTCGGTCCGGGCT",
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 67.7
+    },
+    {
+      "table": "S3",
+      "seq": "GCGTCGGTCCGGGCT",
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 70.5
+    },
+    {
+      "table": "S3",
+      "seq": "GCGTCGGTCCGGGCT",
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 73.9
+    },
+    {
+      "table": "S3",
+      "seq": "GCGTCGGTCCGGGCT",
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 74.1
+    }
+  ]
+}
