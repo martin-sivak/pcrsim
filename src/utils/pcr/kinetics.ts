@@ -21,7 +21,8 @@
 // Per cycle, the probability that a denatured strand is copied is
 //   p = capture(θ) · f_ext · f_comp · f_cap · f_Mg · q
 // - θ: equilibrium fraction of priming sites occupied at the annealing
-//   temperature, from competing equilibria on the site:
+//   temperature of that cycle (touchdown schedules lower it stepwise), from
+//   competing equilibria on the site:
 //     θ = x / (1 + K_s + x),  x = K_p·[free primer]
 //   K_p from the nearest-neighbour duplex (nn.ts); K_s = e^(−ΔG/RT) of
 //   template secondary structure covering the site (template.ts); [free
@@ -158,6 +159,20 @@ export interface Protocol {
   extendC: number;
   extendS: number;
   cycles: number;
+  /**
+   * Touchdown: start annealing at startC and lower it by stepC every
+   * `everyCycles` cycles until annealC is reached (Don et al. 1991 Nucleic
+   * Acids Res 19:4008).
+   */
+  touchdown?: { startC: number; stepC: number; everyCycles: number } | null;
+}
+
+/** Annealing temperature in cycle c (1-based), honouring a touchdown schedule */
+export function annealAt(pr: Protocol, c: number): number {
+  const td = pr.touchdown;
+  if (!td || td.startC <= pr.annealC || td.stepC <= 0) return pr.annealC;
+  const steps = Math.floor((c - 1) / Math.max(1, Math.round(td.everyCycles)));
+  return Math.max(pr.annealC, td.startC - steps * td.stepC);
 }
 
 export interface Reaction {
@@ -402,7 +417,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
   const longA = new Array<number>(n).fill(0); // long products made by primer A
   const longB = new Array<number>(n).fill(0);
   const T0 = input.templateCopies;
-  const anneal = pr.annealC;
+  let anneal = pr.annealC;
   const dntpRef = 200 / (DNTP_KM_UM + 200);
 
   const freeMgMm = () =>
@@ -470,6 +485,8 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
   for (let c = 1; c <= pr.cycles; c++) {
     // ---- Denaturation: heat inactivation of the polymerase ----------------------
     activity *= Math.exp(-kInact * (pr.denatureS / 60));
+
+    anneal = annealAt(pr, c);
 
     // ---- Chemistry state this cycle -------------------------------------------
     mgFree = freeMgMm();
