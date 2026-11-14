@@ -1127,7 +1127,8 @@
                 ng(gradientBest.targetNg)
               }}
               target, {{ ng(gradientBest.otherNg) }} other products) — the
-              highest target yield where other products stay below 10 % of it.
+              highest temperature that keeps ≥ 80 % of the best target yield,
+              with other products below 10 % of the target.
             </p>
             <p class="text-muted m-0 text-[13px]">
               Each lane is the same reaction at one annealing temperature, as on
@@ -2526,12 +2527,15 @@ const gradientSeries = computed<XYSeries[]>(() => {
 const gradientBest = computed(() => {
   const g = gradient.value;
   if (!g?.length) return null;
-  // highest target yield among lanes where other products stay below 10 % of it
-  const clean = g.filter(
-    (l) => l.targetNg > 0 && l.otherNg <= 0.1 * l.targetNg,
-  );
-  const pool = clean.length ? clean : g;
-  return pool.reduce((a, b) => (b.targetNg > a.targetNg ? b : a));
+  // Highest temperature that keeps ≥ 80 % of the best target yield while other
+  // products stay below 10 % of the target: once yield is adequate, favour
+  // stringency (the usual way a gradient is read).
+  const max = Math.max(...g.map((l) => l.targetNg));
+  if (!(max > 0)) return null;
+  const strong = g.filter((l) => l.targetNg >= 0.8 * max);
+  const clean = strong.filter((l) => l.otherNg <= 0.1 * l.targetNg);
+  const pool = clean.length ? clean : strong;
+  return pool.reduce((a, b) => (b.annealC > a.annealC ? b : a));
 });
 const gelAria = computed(() => {
   const ps = visibleProducts.value.filter(
@@ -2828,7 +2832,12 @@ pre.wrap {
 
 .how {
   gap: 12px;
-  max-width: 880px;
+}
+/* box spans the full content width; running text keeps one readable measure */
+.how > p,
+.how > ul,
+.how > h3 {
+  max-width: 980px;
 }
 .how h3 {
   margin: 14px 0 0;

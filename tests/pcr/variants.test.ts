@@ -127,16 +127,13 @@ describe("multiplex", () => {
   });
 
   it("a dominant target starves the other late in the run", () => {
-    const share = (a: number) => {
-      const r = duplex({ template: mix(a), templateAmount: 1e6 });
-      const g = r.products.find(
+    // GAPDH's yield when its template is 50 % vs 5 % of the mix: ACTB takes
+    // the shared polymerase and dNTPs
+    const gapdhYield = (actbShare: number) =>
+      duplex({ template: mix(actbShare), templateAmount: 1e6 }).products.find(
         (p) => p.kind === "target" && p.pair === 1,
       )!.massNg;
-      return g;
-    };
-    // GAPDH input drops 10× (from 50 % to 5 % of the mix), but its yield drops less,
-    // and ACTB grows: shared polymerase/dNTP competition
-    expect(share(0.95)).toBeLessThan(share(0.5));
+    expect(gapdhYield(0.95)).toBeLessThan(gapdhYield(0.5));
   });
 
   it("primer limitation of the dominant pair rebalances yields", () => {
