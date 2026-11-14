@@ -10,7 +10,8 @@
 // Per cycle, the probability that a strand is copied is
 //   p = capture(θ) · f_ext · f_comp · f_cap · q
 // - θ: equilibrium fraction of priming sites occupied at the annealing
-//   temperature (two-state nearest-neighbour model, nn.ts).
+//   temperature (two-state nearest-neighbour model, nn.ts), times the
+//   fraction of primer not folded into a hairpin at that temperature.
 // - capture(θ) = 1 − exp(−k_cap · θ · t_anneal): a bound primer is extended
 //   (and so trapped) at rate k_cap. ASSUMED k_cap = 0.5 s⁻¹. This makes
 //   priming tolerant of annealing a few °C above Tm, as seen in practice.
@@ -130,7 +131,11 @@ export interface AmpliconSpec {
 }
 
 export interface KineticsInput {
-  primers: { seq: string; params: DuplexParams }[];
+  /**
+   * `unfolded`: fraction of each primer not held in a hairpin at the
+   * annealing temperature (two-state, 1/(1 + e^(−ΔG_hairpin/RT))).
+   */
+  primers: { seq: string; params: DuplexParams; unfolded?: number }[];
   amplicons: AmpliconSpec[];
   templateCopies: number;
   /** Length of the template molecule, for dsDNA mass (inhibition) */
@@ -263,8 +268,10 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
 
   const capture = (theta: number) =>
     1 - Math.exp(-K_CAPTURE * theta * pr.annealS);
+  // Primers folded into a hairpin cannot bind template (competing equilibria)
   const thetaAt = (p: DuplexParams, primerIdx: number, tC: number) =>
-    fractionBound(p, tC, salt, Math.max(toM(primers[primerIdx]!), 1e-15));
+    fractionBound(p, tC, salt, Math.max(toM(primers[primerIdx]!), 1e-15)) *
+    (input.primers[primerIdx]!.unfolded ?? 1);
   // Fraction of primer A held in a 3'-overlapping dimer with primer B (B in excess)
   const thetaDimer = (p: DuplexParams, partner: number, tC: number) =>
     fractionBound(p, tC, salt, Math.max(toM(primers[partner]!), 1e-15));

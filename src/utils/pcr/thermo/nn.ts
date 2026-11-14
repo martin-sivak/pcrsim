@@ -18,6 +18,12 @@
 // - Tm for non-self-complementary duplexes uses C_T/4 and for
 //   self-complementary ones C_T (SantaLucia 1998, eq. 3), the convention used
 //   by Primer3, so values are comparable with Primer3 and IDT tools.
+// - DMSO: Tm − 0.75 °C per % (v/v), von Ahsen et al. (2001) Clin Chem
+//   47:1956 (SE 1.76 °C over 217 duplexes with the NN model). Applied as a
+//   shift of the final Tm, as in that paper.
+// - Betaine: no validated oligonucleotide Tm correction exists (Rees et al.
+//   1993 Biochemistry 32:137 only establish isostability at 5.2 M), so it is
+//   not modelled.
 // =============================================================================
 
 import { gcFraction, isSelfComplementary } from "../sequence";
@@ -74,7 +80,12 @@ export interface SaltConditions {
   oligoNm: number;
   /** "owczarzy2008" (default) or "santalucia1998" (Primer3 default settings) */
   method?: "owczarzy2008" | "santalucia1998";
+  /** DMSO, % (v/v) */
+  dmsoPct?: number;
 }
+
+/** von Ahsen et al. 2001 */
+export const DMSO_TM_PER_PCT = 0.75;
 
 export const DEFAULT_SALT: SaltConditions = {
   monovalentMm: 50,
@@ -105,48 +116,6 @@ export function nnParams(seq: string): DuplexParams {
   const selfComplementary = isSelfComplementary(seq);
   if (selfComplementary) dS += SYMMETRY_DS;
   return { dH, dS, length: seq.length, gc: gcFraction(seq), selfComplementary };
-}
-
-/**
- * Approximate ΔH/ΔS for a primer bound to a site with mismatches.
- * `site` is the sequence the primer would match perfectly (same orientation).
- * Stacks that touch a mismatched pair are omitted and unpaired terminal bases
- * are treated as unpaired overhangs. This ignores mismatch and dangling-end
- * parameters (SantaLucia & Hicks 2004), so it is a coarse approximation; it
- * returns null if no stack is paired.
- */
-export function alignedParams(
-  primer: string,
-  site: string,
-): DuplexParams | null {
-  const n = primer.length;
-  const match = (i: number) =>
-    primer[i] === site[i] && "ACGT".includes(primer[i]!);
-  let first = 0;
-  while (first < n && !match(first)) first++;
-  let last = n - 1;
-  while (last >= 0 && !match(last)) last--;
-  if (last - first < 1) return null;
-  let dH = 0;
-  let dS = 0;
-  let pairs = 0;
-  let gc = 0;
-  for (let i = first; i <= last; i++) {
-    if (match(i)) {
-      pairs++;
-      if (primer[i] === "G" || primer[i] === "C") gc++;
-    }
-    if (i < last && match(i) && match(i + 1)) {
-      const p = NN_WC[primer.slice(i, i + 2)]!;
-      dH += p[0];
-      dS += p[1];
-    }
-  }
-  const a = endInit(primer[first]!);
-  const b = endInit(primer[last]!);
-  dH += a[0] + b[0];
-  dS += a[1] + b[1];
-  return { dH, dS, length: pairs, gc: gc / pairs, selfComplementary: false };
 }
 
 /** Free Mg2+ after chelation by dNTPs (Owczarzy 2008, eq. 14), M */
@@ -222,14 +191,17 @@ export function owczarzyCorrection(p: DuplexParams, c: SaltConditions): number {
   );
 }
 
-/** Melting temperature in °C at the given salt and strand concentration */
+/** Melting temperature in °C at the given salt, strand concentration and DMSO */
 export function tmFromParams(p: DuplexParams, c: SaltConditions): number {
+  const dmso = DMSO_TM_PER_PCT * (c.dmsoPct ?? 0);
   if ((c.method ?? "owczarzy2008") === "santalucia1998") {
     const dS = p.dS + saltEntropy(p.length - 1, sodiumEquivalent(c));
-    return (p.dH * 1000) / (dS + R * Math.log(ctTerm(p, c.oligoNm))) - KELVIN;
+    return (
+      (p.dH * 1000) / (dS + R * Math.log(ctTerm(p, c.oligoNm))) - KELVIN - dmso
+    );
   }
   const inv = 1 / tm1M(p, c.oligoNm) + owczarzyCorrection(p, c);
-  return 1 / inv - KELVIN;
+  return 1 / inv - KELVIN - dmso;
 }
 
 export function primerTm(

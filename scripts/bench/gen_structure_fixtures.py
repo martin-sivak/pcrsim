@@ -36,13 +36,48 @@ def dg(r):
     return round(r.dg / 1000, 3) if r.structure_found else None
 
 
+def tm(r):
+    return round(r.tm, 3) if r.structure_found else None
+
+
+def random_primers(n, seed=2004):
+    import random
+    rng = random.Random(seed)
+    out = []
+    for _ in range(n):
+        length = rng.randint(18, 30)
+        out.append("".join(rng.choice("ACGT") for _ in range(length)))
+    return out
+
+
+def with_mismatch(seq, rng):
+    """Complement-site partner with 1-3 substitutions, for mismatch-parameter checks"""
+    comp = {"A": "T", "C": "G", "G": "C", "T": "A"}
+    rc = [comp[c] for c in reversed(seq)]
+    for _ in range(rng.randint(1, 3)):
+        k = rng.randrange(2, len(rc) - 2)
+        rc[k] = rng.choice([b for b in "ACGT" if b != rc[k]])
+    return "".join(rc)
+
+
 def main():
+    import random
+    rng = random.Random(7)
+    seqs = SEQS + random_primers(50)
+    pairs = PAIRS + list(zip(seqs[10:35], seqs[35:60]))
+    mismatched = [(s, with_mismatch(s, rng)) for s in random_primers(40, seed=1999)]
+    def row_h(s):
+        r = primer3.calc_hairpin(s, **KW)
+        return {"seq": s, "dG": dg(r), "tm": tm(r)}
+    def row_d(a, b):
+        r = primer3.calc_heterodimer(a, b, **KW)
+        return {"a": a, "b": b, "dG": dg(r), "tm": tm(r)}
     rows = {
-        "hairpin": [{"seq": s, "dG": dg(primer3.calc_hairpin(s, **KW))} for s in SEQS],
-        "homodimer": [{"seq": s, "dG": dg(primer3.calc_homodimer(s, **KW))} for s in SEQS],
-        "heterodimer": [
-            {"a": a, "b": b, "dG": dg(primer3.calc_heterodimer(a, b, **KW))} for a, b in PAIRS
-        ],
+        "hairpin": [row_h(s) for s in seqs],
+        "homodimer": [dict(row_d(s, s), seq=s) for s in seqs],
+        "heterodimer": [row_d(a, b) for a, b in pairs],
+        # near-complementary duplexes: tests mismatch / dangling-end parameters
+        "mismatched": [row_d(a, b) for a, b in mismatched],
     }
     OUT.write_text(json.dumps({
         "generator": "scripts/bench/gen_structure_fixtures.py",

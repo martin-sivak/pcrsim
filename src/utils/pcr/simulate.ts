@@ -21,7 +21,7 @@ import {
 } from "./kinetics";
 import { copiesFromMass, parseSequence } from "./sequence";
 import { freeMg, nnParams, type SaltConditions } from "./thermo/nn";
-import { dimer } from "./thermo/structure";
+import { dimer, hairpin } from "./thermo/structure";
 
 export interface SimulationInput {
   template: string;
@@ -41,6 +41,8 @@ export interface SimulationInput {
   polymeraseId: string;
   units: number;
   maxMismatches?: number;
+  /** DMSO, % (v/v) */
+  dmsoPct?: number;
 }
 
 export const DEFAULT_PROTOCOL: Protocol = {
@@ -110,6 +112,7 @@ export function simulate(input: SimulationInput): SimulationResult {
     dntpMm: (4 * input.dntpUm) / 1000,
     oligoNm: input.primerUm * 1000,
     method: "owczarzy2008",
+    dmsoPct: input.dmsoPct ?? 0,
   };
   const primers = [f.seq, r.seq];
 
@@ -213,7 +216,7 @@ export function simulate(input: SimulationInput): SimulationResult {
         primerB: j,
         siteA: null,
         siteB: null,
-        dimer: nnParams(d.stem),
+        dimer: d.params,
       },
       detail: `${PRIMER_NAMES[i]}·${PRIMER_NAMES[j]} overlap of ${d.pairs} bp at the 3' end (ΔG37 ${d.dG.toFixed(1)} kcal/mol)`,
     });
@@ -231,7 +234,15 @@ export function simulate(input: SimulationInput): SimulationResult {
       : copiesFromMass(input.templateAmount, molLen);
 
   const kinetics = simulateAmplification({
-    primers: primers.map((s) => ({ seq: s, params: nnParams(s) })),
+    primers: primers.map((s) => {
+      const hp = hairpin(s, salt, p.annealC);
+      const RT = (1.987 * (p.annealC + 273.15)) / 1000;
+      return {
+        seq: s,
+        params: nnParams(s),
+        unfolded: hp ? 1 / (1 + Math.exp(-hp.dG / RT)) : 1,
+      };
+    }),
     amplicons,
     templateCopies,
     templateLength: molLen,

@@ -1,82 +1,83 @@
 import { describe, expect, it } from "vitest";
-import ref from "../fixtures/structure-reference.json";
 import { analyzePair, analyzePrimer } from "../../utils/pcr/analysis";
-import { DEFAULT_SALT, type SaltConditions } from "../../utils/pcr/thermo/nn";
 import {
-  dimer,
-  hairpin,
-  hairpinLoopDG,
-} from "../../utils/pcr/thermo/structure";
+  foldDimer,
+  foldHairpin,
+  siteDuplex,
+} from "../../utils/pcr/thermo/fold";
+import { DEFAULT_SALT, nnParams } from "../../utils/pcr/thermo/nn";
+import { dimer, hairpin } from "../../utils/pcr/thermo/structure";
+import { P3 } from "./benchStats";
 
-// Same conditions as the Primer3 reference (thal defaults)
-const P3: SaltConditions = {
-  monovalentMm: 50,
-  mgMm: 1.5,
-  dntpMm: 0.6,
-  oligoNm: 50,
-  method: "santalucia1998",
-};
-
-describe("hairpin loop penalty", () => {
-  it("uses tabulated values for small loops and grows slowly beyond 9 nt", () => {
-    expect(hairpinLoopDG(3)).toBeCloseTo(3.5, 6);
-    expect(hairpinLoopDG(9)).toBeCloseTo(4.5, 6);
-    expect(hairpinLoopDG(20)).toBeGreaterThan(4.5);
-    expect(hairpinLoopDG(20)).toBeLessThan(6);
-  });
-});
-
-describe("structure search", () => {
-  it("finds the stem of a designed hairpin and marks 3'-end pairing", () => {
-    const h = hairpin("ACGTCGACGTTTTTACGTCGACGT", P3)!;
-    expect(h.pairs).toBeGreaterThanOrEqual(8);
+describe("MFE folding", () => {
+  it("folds a designed hairpin with its 3' end paired", () => {
+    const h = foldHairpin("ACGTCGACGTTTTTACGTCGACGT", P3)!;
+    expect(h.pairs.length).toBe(10);
     expect(h.threePrime).toBe(true);
+    expect(h.dG).toBeLessThan(-8);
   });
 
   it("finds the full self-dimer of a palindrome", () => {
-    const d = dimer("GAATTCGCGGCCGCGAATTC", "GAATTCGCGGCCGCGAATTC", P3);
-    expect(d.any!.pairs).toBe(20);
-    expect(d.threePrime).not.toBeNull();
+    const d = foldDimer("GAATTCGCGGCCGCGAATTC", "GAATTCGCGGCCGCGAATTC", P3)!;
+    expect(d.pairs.length).toBe(20);
+    expect(d.threePrime).toBe(true);
   });
 
   it("returns null when nothing pairs", () => {
-    expect(hairpin("TTTTTTTTTTTTTTTTTTTT", P3)).toBeNull();
-    expect(dimer("TTTTTTTTTT", "TTTTTTTTTT", P3).any).toBeNull();
+    expect(foldHairpin("TTTTTTTTTTTTTTTTTTTT", P3)).toBeNull();
+    expect(foldDimer("TTTTTTTTTT", "TTTTTTTTTT", P3)).toBeNull();
   });
 
-  it("draws a duplex with bars under paired bases", () => {
-    const d = dimer("AAAAGGGCCC", "TTTTGGGCCC", P3).any!;
+  it("is symmetric in the order of the two strands", () => {
+    const a = "ACGTACGTAAACCCGGGTTT";
+    const b = "TTTAAACCCGGGTTTACGTA";
+    expect(foldDimer(a, b, P3)!.dG).toBeCloseTo(foldDimer(b, a, P3)!.dG, 6);
+  });
+
+  it("bridges an internal loop that an ungapped search would miss", () => {
+    // two 8-bp complementary blocks separated by a 3×3 internal loop
+    const a = "GCGTCCAGAAAGCAGGACGC";
+    const b = "GCGTCCTGCTTTCTGGACGC".replace("TTT", "CCC");
+    const d = foldDimer(a, b, P3)!;
+    expect(d.pairs.length).toBeGreaterThan(14);
+  });
+
+  it("anchored search only returns 3'-paired structures", () => {
+    const d = foldDimer(
+      "CATGTACGTTGCTATCCAGGC",
+      "CTCCTTAATGTCACGCACGAT",
+      P3,
+      37,
+      true,
+    );
+    if (d) expect(d.threePrime).toBe(true);
+  });
+
+  it("draws aligned structures", () => {
+    const d = foldDimer("ACGTACGTAAACCCGGGTTT", "TTTAAACCCGGGTTTACGTA", P3)!;
     expect(d.diagram).toHaveLength(3);
-    expect(d.diagram[1]!.split("|").length - 1).toBe(d.pairs);
+    expect(d.diagram[1]!.split("|").length - 1).toBe(d.pairs.length);
   });
 });
 
-// Phase-1 benchmark against Primer3 thal. Ungapped stems omit dangling ends,
-// terminal mismatches and internal loops, so weak structures come out less
-// stable than thal's. These bounds document the current accuracy.
-describe("benchmark vs Primer3 thal (ungapped approximation)", () => {
-  const all = [
-    ...ref.hairpin.map((r) => ({ ref: r.dG, me: hairpin(r.seq, P3)?.dG })),
-    ...ref.homodimer.map((r) => ({
-      ref: r.dG,
-      me: dimer(r.seq, r.seq, P3).any?.dG,
-    })),
-    ...ref.heterodimer.map((r) => ({
-      ref: r.dG,
-      me: dimer(r.a, r.b, P3).any?.dG,
-    })),
-  ].filter(
-    (x): x is { ref: number; me: number } => x.ref != null && x.me != null,
-  );
-
-  it("never predicts a structure much more stable than thal", () => {
-    for (const x of all) expect(x.me).toBeGreaterThan(x.ref - 1);
+describe("primer/site duplexes", () => {
+  const primer = "CATGTACGTTGCTATCCAGGC";
+  it("reduce to the Watson–Crick nearest-neighbour sum for a perfect site", () => {
+    const s = siteDuplex(primer, primer)!;
+    const p = nnParams(primer);
+    expect(s.dH).toBeCloseTo(p.dH, 6);
+    // 2004 initiation (−5.7) vs 1998 per-end initiation (−5.6 for GC/GC ends)
+    expect(Math.abs(s.dS - p.dS)).toBeLessThan(0.2);
   });
-
-  it("is within 1.5 kcal/mol for strong ungapped structures (|ΔG| > 10, excluding gapped)", () => {
-    const strong = all.filter((x) => x.ref < -10 && x.me < -12);
-    expect(strong.length).toBeGreaterThanOrEqual(4);
-    for (const x of strong) expect(Math.abs(x.me - x.ref)).toBeLessThan(1.5);
+  it("are destabilised more by a central mismatch than a terminal one", () => {
+    const mid = primer.slice(0, 10) + "A" + primer.slice(11);
+    const end = primer.slice(0, -1) + "A";
+    const g = (s: string) => {
+      const d = siteDuplex(primer, s)!;
+      return d.dH - (310.15 * d.dS) / 1000;
+    };
+    expect(g(mid)).toBeGreaterThan(g(end));
+    expect(g(end)).toBeGreaterThan(g(primer));
   });
 });
 
@@ -84,8 +85,11 @@ describe("primer report", () => {
   it("flags a 3'-complementary primer pair", () => {
     const f = analyzePrimer("ACGTACGTAAACCCGGGTTT", DEFAULT_SALT, "Forward");
     const r = analyzePrimer("TTTAAACCCGGGTTTACGTA", DEFAULT_SALT, "Reverse");
-    const pair = analyzePair(f, r, DEFAULT_SALT);
-    expect(pair.warnings.some((w) => /3' end/.test(w.text))).toBe(true);
+    expect(
+      analyzePair(f, r, DEFAULT_SALT).warnings.some((w) =>
+        /3' end/.test(w.text),
+      ),
+    ).toBe(true);
   });
 
   it("flags runs, GC-rich 3' ends and Tm mismatch", () => {
@@ -99,8 +103,36 @@ describe("primer report", () => {
     expect(analyzePair(f, r, DEFAULT_SALT).tmDifference).toBeGreaterThan(5);
   });
 
-  it("gives few warnings for a validated primer", () => {
-    const f = analyzePrimer("CATGTACGTTGCTATCCAGGC", DEFAULT_SALT);
-    expect(f.warnings.filter((w) => w.level !== "info")).toEqual([]);
+  it("flags a primer that folds back on its 3' end", () => {
+    const p = analyzePrimer("ACGTCGACGTTTTTACGTCGACGT", DEFAULT_SALT, "Primer");
+    expect(p.warnings.some((w) => /fold back on its 3' end/.test(w.text))).toBe(
+      true,
+    );
+  });
+
+  it("gives no warnings beyond notes for validated primers", () => {
+    for (const s of [
+      "CATGTACGTTGCTATCCAGGC",
+      "CTCCTTAATGTCACGCACGAT",
+      "GGAGCGAGATCCCTCCAAAAT",
+      "GGCTGTTGTCATACTTCTCATGG",
+    ]) {
+      const f = analyzePrimer(s, DEFAULT_SALT);
+      expect(
+        f.warnings.filter((w) => w.level !== "info"),
+        s,
+      ).toEqual([]);
+    }
+  });
+
+  it("exposes duplex parameters for kinetics", () => {
+    const d = dimer(
+      "ACGTACGTAAACCCGGGTTT",
+      "TTTAAACCCGGGTTTACGTA",
+      DEFAULT_SALT,
+    ).threePrime!;
+    expect(d.params.length).toBe(d.pairs);
+    expect(d.params.dH).toBeLessThan(0);
+    expect(hairpin("TTTTTTTTTTTTTTTTTTTT", DEFAULT_SALT)).toBeNull();
   });
 });

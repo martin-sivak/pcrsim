@@ -9,12 +9,14 @@
 // roughly 0–7 cycles depending on the mismatch type, internal mismatches by
 // much less (Kwok et al. 1990 Nucleic Acids Res 18:999; Stadhouders et al.
 // 2010 J Mol Diagn 12:109). We do not model mismatch type, only position.
-// Gaps (indels) are not considered.
+// Gaps (indels) are not considered. Duplex stability of mismatched sites uses
+// the SantaLucia & Hicks (2004) mismatch, terminal-mismatch and dangling-end
+// parameters (fold.ts: siteDuplex).
 // =============================================================================
 
 import { reverseComplement } from "./sequence";
+import { siteDuplex } from "./thermo/fold";
 import {
-  alignedParams,
   tmFromParams,
   type DuplexParams,
   type SaltConditions,
@@ -108,7 +110,16 @@ export function findBindingSites(
             extensionFactor *= mismatchExtensionFactor(d);
           }
         }
-        const params = alignedParams(primer, site);
+        const d = siteDuplex(primer, site);
+        const params: DuplexParams | null = d
+          ? {
+              dH: d.dH,
+              dS: d.dS,
+              length: d.pairs,
+              gc: d.gc,
+              selfComplementary: false,
+            }
+          : null;
         const tm = params ? tmFromParams(params, salt) : -Infinity;
         if (mm > 0 && tm < minTm) continue;
         found.push({

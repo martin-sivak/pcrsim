@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import reference from "../fixtures/tm-reference.json";
 import {
   DEFAULT_SALT,
-  alignedParams,
   fractionBound,
   freeMg,
   nnParams,
@@ -76,18 +75,12 @@ describe("salt behaviour", () => {
   });
 });
 
-describe("mismatched sites", () => {
-  const primer = "CATGTACGTTGCTATCCAGGC";
-  it("equals the perfect duplex when there are no mismatches", () => {
-    const a = alignedParams(primer, primer)!;
-    const b = nnParams(primer);
-    expect(a.dH).toBeCloseTo(b.dH, 6);
-    expect(a.dS).toBeCloseTo(b.dS, 6);
-  });
-  it("lowers Tm with an internal mismatch", () => {
-    const site = primer.slice(0, 10) + "A" + primer.slice(11);
-    const tm = tmFromParams(alignedParams(primer, site)!, DEFAULT_SALT);
-    expect(tm).toBeLessThan(primerTm(primer) - 3);
+describe("DMSO", () => {
+  it("lowers Tm by 0.75 °C per percent (von Ahsen 2001)", () => {
+    const s = "CATGTACGTTGCTATCCAGGC";
+    expect(
+      primerTm(s, DEFAULT_SALT) - primerTm(s, { ...DEFAULT_SALT, dmsoPct: 5 }),
+    ).toBeCloseTo(3.75, 6);
   });
 });
 

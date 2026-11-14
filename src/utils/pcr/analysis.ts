@@ -9,7 +9,7 @@
 //   (Untergasser et al. 2012 Nucleic Acids Res 40:e115).
 // - Hairpin ΔG < −2 (3' end) / −3 (internal) and dimer ΔG < −5 (3' end) /
 //   −6 kcal/mol (internal) at 37 °C: commonly used vendor guidance; treat as
-//   indicative only.
+//   indicative only. Structures are minimum-free-energy folds (fold.ts).
 // - Primer Tm difference ≤ 5 °C.
 // =============================================================================
 
@@ -85,6 +85,7 @@ export function analyzePrimer(
   const tm = primerTm(seq, salt);
   const gc = gcFraction(seq);
   const hp = hairpin(seq, salt);
+  const hp3 = hp?.threePrime ? hp : hairpin(seq, salt, 37, true);
   const sd = dimer(seq, seq, salt);
   const es = endStability(seq, salt);
   const clamp = [...seq.slice(-5)].filter((c) => c === "G" || c === "C").length;
@@ -127,13 +128,13 @@ export function analyzePrimer(
       level: "warn",
       text: `${name} has a dinucleotide repeat (${di}×), which favours mispriming.`,
     });
-  if (hp) {
-    if (hp.threePrime && hp.dG < -2)
-      w.push({
-        level: "warn",
-        text: `${name} can fold back on its 3' end (hairpin ΔG ${fmt(hp.dG)} kcal/mol at 37 °C) and prime on itself.`,
-      });
-    else if (hp.dG < -3)
+  if (hp3 && hp3.dG < -2)
+    w.push({
+      level: "warn",
+      text: `${name} can fold back on its 3' end (hairpin ΔG ${fmt(hp3.dG)} kcal/mol at 37 °C, Tm ${fmt(hp3.tm)} °C) and prime on itself.`,
+    });
+  else if (hp) {
+    if (hp.dG < -3)
       w.push({
         level: "warn",
         text: `${name} forms a hairpin (ΔG ${fmt(hp.dG)} kcal/mol at 37 °C) that competes with template binding.`,
