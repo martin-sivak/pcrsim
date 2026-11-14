@@ -247,6 +247,49 @@ export function analyzeProbe(
   };
 }
 
+/**
+ * Suggest a hydrolysis probe inside an amplicon: a 20–30 nt window on either
+ * strand, between the primers, with Tm closest to (highest primer Tm + 9 °C),
+ * no G at the 5' end, 30–80 % GC and no run of ≥ 4 G. A model-based starting
+ * point, not a validated probe.
+ */
+export function suggestProbe(
+  amplicon: string,
+  primerLengths: [number, number],
+  primerTms: number[],
+  salt: SaltConditions,
+  probeUm = 0.25,
+): { seq: string; tm: number; strand: "+" | "-" } | null {
+  const target = Math.max(...primerTms) + 9;
+  const pSalt = { ...salt, oligoNm: probeUm * 1000 };
+  const [mA, mB] = primerLengths;
+  const from = mA + 2;
+  const to = amplicon.length - mB - 2;
+  let best: {
+    seq: string;
+    tm: number;
+    strand: "+" | "-";
+    score: number;
+  } | null = null;
+  for (let len = 20; len <= 30; len++) {
+    for (let s = from; s + len <= to; s++) {
+      const top = amplicon.slice(s, s + len);
+      for (const strand of ["+", "-"] as const) {
+        const seq = strand === "+" ? top : reverseComplement(top);
+        if (seq[0] === "G" || /GGGG/.test(seq) || /[^ACGT]/.test(seq)) continue;
+        const gc = gcFraction(seq);
+        if (gc < 0.3 || gc > 0.8) continue;
+        const tm = primerTm(seq, pSalt);
+        const score = Math.abs(tm - target);
+        if (!best || score < best.score) best = { seq, tm, strand, score };
+      }
+    }
+  }
+  return best && best.score < 4
+    ? { seq: best.seq, tm: best.tm, strand: best.strand }
+    : null;
+}
+
 /** Probe signal per cycle as fraction of probe cleaved (0–1) */
 export function probeSignal(
   k: KineticsResult,

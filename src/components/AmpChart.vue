@@ -83,7 +83,7 @@
             Cycle
           </text>
           <text :x="12" :y="M.t - 12" text-anchor="start">
-            dsDNA product, ng/µL
+            {{ yLabel ?? "dsDNA product, ng/µL" }}
           </text>
         </g>
 
@@ -128,7 +128,7 @@
           />
           <circle :cx="x(ct)" :cy="y(threshold)" r="4" class="ct-dot" />
           <text :x="x(ct) + 8" :y="y(threshold) + 16" class="ct-label">
-            Ct {{ ct.toFixed(1) }}
+            {{ ctLabel ?? "Ct" }} {{ ct.toFixed(1) }}
           </text>
         </g>
 
@@ -206,6 +206,11 @@ const props = defineProps<{
   threshold: number;
   ct: number | null;
   ariaLabel?: string;
+  yLabel?: string;
+  ctLabel?: string;
+  unit?: string;
+  /** Lowest value shown on the log axis */
+  logFloor?: number;
 }>();
 
 const log = ref(true);
@@ -227,7 +232,7 @@ onBeforeUnmount(() => ro?.disconnect());
 const nCycles = computed(() =>
   Math.max(1, (props.data[0]?.values.length ?? 1) - 1),
 );
-const LOG_FLOOR = 1e-4;
+const LOG_FLOOR = computed(() => props.logFloor ?? 1e-4);
 const yMax = computed(() => {
   const m = Math.max(
     props.threshold * 2,
@@ -247,9 +252,9 @@ const y = (v: number) => {
   const top = M.t;
   const bottom = H - M.b;
   if (log.value) {
-    const lo = Math.log10(LOG_FLOOR);
+    const lo = Math.log10(LOG_FLOOR.value);
     const hi = Math.log10(yMax.value);
-    const t = (Math.log10(Math.max(v, LOG_FLOOR)) - lo) / (hi - lo);
+    const t = (Math.log10(Math.max(v, LOG_FLOOR.value)) - lo) / (hi - lo);
     return bottom - t * (bottom - top);
   }
   return bottom - (v / yMax.value) * (bottom - top);
@@ -258,7 +263,11 @@ const y = (v: number) => {
 const yTicks = computed(() => {
   if (log.value) {
     const out = [];
-    for (let e = Math.log10(LOG_FLOOR); e <= Math.log10(yMax.value); e++) {
+    for (
+      let e = Math.log10(LOG_FLOOR.value);
+      e <= Math.log10(yMax.value);
+      e++
+    ) {
       const v = 10 ** e;
       out.push({ v, y: y(v), label: e === 0 ? "1" : `10${sup(e)}` });
     }
@@ -314,8 +323,8 @@ function onMove(e: PointerEvent) {
 
 function fmt(v: number) {
   if (v === 0) return "0";
-  if (v >= 0.01) return `${+v.toPrecision(3)} ng/µL`;
-  return `${v.toExponential(1)} ng/µL`;
+  if (v >= 0.01) return `${+v.toPrecision(3)} ${props.unit ?? "ng/µL"}`;
+  return `${v.toExponential(1)} ${props.unit ?? "ng/µL"}`;
 }
 </script>
 

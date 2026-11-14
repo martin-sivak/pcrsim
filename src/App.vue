@@ -29,6 +29,102 @@
       <!-- ===================== Inputs ===================== -->
       <form class="flex min-w-0 flex-col gap-6" @submit.prevent>
         <div class="glass card">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="panel-h">Mode</h2>
+            <div class="seg" role="group" aria-label="Simulation mode">
+              <button
+                type="button"
+                :aria-pressed="!qpcrOpts.enabled"
+                @click="qpcrOpts.enabled = false"
+              >
+                End-point PCR
+              </button>
+              <button
+                type="button"
+                :aria-pressed="qpcrOpts.enabled"
+                @click="qpcrOpts.enabled = true"
+              >
+                Real-time (qPCR)
+              </button>
+            </div>
+          </div>
+          <template v-if="qpcrOpts.enabled">
+            <div class="grid grid-cols-2 gap-3">
+              <label class="field">
+                <span class="field-label">Chemistry</span>
+                <select v-model="qpcrOpts.chemistry">
+                  <option value="sybr">SYBR Green (dsDNA dye)</option>
+                  <option value="probe">Hydrolysis probe</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-label">Standard curve</span>
+                <select v-model.number="qpcrOpts.dilutionFactor">
+                  <option :value="0">Off</option>
+                  <option :value="10">10-fold dilutions</option>
+                  <option :value="5">5-fold dilutions</option>
+                  <option :value="2">2-fold dilutions</option>
+                </select>
+              </label>
+            </div>
+            <label v-if="qpcrOpts.dilutionFactor > 1" class="field">
+              <span class="field-label"
+                >Dilution points (from the template amount down)</span
+              >
+              <select v-model.number="qpcrOpts.points">
+                <option v-for="n in [4, 5, 6, 7, 8]" :key="n" :value="n">
+                  {{ n }} points
+                </option>
+              </select>
+            </label>
+            <template v-if="qpcrOpts.chemistry === 'probe'">
+              <label class="field">
+                <span class="field-label">Probe 5'→3'</span>
+                <input
+                  v-model="qpcrOpts.probe"
+                  class="mono"
+                  spellcheck="false"
+                  autocomplete="off"
+                  placeholder="20–30 nt inside the amplicon"
+                />
+              </label>
+              <div class="grid grid-cols-2 items-end gap-3">
+                <label class="field">
+                  <span class="field-label">Probe</span>
+                  <span class="unit-input">
+                    <input
+                      v-model.number="qpcrOpts.probeUm"
+                      type="number"
+                      min="0.01"
+                      max="2"
+                      step="0.05"
+                    />
+                    <span>µM</span>
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  class="chip-btn h-[42px]"
+                  @click="suggest"
+                >
+                  Suggest a probe
+                </button>
+              </div>
+              <span v-if="probeSuggestion" class="text-muted text-[12.5px]">{{
+                probeSuggestion
+              }}</span>
+            </template>
+            <button
+              type="button"
+              class="chip-btn self-start"
+              @click="applyQpcrPreset"
+            >
+              Use two-step qPCR cycling (95/60 °C, 40 cycles, 20 µL)
+            </button>
+          </template>
+        </div>
+
+        <div class="glass card">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="panel-h">Template & primers</h2>
             <div class="flex flex-wrap gap-2">
@@ -268,11 +364,11 @@
           </div>
 
           <!-- Warnings -->
-          <div v-if="result.warnings.length" class="glass card">
+          <div v-if="allWarnings.length" class="glass card">
             <h2 class="panel-h">What to expect</h2>
             <ul class="m-0 flex list-none flex-col gap-2 p-0">
               <li
-                v-for="(w, i) in result.warnings"
+                v-for="(w, i) in allWarnings"
                 :key="i"
                 class="note"
                 :class="`note-${w.level}`"
@@ -496,8 +592,220 @@
             </p>
           </div>
 
+          <!-- Real-time amplification -->
+          <div v-if="qOn" class="glass card">
+            <h2 class="panel-h">
+              Amplification ({{
+                qpcr!.chemistry === "probe" ? "hydrolysis probe" : "SYBR Green"
+              }})
+            </h2>
+            <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div class="flex flex-col gap-1">
+                <span class="label">Cq</span>
+                <span class="stat">{{
+                  qpcr!.cq != null ? qpcr!.cq.toFixed(2) : "—"
+                }}</span>
+                <span class="text-muted text-[13px]"
+                  >threshold
+                  {{
+                    qpcr!.chemistry === "probe"
+                      ? `${qpcr!.threshold * 100} % cleaved`
+                      : `${qpcr!.threshold} ng/µL`
+                  }}</span
+                >
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="label">NTC Cq</span>
+                <span class="stat">{{
+                  qpcr!.ntcCq != null ? qpcr!.ntcCq.toFixed(1) : "none"
+                }}</span>
+                <span class="text-muted text-[13px]">no-template control</span>
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="label">Curve efficiency</span>
+                <span class="stat">{{
+                  qpcr!.curveEfficiency != null
+                    ? `${Math.round(qpcr!.curveEfficiency * 100)} %`
+                    : "—"
+                }}</span>
+                <span class="text-muted text-[13px]">log-linear window</span>
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="label">Standard curve</span>
+                <span class="stat">{{
+                  qpcr!.standard?.efficiency != null
+                    ? `${Math.round(qpcr!.standard.efficiency * 100)} %`
+                    : "—"
+                }}</span>
+                <span class="text-muted text-[13px]">{{
+                  qpcr!.standard?.slope != null
+                    ? `slope ${qpcr!.standard.slope.toFixed(2)}`
+                    : "off"
+                }}</span>
+              </div>
+            </div>
+            <AmpChart
+              :data="qpcrChart"
+              :threshold="
+                qpcr!.chemistry === 'probe'
+                  ? qpcr!.threshold * 100
+                  : qpcr!.threshold
+              "
+              :ct="qpcr!.cq"
+              :y-label="
+                qpcr!.chemistry === 'probe' ? 'Probe cleaved, %' : undefined
+              "
+              ct-label="Cq"
+              :unit="qpcr!.chemistry === 'probe' ? '%' : undefined"
+              :log-floor="qpcr!.chemistry === 'probe' ? 1e-4 : 1e-4"
+              aria-label="Real-time amplification curves; Cq and efficiencies are listed above"
+            />
+            <p class="text-muted m-0 text-[13px]">
+              <template v-if="qpcr!.chemistry === 'probe'">
+                Signal = fraction of probe cleaved by the polymerase's 5'→3'
+                exonuclease; only products containing the probe site count.
+              </template>
+              <template v-else>
+                SYBR Green reports every double-stranded product, including
+                primer dimers; check the melt curve below.
+              </template>
+              The threshold is an assumption (instruments set their own), so
+              compare Cq values between conditions here rather than with your
+              cycler.
+            </p>
+          </div>
+
+          <!-- Probe -->
+          <div v-if="qOn && qpcr!.probe" class="glass card">
+            <h2 class="panel-h">Probe</h2>
+            <div class="table-wrap">
+              <table>
+                <tbody>
+                  <tr>
+                    <th scope="row">Sequence</th>
+                    <td class="mono where">{{ qpcr!.probe.seq }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Tm</th>
+                    <td>
+                      {{ qpcr!.probe.tm.toFixed(1) }} °C ({{
+                        qpcr!.probe.tmAbovePrimers >= 0 ? "+" : ""
+                      }}{{ qpcr!.probe.tmAbovePrimers.toFixed(1) }} °C vs
+                      primers)
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Binds</th>
+                    <td class="where">
+                      <template v-if="qpcr!.probe.sites.length">
+                        <span v-for="(st, i) in qpcr!.probe.sites" :key="i">
+                          {{
+                            kindLabel[result.products[st.productIndex]!.kind]
+                          }}
+                          {{ result.products[st.productIndex]!.length }} bp,
+                          {{ st.strand === "+" ? "top" : "bottom" }} strand at
+                          {{ st.start + 1 }},
+                          {{
+                            st.mismatches
+                              ? `${st.mismatches} mismatch(es)`
+                              : "exact"
+                          }}<template v-if="i < qpcr!.probe.sites.length - 1"
+                            >;
+                          </template>
+                        </span>
+                      </template>
+                      <template v-else>nothing</template>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Melt curve -->
+          <div v-if="qOn && qpcr!.melt" class="glass card">
+            <h2 class="panel-h">Melt curve</h2>
+            <XYChart
+              :series="meltSeries"
+              :markers="meltMarkers"
+              x-label="Temperature, °C"
+              y-label="−dF/dT (normalised)"
+              :x-domain="[65, 98]"
+              :format-x="(v: number) => `${v.toFixed(1)} °C`"
+              :format-y="(v: number) => v.toFixed(3)"
+              aria-label="Melt curve of the reaction; peak temperatures are labelled on the chart"
+            />
+            <p class="text-muted m-0 text-[13px]">
+              One sharp peak suggests one product; primer dimers melt lower, and
+              GC-rich domains can split a product into several peaks. Absolute
+              temperatures depend on buffer, dye and heating rate (uMelt's
+              authors note the same), so compare peaks with each other rather
+              than with an instrument.
+            </p>
+          </div>
+
+          <!-- Standard curve -->
+          <div v-if="qOn && qpcr!.standard" class="glass card">
+            <h2 class="panel-h">Standard curve</h2>
+            <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div class="flex flex-col gap-1">
+                <span class="label">Slope</span>
+                <span class="stat">{{
+                  qpcr!.standard.slope?.toFixed(3) ?? "—"
+                }}</span>
+                <span class="text-muted text-[13px]">−3.32 = 100 %</span>
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="label">Efficiency</span>
+                <span class="stat">{{
+                  qpcr!.standard.efficiency != null
+                    ? `${(qpcr!.standard.efficiency * 100).toFixed(1)} %`
+                    : "—"
+                }}</span>
+                <span class="text-muted text-[13px]">10^(−1/slope) − 1</span>
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="label">R²</span>
+                <span class="stat">{{
+                  qpcr!.standard.r2?.toFixed(4) ?? "—"
+                }}</span>
+                <span class="text-muted text-[13px]"
+                  >{{ qpcr!.standard.used }} points fitted</span
+                >
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="label">Excluded</span>
+                <span class="stat">{{ qpcr!.standard.excludedTop }}</span>
+                <span class="text-muted text-[13px]"
+                  >top points (inhibition)</span
+                >
+              </div>
+            </div>
+            <XYChart
+              :series="stdSeries"
+              x-label="Template copies (log₁₀)"
+              y-label="Cq"
+              :x-tick-format="sup10Tick"
+              :format-x="(v: number) => `${(10 ** v).toPrecision(3)} copies`"
+              :format-y="(v: number) => `Cq ${v.toFixed(2)}`"
+              aria-label="Standard curve: Cq against log template copies, with the fitted line"
+            />
+            <p v-if="qpcr!.standard.used < 3" class="note note-warn m-0">
+              <span class="note-tag">Warning</span>Only
+              {{ qpcr!.standard.used }} dilution(s) reached the threshold within
+              {{ form.protocol.cycles }} cycles, too few for a meaningful fit.
+              Use 40 cycles or fewer dilution points.
+            </p>
+            <p class="text-muted m-0 text-[13px]">
+              Each point is the same reaction run from a
+              {{ qpcrOpts.dilutionFactor }}-fold dilution. Carried-over
+              inhibitors are diluted with the template; hollow points fell
+              outside the linear range and were not fitted.
+            </p>
+          </div>
+
           <!-- Amplification -->
-          <div class="glass card">
+          <div v-if="!qOn" class="glass card">
             <h2 class="panel-h">Amplification (SYBR-style signal)</h2>
             <AmpChart
               :data="chartData"
@@ -707,9 +1015,9 @@
       </p>
       <ul>
         <li>
-          <strong>D</strong>: fraction of product that melts at the denaturation
-          temperature. Long-duplex Tm of the most GC-rich 100 bp domain (Wetmur
-          1991), with a transition width of 1.5 °C (<em>assumed</em>).
+          <strong>D</strong>: fraction of product strands that separate at the
+          denaturation temperature, from the same melting model as the melt
+          curves (section 7), so the two agree.
         </li>
         <li>
           <strong>θ</strong>: fraction of priming sites occupied at the
@@ -830,7 +1138,56 @@
         primer dimers in negative replicates are not sampled.
       </p>
 
-      <h3>7 · Gel</h3>
+      <h3>7 · Real-time PCR and melt curves</h3>
+      <p>
+        <strong>SYBR Green</strong> reports all double-stranded DNA, primer
+        dimers included. A <strong>hydrolysis probe</strong> binds inside the
+        amplicon and is cleaved by the polymerase's 5'→3' exonuclease as it
+        extends through (Holland et al. 1991). Each new extension along a
+        probe-bound strand cleaves one probe with probability equal to the
+        probe's occupancy at the extension temperature, from the same
+        mismatch-aware thermodynamics as the primers. Only products carrying the
+        probe site give signal, and proofreading enzymes without 5'→3'
+        exonuclease (Pfu, Sso7d fusions) give none. Thresholds are 1 ng/µL dsDNA
+        (SYBR) and 1 % of probe cleaved (<em>assumed</em>; instruments set their
+        own). Extension speed falls at lower temperature, following Taq
+        measurements of Innis et al. (1988): about 60 nt/s at 70 °C, 24 at 55
+        °C, 1.5 at 37 °C.
+      </p>
+      <p>
+        <strong>Efficiency</strong> is reported two ways: from the slope of
+        log(signal) over the log-linear window of one curve (as in LinRegPCR,
+        Ramakers et al. 2003) and from a standard curve, where the same reaction
+        is run over a dilution series and
+        <code>E = 10<sup>−1/slope</sup> − 1</code>. Inhibitors carried with the
+        template are diluted with it, so a contaminated sample bends the top of
+        the curve; the most concentrated points are dropped while R² &lt; 0.98
+        or they come up later than the next dilution.
+      </p>
+      <p>
+        <strong>Melt curves</strong> come from an exact Ising/zipper model of
+        each product (the Zimm–Bragg/Poland family reviewed by Wartell &amp;
+        Benight 1985): each base pair is open or closed, neighbouring closed
+        pairs gain the nearest-neighbour stacking free energy, every internal
+        loop costs a cooperativity factor σ = 10⁻⁵ (<em>assumed</em>), and
+        separated strands carry the bimolecular initiation term. Oligonucleotide
+        stacks overestimate polymer stability, so each class of stack is
+        re-anchored to the polymer melting relation of Frank-Kamenetskii (1971)
+        for the buffer's monovalent ions, plus the Owczarzy 2008 Mg²⁺ increment.
+        With that anchoring, the model's absorbance midpoint reproduces Marmur
+        &amp; Doty (1962) to within 0.7 °C for 40–60 % GC.
+      </p>
+      <p class="bench">
+        <strong>Limits:</strong> the Mg²⁺ increment is extrapolated from
+        oligonucleotides to long DNA; SYBR binding (which stabilises the
+        duplex), dye fluorescence changing with temperature, heteroduplexes and
+        the heating rate are not modelled. Even uMelt, a dedicated melting
+        predictor, notes that absolute melting temperatures depend on the chosen
+        parameters, so read peak positions relative to each other. The probe
+        suggestion is model-based, not a validated design.
+      </p>
+
+      <h3>8 · Gel</h3>
       <p>
         Distance travelled is a logistic function of log₁₀(bp), linear across
         the resolving range for the agarose percentage (Helling et al. 1974;
@@ -842,11 +1199,12 @@
 
       <h3>Not modelled yet</h3>
       <p>
-        Heteroduplexes, melt curves and qPCR chemistries, betaine, DMSO's effect
-        on the polymerase (only its effect on Tm is modelled), mismatch type at
-        priming sites, indel-aware chimera estimates, touchdown, gradient,
-        multiplex, RT and nested PCR. The template is only the pasted sequence:
-        off-target sites elsewhere in a genome are not searched.
+        Heteroduplexes (and their melt curves), other qPCR chemistries
+        (molecular beacons, dual-labelled hybridisation probes), betaine, DMSO's
+        effect on the polymerase (only its effect on Tm is modelled), mismatch
+        type at priming sites, indel-aware chimera estimates, touchdown,
+        gradient, multiplex, RT and nested PCR. The template is only the pasted
+        sequence: off-target sites elsewhere in a genome are not searched.
       </p>
     </article>
   </section>
@@ -859,11 +1217,14 @@ import { POLYMERASES, type Protocol } from "~/utils/pcr/kinetics";
 import { massFromCopies } from "~/utils/pcr/sequence";
 import {
   DEFAULT_PROTOCOL,
+  QPCR_PRESET,
   type SimulationInput,
   type SimulationResult,
 } from "~/utils/pcr/simulate";
 import { runAll, type RunResult } from "~/utils/pcr/run";
 import type { MonteCarloResult } from "~/utils/pcr/stochastic";
+import type { QpcrResult } from "~/utils/pcr/run";
+import { suggestProbe, type Chemistry } from "~/utils/pcr/qpcr";
 import type { WorkerReply } from "~/utils/pcr/worker";
 import { BENCHMARKS } from "~/utils/pcr/benchmarks";
 import {
@@ -874,6 +1235,7 @@ import {
 } from "~/utils/gel/agarose";
 import type { GelBand, GelLane } from "~/utils/gel/render";
 import type { ChartSeries } from "~/components/pcr/AmpChart.vue";
+import type { XYSeries } from "~/components/pcr/XYChart.vue";
 
 useSeoMeta({
   title: `PCR simulator · ${site.meta.name}`,
@@ -906,6 +1268,15 @@ const form = reactive<SimulationInput>({
 });
 // Settings kept outside SimulationInput (UI units)
 const opts = reactive({ inhibitorPct: 100, replicates: 0 });
+// Real-time PCR settings (off = end-point PCR)
+const qpcrOpts = reactive({
+  enabled: false,
+  chemistry: "sybr" as Chemistry,
+  probe: "",
+  probeUm: 0.25,
+  dilutionFactor: 10,
+  points: 6,
+});
 
 function loadExample(id: string) {
   const e = EXAMPLES.find((x) => x.id === id)!;
@@ -1066,6 +1437,17 @@ const sanitize = (i: SimulationInput): SimulationInput => {
 const request = () => ({
   input: sanitize(snapshot()),
   replicates: opts.replicates,
+  qpcr: qpcrOpts.enabled
+    ? {
+        chemistry: qpcrOpts.chemistry,
+        probe: qpcrOpts.probe,
+        probeUm: Math.max(0.01, Number(qpcrOpts.probeUm) || 0.25),
+        dilution:
+          qpcrOpts.dilutionFactor > 1
+            ? { factor: qpcrOpts.dilutionFactor, points: qpcrOpts.points }
+            : null,
+      }
+    : null,
 });
 
 // First result is computed synchronously (also during prerendering)
@@ -1073,6 +1455,7 @@ const first = runAll(request());
 const result = shallowRef<SimulationResult>(first.main);
 const ntc = shallowRef<SimulationResult | null>(first.ntc);
 const mc = shallowRef<MonteCarloResult | null>(first.mc);
+const qpcr = shallowRef<QpcrResult | null>(first.qpcr);
 // Timing is only shown for client runs (server and client timings differ)
 const lastMs = ref<number | null>(null);
 const busy = ref(false);
@@ -1080,6 +1463,7 @@ function apply(r: RunResult) {
   result.value = r.main;
   ntc.value = r.ntc;
   mc.value = r.mc;
+  qpcr.value = r.qpcr;
   lastMs.value = r.ms;
 }
 
@@ -1133,7 +1517,42 @@ function schedule() {
     worker.postMessage({ id: jobId, ...JSON.parse(JSON.stringify(req)) });
   }, 200);
 }
-watch([form, opts], schedule, { deep: true });
+watch([form, opts, qpcrOpts], schedule, { deep: true });
+
+function applyQpcrPreset() {
+  form.protocol = { ...QPCR_PRESET.protocol };
+  form.volumeUl = QPCR_PRESET.volumeUl;
+  form.primerUm = QPCR_PRESET.primerUm;
+  onPolymerase();
+}
+
+const probeSuggestion = ref<string | null>(null);
+function suggest() {
+  const r = result.value;
+  const t = r.products.find(
+    (p) => p.kind === "target" && p.sequence && p.product,
+  );
+  if (!t || !r.primers || !r.salt) {
+    probeSuggestion.value = "No target amplicon to place a probe in.";
+    return;
+  }
+  const sug = suggestProbe(
+    t.sequence!,
+    [
+      r.primers[t.product!.fwd.primer]!.length,
+      r.primers[t.product!.rev.primer]!.length,
+    ],
+    r.primers.map((p) => p.tm),
+    r.salt,
+    qpcrOpts.probeUm,
+  );
+  if (!sug) {
+    probeSuggestion.value = "No window in the amplicon meets the probe rules.";
+    return;
+  }
+  qpcrOpts.probe = sug.seq;
+  probeSuggestion.value = `Suggested from the model (Tm ${sug.tm.toFixed(1)} °C, ${sug.strand === "+" ? "top" : "bottom"} strand). Not experimentally validated.`;
+}
 onBeforeUnmount(() => {
   clearTimeout(timer);
   worker?.terminate();
@@ -1173,6 +1592,7 @@ const summary = computed(() => {
   const r = result.value;
   const k = r.kinetics!;
   const t = target.value;
+  const q = qpcrOpts.enabled ? qpcr.value : null;
   const offMass = r.products
     .filter((p) => p.kind !== "target")
     .reduce((s, p) => s + p.massNg, 0);
@@ -1184,9 +1604,17 @@ const summary = computed(() => {
       note: t ? ng(t.massNg) : "no intended product",
     },
     {
-      label: "Ct",
-      value: k.ct != null ? k.ct.toFixed(1) : "—",
-      note: k.ct != null ? "total signal" : "not reached",
+      label: q ? "Cq" : "Ct",
+      value: (q ? q.cq : k.ct) != null ? (q ? q.cq! : k.ct!).toFixed(1) : "—",
+      note: q
+        ? q.cq != null
+          ? q.chemistry === "probe"
+            ? "probe signal"
+            : "SYBR, all products"
+          : "not reached"
+        : k.ct != null
+          ? "total signal"
+          : "not reached",
     },
     {
       label: "Efficiency",
@@ -1231,7 +1659,7 @@ const diagnostics = computed(() => {
     rows.push({
       label: "Denaturation",
       value: `${pct(ft.denature)} melts`,
-      note: `Most stable 100 bp domain: Tm ≈ ${ft.domainTm.toFixed(1)} °C vs ${p.denatureC} °C`,
+      note: `Strands separate at ≈ ${ft.domainTm.toFixed(1)} °C (melt model) vs ${p.denatureC} °C`,
     });
     rows.push({
       label: "Primer sites",
@@ -1304,6 +1732,144 @@ const structures = computed(() => {
     out.push({ title: "Forward × reverse", dG: c.dG, diagram: c.diagram });
   return out;
 });
+
+// ---- qPCR views ----------------------------------------------------------------
+const qOn = computed(() => qpcrOpts.enabled && qpcr.value != null);
+const allWarnings = computed(() => {
+  const w = [...result.value.warnings];
+  const q = qOn.value ? qpcr.value! : null;
+  if (q?.probeError) w.push({ level: "warn", text: `Probe: ${q.probeError}` });
+  if (q?.probe) w.push(...q.probe.warnings);
+  if (q?.standard && q.standard.excludedTop > 0)
+    w.push({
+      level: "warn",
+      text: `Standard curve: the ${q.standard.excludedTop} most concentrated point(s) fall outside the linear range (carried-over inhibitor); efficiency is fitted on the remaining ${q.standard.used}.`,
+    });
+  if (q?.chemistry === "sybr" && q.ntcCq != null)
+    w.push({
+      level: "warn",
+      text: `The no-template control crosses the threshold at Cq ${q.ntcCq.toFixed(1)} (primer dimers): SYBR signal is not specific.`,
+    });
+  const order = { error: 0, warn: 1, info: 2 } as const;
+  return w.sort((a, b) => order[a.level] - order[b.level]);
+});
+
+const qpcrChart = computed<ChartSeries[]>(() => {
+  const q = qpcr.value!;
+  const pct = q.chemistry === "probe" ? 100 : 1;
+  const out: ChartSeries[] =
+    q.chemistry === "sybr"
+      ? [...chartData.value]
+      : [
+          {
+            key: "probe",
+            label: "Probe (% cleaved)",
+            color: "var(--series-1)",
+            values: q.signal.map((v) => v * pct),
+          },
+        ];
+  if (q.ntcSignal && Math.max(...q.ntcSignal) > 0)
+    out.push({
+      key: "ntc",
+      label: "No-template control",
+      color: "var(--muted)",
+      dash: "2 3",
+      values: q.ntcSignal.map((v) => v * pct),
+    });
+  return out;
+});
+
+const meltSeries = computed<XYSeries[]>(() => {
+  const m = qpcr.value?.melt;
+  if (!m) return [];
+  const colors = {
+    target: "var(--series-1)",
+    "off-target": "var(--series-2)",
+    "primer-dimer": "var(--series-3)",
+  } as Record<string, string>;
+  const out: XYSeries[] = [];
+  if (m.perProduct.length > 1)
+    out.push({
+      key: "total",
+      label: "Whole reaction",
+      color: "var(--ink)",
+      points: m.t.map((t, i) => [t, m.total[i]!]),
+    });
+  m.perProduct.forEach((p, j) =>
+    out.push({
+      key: `p${j}`,
+      label: `${kindLabel[p.kind as keyof typeof kindLabel]} ${p.length} bp`,
+      color: colors[p.kind] ?? "var(--muted)",
+      dash: m.perProduct.length > 1 ? "4 3" : undefined,
+      points: m.t.map((t, i) => [t, p.values[i]!]),
+    }),
+  );
+  const n = qpcr.value?.ntcMelt;
+  if (n) {
+    // NTC on the same scale: its derivative relative to the reaction's maximum
+    out.push({
+      key: "ntc",
+      label: "No-template control",
+      color: "var(--muted)",
+      dash: "2 3",
+      points: n.t.map((t, i) => [t, n.total[i]! * ntcMeltScale.value]),
+    });
+  }
+  return out;
+});
+// NTC melt is normalised to its own maximum; rescale by the ratio of dsDNA mass
+const ntcMeltScale = computed(() => {
+  const main = result.value.products.reduce((s, p) => s + p.massNg, 0);
+  const n = ntc.value?.products.reduce((s, p) => s + p.massNg, 0) ?? 0;
+  return main > 0 ? Math.min(1, n / main) : 1;
+});
+const meltMarkers = computed(() =>
+  (qpcr.value?.melt?.peaks ?? []).map((p) => {
+    const m = qpcr.value!.melt!;
+    const i = m.t.findIndex((t) => t >= p.t);
+    return {
+      x: p.t,
+      y: m.total[Math.max(0, i)]!,
+      label: `${p.t.toFixed(1)} °C`,
+    };
+  }),
+);
+
+const stdSeries = computed<XYSeries[]>(() => {
+  const sc = qpcr.value?.standard;
+  if (!sc) return [];
+  const pts = sc.points.filter((p) => p.cq != null && p.copies > 0);
+  const out: XYSeries[] = [
+    {
+      key: "pts",
+      label: "Dilutions",
+      color: "var(--series-1)",
+      kind: "points",
+      points: pts.map((p) => [Math.log10(p.copies), p.cq!]),
+      hollow: pts.map((_, i) => i < sc.excludedTop),
+    },
+  ];
+  if (sc.slope != null && sc.intercept != null) {
+    const used = pts.slice(sc.excludedTop).map((p) => Math.log10(p.copies));
+    const lo = Math.min(...used);
+    const hi = Math.max(...used);
+    out.push({
+      key: "fit",
+      label: "Fit",
+      color: "var(--ink)",
+      dash: "4 4",
+      points: [
+        [lo, sc.slope * lo + sc.intercept],
+        [hi, sc.slope * hi + sc.intercept],
+      ],
+    });
+  }
+  return out;
+});
+const sup10Tick = (v: number) =>
+  Number.isInteger(+v.toFixed(6)) ? sup10(v) : "";
+const sup10 = (v: number) =>
+  `10${[...String(Math.round(v))].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")}`;
 
 // Chart: one series per product kind (+ total when there is more than one)
 const chartData = computed<ChartSeries[]>(() => {

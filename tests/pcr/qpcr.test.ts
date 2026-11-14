@@ -156,3 +156,25 @@ describe("hydrolysis probe chemistry", () => {
     ).toBe(true);
   });
 });
+
+describe("probe suggestion", () => {
+  it("suggests a probe inside the amplicon that the model then detects", async () => {
+    const { suggestProbe } = await import("../../utils/pcr/qpcr");
+    const sim = runAll({ input, replicates: 0 }).main;
+    const t = sim.products.find((p) => p.kind === "target")!;
+    const sug = suggestProbe(
+      t.sequence!,
+      [ex.forward.length, ex.reverse.length],
+      sim.primers!.map((p) => p.tm),
+      sim.salt!,
+    )!;
+    expect(sug).not.toBeNull();
+    expect(sug.seq[0]).not.toBe("G");
+    expect(sug.tm - Math.max(...sim.primers!.map((p) => p.tm))).toBeGreaterThan(
+      5,
+    );
+    const q = run({}, { chemistry: "probe", probe: sug.seq });
+    expect(q.probe!.sites.length).toBe(1);
+    expect(q.cq).not.toBeNull();
+  });
+});
