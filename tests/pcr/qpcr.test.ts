@@ -76,7 +76,8 @@ describe("SYBR chemistry", () => {
 
   it("reports the linear range when carried-over inhibitor flattens the top of the curve", () => {
     const q = run(
-      { inhibitorActivity: 0.3, templateAmount: 1e6 },
+      // strong inhibition: the undiluted well comes up later than the next
+      { inhibitorActivity: 0.1, templateAmount: 1e6 },
       { chemistry: "sybr", dilution: { factor: 10, points: 6 } },
     );
     const pts = q.standard!.points;

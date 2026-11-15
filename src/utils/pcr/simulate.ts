@@ -1006,7 +1006,7 @@ function targetWarnings(
         extensionTimeFor(
           0.95,
           target.length,
-          rateAt(pol, p.extendC) * (input.inhibitorActivity ?? 1),
+          rateAt(pol, p.extendC),
           pol.processivityNt,
           pause,
         ) - rampCredit(p.annealC, p.extendC),

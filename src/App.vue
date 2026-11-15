@@ -1551,7 +1551,12 @@
             rel="noopener"
             >Kainz 2000</a
           >; half-inhibition at 20 ng/µL is <em>assumed</em>) and with
-          inhibitors (the "activity left" setting).
+          inhibitors (the "activity left" setting). Inhibitors such as heparin
+          or humic acid mostly remove active enzyme rather than slow each
+          molecule, and enzyme is normally in excess, so they also lower
+          per-cycle success through a saturating availability term,
+          <code>(1 + K)·a/(a + K)</code> with K = 0.05 (<em>assumed</em>): about
+          +1 cycle of Cq at half activity, +6 at 20 %, no product near 5 %.
         </li>
         <li>
           <strong>f<sub>Mg</sub></strong

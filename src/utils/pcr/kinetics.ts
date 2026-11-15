@@ -34,10 +34,10 @@
 //   per-molecule rates ~ Normal(v, 0.3·v) (ASSUMED spread), W = rebinding
 //   waits after the L/P dissociations, Gamma(L/P, τ), P = processivity,
 //   τ = 0.25 s (ASSUMED). v is
-//   slowed by low dNTP (Michaelis–Menten, ASSUMED Km = 15 µM per dNTP) and
-//   inhibitors (the user's "activity remaining" scales the catalytic rate,
-//   and so both v and the capacity, which is enzyme × turnover: one effect,
-//   seen in two limits).
+//   slowed by low dNTP (Michaelis–Menten, ASSUMED Km = 15 µM per dNTP).
+//   Inhibitors (the user's "activity remaining") remove active enzyme: they
+//   scale the capacity and, through enzymeAvailability, per-cycle success,
+//   but not the per-molecule rate.
 // - f_comp: competition between primer and complementary product strand for
 //   the same site, with second-order rate constants from Wetmur & Davidson
 //   (1968) J Mol Biol 31:349, k ∝ √L per strand.
@@ -492,6 +492,19 @@ export function competitiveTheta(theta0: number, open = 1): number {
   return x / (x + 1 / Math.max(open, 1e-12));
 }
 
+/**
+ * Inhibitors (heparin, humic acid, IgG, …) mostly bind or inactivate the
+ * polymerase rather than slow each molecule. With enzyme normally in excess,
+ * the chance a primed site gets an active enzyme in time saturates:
+ * f(a) = (1 + K)·a/(a + K), f(1) = 1. ASSUMED K = 0.05, which gives
+ * gradual Cq shifts (≈ +1 cycle at half activity, +4 at 20 %).
+ */
+export const ENZYME_EXCESS_K = 0.05;
+export function enzymeAvailability(activity: number): number {
+  const a = Math.min(1, Math.max(0, activity));
+  return ((1 + ENZYME_EXCESS_K) * a) / (a + ENZYME_EXCESS_K);
+}
+
 /** Saturating dependence of polymerase activity on free Mg2+, 1 at the reference */
 export function mgActivity(mgFreeMm: number): number {
   return Math.min(
@@ -606,9 +619,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
     const mgFactor = mgActivity(mgFree);
     const dntpEach = (dntp / 4 / (V * AVOGADRO)) * 1e6; // µM
     const v =
-      rateAt(pol, pr.extendC) *
-      (dntpEach / (DNTP_KM_UM + dntpEach) / dntpRef) *
-      inhib;
+      rateAt(pol, pr.extendC) * (dntpEach / (DNTP_KM_UM + dntpEach) / dntpRef);
 
     // Product dsDNA inhibits the polymerase (ng/µL, products + template)
     let dsBp = T0 * input.templateLength;
@@ -653,7 +664,9 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
       // titrations show up as efficiency and Cq shifts); not also on v or
       // the capacity
       const common =
-        Math.min(1, Q_INTRINSIC * (rx.efficiencyScale ?? 1)) * mgFactor;
+        Math.min(1, Q_INTRINSIC * (rx.efficiencyScale ?? 1)) *
+        mgFactor *
+        enzymeAvailability(inhib);
       const thA = thetaAt(
         input.primers[a.primerA]!.params,
         a.primerA,
