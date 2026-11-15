@@ -1099,11 +1099,17 @@
               :format-y="(v: number) => `Cq ${v.toFixed(2)}`"
               aria-label="Standard curve: Cq against log template copies, with the fitted line"
             />
-            <p v-if="qpcr!.standard.used < 3" class="note note-warn m-0">
+            <p v-if="stdDetected < 3" class="note note-warn m-0">
               <span class="note-tag">Warning</span>Only
-              {{ qpcr!.standard.used }} dilution(s) reached the threshold within
+              {{ stdDetected }} dilution(s) reached the threshold within
               {{ form.protocol.cycles }} cycles, too few for a meaningful fit.
               Use 40 cycles or fewer dilution points.
+            </p>
+            <p v-else-if="qpcr!.standard.used < 3" class="note note-warn m-0">
+              <span class="note-tag">Warning</span>Only
+              {{ qpcr!.standard.used }} point(s) are in the linear, quantifiable
+              range (see the standard-curve note above); start the series higher
+              or use smaller dilution steps.
             </p>
             <p class="text-muted m-0 text-[13px]">
               Each point is the same reaction run from a
@@ -2353,7 +2359,11 @@ import {
 import { runAll, type GradientLane, type RunResult } from "~/utils/pcr/run";
 import type { MonteCarloResult } from "~/utils/pcr/stochastic";
 import type { QpcrResult } from "~/utils/pcr/run";
-import { suggestProbe, type Chemistry } from "~/utils/pcr/qpcr";
+import {
+  standardCurveWarnings,
+  suggestProbe,
+  type Chemistry,
+} from "~/utils/pcr/qpcr";
 import type { WorkerReply } from "~/utils/pcr/worker";
 import {
   BENCHMARKS,
@@ -3011,43 +3021,7 @@ const allWarnings = computed(() => {
   const q = qOn.value ? qpcr.value! : null;
   if (q?.probeError) w.push({ level: "warn", text: `Probe: ${q.probeError}` });
   if (q?.probe) w.push(...q.probe.warnings);
-  if (q?.standard) {
-    const sc = q.standard;
-    // a no-template control that comes up near the samples means primer
-    // dimers, not the template, set the Cq
-    const topCq = sc.points.find((p) => p.cq != null)?.cq;
-    const dimerLimited =
-      q.ntcCq != null && topCq != null && q.ntcCq - topCq < 5;
-    const parts: string[] = [];
-    const topFitted = sc.excludedTop - sc.undetectedTop;
-    if (sc.undetectedTop)
-      parts.push(
-        `the ${sc.undetectedTop} most concentrated well(s) never crossed the threshold${sc.topCause === "inhibitor" ? " (carried-over inhibitor, diluted out further down)" : ""}`,
-      );
-    if (topFitted)
-      parts.push(
-        `the ${topFitted} most concentrated point(s) step off the dilution pattern (${dimerLimited ? "primer dimers dominate the signal" : sc.topCause === "inhibitor" ? "carried-over inhibitor, diluted out further down" : "saturation at high input"})`,
-      );
-    const lowFitted = sc.excludedBottom - sc.belowLod;
-    if (lowFitted)
-      parts.push(
-        `the ${lowFitted} most dilute point(s) step off the pattern (${dimerLimited ? "primer dimers" : "late Cq near the threshold"})`,
-      );
-    if (sc.belowLod)
-      parts.push(
-        `${sc.belowLod} well(s) with under 3 expected copies are not quantifiable (most replicates would be negative or scattered)`,
-      );
-    if (parts.length)
-      w.push({
-        level: "warn",
-        text: `Standard curve: ${parts.join("; ")}. Efficiency is fitted on the remaining ${sc.used}.`,
-      });
-    if (sc.slope != null && sc.efficiency == null)
-      w.push({
-        level: "error",
-        text: `Standard curve: Cq barely changes with dilution (slope ${sc.slope.toFixed(2)}), so no efficiency can be derived${dimerLimited ? "; primer dimers set the Cq in every well" : ""}.`,
-      });
-  }
+  if (q?.standard) w.push(...standardCurveWarnings(q.standard, q.ntcCq));
   if (q?.chemistry === "sybr" && q.ntcCq != null)
     w.push({
       level: "warn",
@@ -3138,6 +3112,9 @@ const meltMarkers = computed(() =>
   }),
 );
 
+const stdDetected = computed(
+  () => qpcr.value?.standard?.points.filter((p) => p.cq != null).length ?? 0,
+);
 const stdSeries = computed<XYSeries[]>(() => {
   const sc = qpcr.value?.standard;
   if (!sc) return [];

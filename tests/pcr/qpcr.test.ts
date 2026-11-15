@@ -202,3 +202,70 @@ describe("standard curve robustness", () => {
     expect(sc.efficiency!).toBeLessThan(1.1);
   });
 });
+
+describe("standard-curve notes", () => {
+  it("attributes a low point near the NTC to primer dimers", async () => {
+    const { standardCurveWarnings } = await import("../../utils/pcr/qpcr");
+    const pt = (copies: number, cq: number | null) => ({
+      copies,
+      dilution: 1e6 / copies,
+      cq,
+      inhibitorActivity: 1,
+    });
+    const sc = {
+      points: [
+        pt(1e6, 20),
+        pt(1e5, 23.4),
+        pt(1e4, 26.8),
+        pt(1e3, 30.2),
+        pt(100, 32.5),
+      ],
+      excludedTop: 0,
+      excludedBottom: 1,
+      topCause: null,
+      undetectedTop: 0,
+      belowLod: 0,
+      slope: -3.4,
+      intercept: 40.4,
+      r2: 1,
+      efficiency: 0.97,
+      used: 4,
+    };
+    const w = standardCurveWarnings(sc, 33.1);
+    expect(w[0]!.text).toMatch(/primer dimers set it/);
+    expect(standardCurveWarnings(sc, null)[0]!.text).toMatch(
+      /near the threshold/,
+    );
+  });
+
+  it("does not claim a fit when no efficiency can be derived, and flags inhibited fits", async () => {
+    const { standardCurveWarnings } = await import("../../utils/pcr/qpcr");
+    const flat = {
+      points: [1e6, 1e5, 1e4, 1e3].map((c) => ({
+        copies: c,
+        dilution: 1,
+        cq: 14.8,
+        inhibitorActivity: 1,
+      })),
+      excludedTop: 1,
+      excludedBottom: 0,
+      topCause: "nonlinear" as const,
+      undetectedTop: 0,
+      belowLod: 0,
+      slope: -0.1,
+      intercept: 15,
+      r2: 0.2,
+      efficiency: null,
+      used: 3,
+    };
+    const w = standardCurveWarnings(flat, 15);
+    expect(w.some((x) => /fitted on the remaining/.test(x.text))).toBe(false);
+    expect(w.some((x) => x.level === "error")).toBe(true);
+    const q = run(
+      { inhibitorActivity: 0.2, templateAmount: 1e6 },
+      { chemistry: "sybr", dilution: { factor: 10, points: 6 } },
+    );
+    const notes = standardCurveWarnings(q.standard!, q.ntcCq);
+    expect(notes.some((x) => /efficiency \d+ %/.test(x.text))).toBe(true);
+  });
+});

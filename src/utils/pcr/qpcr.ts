@@ -462,6 +462,77 @@ export function standardCurve(
   };
 }
 
+/**
+ * Notes on a standard curve: what was left out of the fit and why, and
+ * signs that the fitted range is still distorted. A well within 3 cycles of
+ * the no-template control is attributed to primer dimers.
+ */
+export function standardCurveWarnings(
+  sc: StandardCurve,
+  ntcCq: number | null,
+): Warning[] {
+  const out: Warning[] = [];
+  // detected wells in fit order (undetected tops and sub-copy wells aside)
+  const pts = sc.points
+    .slice(sc.undetectedTop)
+    .filter((p) => p.cq != null && p.copies >= 3);
+  const topFitted = sc.excludedTop - sc.undetectedTop;
+  const lowFitted = sc.excludedBottom - sc.belowLod;
+  const fitted = pts.slice(topFitted, topFitted + sc.used);
+  const excludedTop = pts.slice(0, topFitted);
+  const excludedLow = pts.slice(
+    topFitted + sc.used,
+    topFitted + sc.used + lowFitted,
+  );
+  // a well whose Cq comes within 3 cycles of the no-template control is
+  // set by primer dimers, not by its template
+  const nearNtc = (p: { cq: number | null }) =>
+    ntcCq != null && p.cq != null && ntcCq - p.cq < 3;
+  const describe = (list: typeof pts, other: string) => {
+    const d = list.filter(nearNtc).length;
+    return d === list.length
+      ? "Cq within 3 cycles of the no-template control: primer dimers set it"
+      : d
+        ? `${d} within 3 cycles of the no-template control (primer dimers), the rest ${other}`
+        : other;
+  };
+  const parts: string[] = [];
+  if (sc.undetectedTop)
+    parts.push(
+      `the ${sc.undetectedTop} most concentrated well(s) never crossed the threshold${sc.topCause === "inhibitor" ? " (carried-over inhibitor, diluted out further down)" : ""}`,
+    );
+  if (excludedTop.length)
+    parts.push(
+      `the ${excludedTop.length} most concentrated point(s) step off the dilution pattern (${describe(excludedTop, sc.topCause === "inhibitor" ? "carried-over inhibitor, diluted out further down" : "saturation at high input")})`,
+    );
+  if (excludedLow.length)
+    parts.push(
+      `the ${excludedLow.length} most dilute point(s) step off the pattern (${describe(excludedLow, "late Cq near the threshold")})`,
+    );
+  if (sc.belowLod)
+    parts.push(
+      `${sc.belowLod} well(s) with under 3 expected copies are not quantifiable (most replicates would be negative or scattered)`,
+    );
+  if (parts.length)
+    out.push({
+      level: "warn",
+      text: `Standard curve: ${parts.join("; ")}.${sc.efficiency != null ? ` Efficiency is fitted on the remaining ${sc.used}.` : ""}`,
+    });
+  if (sc.slope != null && sc.efficiency == null)
+    out.push({
+      level: "error",
+      text: `Standard curve: Cq barely changes with dilution (slope ${sc.slope.toFixed(2)}), so no efficiency can be derived${fitted.some(nearNtc) ? "; primer dimers set the Cq in these wells" : ""}.`,
+    });
+  const inhibited = fitted.filter((p) => p.inhibitorActivity < 0.95).length;
+  if (sc.efficiency != null && (inhibited || sc.efficiency > 1.05))
+    out.push({
+      level: "warn",
+      text: `Standard curve: efficiency ${(sc.efficiency * 100).toFixed(0)} %${inhibited ? `; ${inhibited} fitted well(s) still carry enough inhibitor to delay them, which flattens the curve` : ""}${sc.efficiency > 1.05 ? ". Above ~105 % usually means inhibition or pipetting error at the concentrated end, not real super-doubling" : ""}. Dilute further before fitting.`,
+    });
+
+  return out;
+}
+
 /** Fewest expected copies per well for a standard-curve point to be fitted */
 export const MIN_FIT_COPIES = 3;
 /** Largest deviation of an end Cq step from the median step, cycles */
