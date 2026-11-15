@@ -161,7 +161,7 @@ function pushDimerWarnings(w: Warning[], d: DimerResult, subject: string) {
   if (d.threePrime && d.threePrime.dG < -5) {
     w.push({
       level: "warn",
-      text: `${subject} at its 3' end (ΔG ${fmt(d.threePrime.dG)} kcal/mol at 37 °C): primer-dimer product is likely, especially at low template input.`,
+      text: `${subject} at a 3' end (ΔG ${fmt(d.threePrime.dG)} kcal/mol at 37 °C): primer-dimer product is likely, especially at low template input.`,
     });
   } else if (d.any && d.any.dG < -6) {
     w.push({

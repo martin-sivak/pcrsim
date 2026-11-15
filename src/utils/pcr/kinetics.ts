@@ -142,11 +142,11 @@ export const POLYMERASES: Polymerase[] = [
   {
     id: "hifi",
     label: "High-fidelity (Pfu–Sso7d fusion type)",
-    rateNtPerS: 60,
+    rateNtPerS: 80,
     processivityNt: 500,
     halfLife95Min: 160,
     halfLife975Min: 36,
-    hotStart: true,
+    hotStart: false,
     defaultUnitsPer50Ul: 1,
     errorRate: 3.9e-6,
     errorRateNote:
@@ -156,7 +156,7 @@ export const POLYMERASES: Polymerase[] = [
     proofreading: true,
     fiveExo: false,
     notes:
-      "Error rate: Potapov & Ong 2017. The Sso7d DNA-binding domain raises processivity (Wang et al. 2004 Nucleic Acids Res 32:1197); value ASSUMED. 95 % of 1 kb strands finish in ~35 s, near the usual 15–30 s/kb guidance (the ±30 % rate spread sets the tail). Recombination rate measured for Taq only.",
+      "Error rate: Potapov & Ong 2017. The Sso7d DNA-binding domain raises processivity (Wang et al. 2004 Nucleic Acids Res 32:1197); value ASSUMED. Rate ASSUMED 80 nt/s: 95 % of 1 kb strands finish in ~25 s, within the usual 15–30 s/kb guidance. Standard (not hot-start) formulation by default. Recombination rate measured for Taq only.",
   },
 ];
 

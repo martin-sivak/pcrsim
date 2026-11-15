@@ -354,7 +354,7 @@ export function simulate(input: SimulationInput): SimulationResult {
   const templateCopies = templates.reduce((s, x) => s + x.copies, 0);
   if (input.rt && input.templateUnit === "ng" && !(input.rt.copiesPerNg! > 0))
     warnings.push({
-      level: "info",
+      level: "warn",
       text: `RT-PCR: ${input.templateAmount} ng is treated as pure target transcript (${templates.reduce((s, x) => s + x.copies, 0).toExponential(1)} copies). For total RNA, set the transcript abundance (copies per ng); a moderate mRNA is ~10⁴ per ng.`,
     });
   const templateBp = templates.reduce((s, x) => s + x.copies * x.length, 0);
@@ -718,7 +718,11 @@ export function simulate(input: SimulationInput): SimulationResult {
           ? "exact"
           : `${s.mismatches} mismatch${s.mismatches > 1 ? "es" : ""} (${s.mismatchFrom3.map((d) => (d === 0 ? "3' end" : `${d} from 3'`)).join(", ")})`;
       const tail = (s: typeof pr.fwd) =>
-        s.tail ? ` + ${s.tail}-nt 5' tail` : "";
+        !s.tail
+          ? ""
+          : pr.kind === "target"
+            ? ` + ${s.tail}-nt 5' tail`
+            : `, 5' ${s.tail} nt unpaired`;
       detail = `${pr.start + 1}–${pr.end} · ${name(pr.fwd.primer)} ${mm(pr.fwd)}${tail(pr.fwd)}, ${name(pr.rev.primer)} ${mm(pr.rev)}${tail(pr.rev)}`;
       const n = doublings(res.copies, a.templateCopies ?? 0);
       const e = errorSummary(pr.length, n, pol.errorRate);
@@ -777,15 +781,33 @@ export function simulate(input: SimulationInput): SimulationResult {
       });
     }
   }
-  if (
-    records.length > 1 &&
-    targets.length > 1 &&
-    new Set(targets.map((t) => t.length)).size > 1
-  )
+  const lengthsByPair = new Map<number, Set<number>>();
+  for (const t of targets)
+    lengthsByPair.set(
+      t.pair ?? 0,
+      (lengthsByPair.get(t.pair ?? 0) ?? new Set()).add(t.length),
+    );
+  if (records.length > 1 && [...lengthsByPair.values()].some((x) => x.size > 1))
     warnings.push({
       level: "info",
       text: "Chimeras are estimated only between targets of equal length (no alignment with indels).",
     });
+
+  // Same pair, several templates (alleles, strains): amplification per
+  // starting copy should match; if not, product ratios misreport the input
+  for (const k of new Set(targets.map((t) => t.pair ?? 0))) {
+    const per = targets
+      .filter((t) => (t.pair ?? 0) === k && t.doublings != null)
+      .map((t) => ({ t, fold: 2 ** t.doublings! }));
+    if (per.length < 2) continue;
+    const hi = per.reduce((a, b) => (b.fold > a.fold ? b : a));
+    const lo = per.reduce((a, b) => (b.fold < a.fold ? b : a));
+    if (hi.fold / lo.fold > 3)
+      warnings.push({
+        level: "info",
+        text: `${multiplex ? `${pairName(k)}: ` : ""}${lo.t.template} is amplified ${hi.fold / lo.fold > 1000 ? ">1000" : (hi.fold / lo.fold).toFixed(0)}× less per starting copy than ${hi.t.template} (${lo.t.detail.split(" · ")[1]}), so product ratios do not reflect the input ratio: a risk of allele dropout in genotyping.`,
+      });
+  }
 
   outcomeWarnings(
     warnings,
@@ -1124,6 +1146,12 @@ function otherWarnings(
     0,
     ...rows.filter((x) => x.kind === "target").map((x) => x.massNg),
   );
+  const left = kinetics.cycles.at(-1)?.enzymeActivity ?? 1;
+  if (left < 0.5)
+    warnings.push({
+      level: left < 0.2 ? "warn" : "info",
+      text: `Heat inactivation: denaturing at ${p.denatureC} °C for ${p.denatureS} s over ${p.cycles} cycles leaves ~${Math.round(left * 100)} % of the polymerase active by the end, which lowers the plateau. A shorter or cooler denaturation, or a more thermostable enzyme, keeps more.`,
+    });
   const ref = Math.max(targetMass, 5);
   for (const row of rows) {
     // ~5 ng is about the least a band needs to be seen on an EtBr/SYBR gel
@@ -1167,7 +1195,7 @@ function otherWarnings(
       level: "warn",
       text: `Only ~${mgFreeMm.toFixed(2)} mM Mg²⁺ is free after dNTP binding: polymerase activity is reduced.`,
     });
-  if (input.mgMm > 4)
+  if (input.mgMm >= 4)
     warnings.push({
       level: "info",
       text: `${input.mgMm} mM Mg²⁺ stabilises partly matched primer binding (more off-target product) and lowers fidelity.`,

@@ -1524,11 +1524,12 @@
             >Takagi et al. 1997</a
           >), W the waits for the polymerase to rebind after each of the L/P
           dissociations (exponential, mean 0.25 s, <em>assumed</em>). 95 % of 1
-          kb strands then finish in about 40 s with Taq, 1.5 min with Pfu and 35
-          s with the Sso7d-fusion enzyme, in line with common protocol guidance
-          (30 s–1 min, 1–2 min and 15–30 s per kb), and completion falls off
-          gradually with length rather than at a cliff. Stalls at hairpins
-          inside the amplicon use a passive-unwinding picture (<a
+          kb strands then finish in about 40 s with Taq, 1.5 min with Pfu and 25
+          s with the Sso7d-fusion enzyme (rate <em>assumed</em> 80 nt/s), in
+          line with common protocol guidance (30 s–1 min, 1–2 min and 15–30 s
+          per kb), and completion falls off gradually with length rather than at
+          a cliff. Stalls at hairpins inside the amplicon use a
+          passive-unwinding picture (<a
             href="https://doi.org/10.1103/physreve.71.011904"
             class="cite"
             target="_blank"
