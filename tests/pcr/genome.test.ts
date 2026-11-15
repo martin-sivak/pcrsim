@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import data from "../fixtures/genome-tm.json";
-import { GENOME_TM_BENCHMARK } from "../../utils/pcr/benchmarks";
+import {
+  GENOME_TM_BENCHMARK,
+  GENOME_TM_ROWS,
+} from "../../utils/pcr/benchmarks";
 import {
   genomesAvailable,
   genomeRow,
@@ -21,7 +24,10 @@ describe.skipIf(!process.env.BENCH_GENOMES || !genomesAvailable())(
         // yield to the event loop so the worker can answer the test runner
         await new Promise((done) => setTimeout(done, 0));
         rows[i] = genomeRow(r);
-        expect(rows[i]!.predicted).toBeGreaterThan(50);
+        // per-row snapshot: a change anywhere in the melt model shows up here
+        expect(
+          Math.abs(rows[i]!.predicted - GENOME_TM_ROWS[i]!.predicted),
+        ).toBeLessThan(0.01);
       }, 120000),
     );
 

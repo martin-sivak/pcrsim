@@ -1888,9 +1888,11 @@
         {{ LOW_COPY_BENCHMARK[0]!.poissonSd.toFixed(2) }}: the branching process
         adds only a few hundredths of a cycle, so this row is mostly a check of
         the sampling arithmetic, not evidence for the amplification model. From
-        ~150 copies the observed spread levels off at 0.14–0.20 cycles, which is
-        pipetting and instrument noise. With that noise added the 15- and
-        150-copy rows fit, while the 1 500-copy row (observed
+        ~150 copies the observed spread levels off at {{ lowCopyFloor[0] }}–{{
+          lowCopyFloor[1]
+        }}
+        cycles, which is pipetting and instrument noise. With that noise added
+        the 15- and 150-copy rows fit, while the 1 500-copy row (observed
         {{ LOW_COPY_BENCHMARK[2]!.observedSd.toFixed(2) }}) is noisier than a
         constant technical SD explains. The copy numbers are nominal values from
         a dilution series, not counted, so a few-fold error in them would shift
@@ -2046,7 +2048,9 @@
           </thead>
           <tbody>
             <tr>
-              <th scope="row">23 genomes (bacteria, yeast)</th>
+              <th scope="row">
+                Other genomes ({{ GENOME_TM_NOTES.organisms }} organisms)
+              </th>
               <td>{{ GENOME_TM_BENCHMARK.genomes.n }}</td>
               <td>
                 {{ GENOME_TM_BENCHMARK.genomes.gcRange }},
@@ -2068,18 +2072,26 @@
         </table>
       </div>
       <p>
-        Across genomes from 26 % to 73 % GC the model's absorbance midpoint is
-        within {{ GENOME_TM_BENCHMARK.genomes.mae.toFixed(1) }} °C on average.
-        The <em>E. coli</em> salt series is predicted about
-        {{ GENOME_TM_BENCHMARK.ecoli.bias.toFixed(1) }} °C too high. Almost all
-        of that comes from the 1965 Schildkraut &amp; Lifson measurements, at
-        the lowest and highest salt. <em>E. coli</em> measured by other labs at
-        similar salt agrees within 0.6 °C, and the labs themselves differ by 5
-        °C at 0.015–0.016 M, so part of the gap is measurement spread. The rest
-        is the salt dependence of the Frank-Kamenetskii relation the model is
-        anchored to, which runs about 3.5 °C above this series at 0.6 M. The
-        genomic data partly overlap the data such polymer relations were fitted
-        on, so this is strong support, but not a fully independent test.
+        Across {{ GENOME_TM_BENCHMARK.genomes.n }} measurements of
+        {{ GENOME_TM_NOTES.organisms }} organisms (several measured at two salt
+        levels or by two labs; each genome is one sequenced strain, not
+        necessarily the one measured), spanning
+        {{ GENOME_TM_BENCHMARK.genomes.gcRange }}, the model's absorbance
+        midpoint is within {{ GENOME_TM_BENCHMARK.genomes.mae.toFixed(1) }} °C
+        on average. The <em>E. coli</em> salt series is predicted about
+        {{ GENOME_TM_BENCHMARK.ecoli.bias.toFixed(1) }} °C too high. That comes
+        from the {{ GENOME_TM_NOTES.schildkrautN }} 1965 Schildkraut &amp;
+        Lifson measurements (on average
+        {{ signed(GENOME_TM_NOTES.schildkrautBias) }} °C); <em>E. coli</em>
+        measured by other labs agrees within
+        {{ GENOME_TM_NOTES.otherLabsMax.toFixed(1) }} °C, and the labs
+        themselves differ by {{ GENOME_TM_NOTES.labGapLowSalt.toFixed(1) }} °C
+        at 0.015–0.016 M, so part of the gap is measurement spread. The rest is
+        the salt dependence of the Frank-Kamenetskii relation the model is
+        anchored to, which rises faster with Na⁺ than this series. The genomic
+        data partly overlap the data such polymer relations were fitted on
+        (Schildkraut &amp; Lifson's series among them), so this is a consistency
+        check against real genomes rather than a fully independent test.
         Reproduce with <code>npm run test:genomes</code> after fetching the
         sequences (~75 MB).
       </p>
@@ -2139,10 +2151,14 @@
         </table>
       </div>
       <p>
-        The default (Owczarzy) model predicts about 1 °C too high on average.
-        The bias is already present near 1 M Na⁺, where both salt models make
-        almost no correction (+{{ MEASURED_TM_BENCHMARK.biasAt1M.toFixed(1) }}
-        °C there), so it comes from the nearest-neighbour parameters. Owczarzy's
+        The default (Owczarzy) model predicts about
+        {{ MEASURED_TM_BENCHMARK.rows[0]!.bias.toFixed(1) }} °C too high on
+        average. The bias is already present near 1 M Na⁺, where both salt
+        models make almost no correction ({{
+          signed(MEASURED_TM_BENCHMARK.biasAt1M.owczarzy2008)
+        }}
+        and {{ signed(MEASURED_TM_BENCHMARK.biasAt1M.santalucia1998) }} °C
+        there), so it comes from the nearest-neighbour parameters. Owczarzy's
         correction carries it to every salt level, while the SantaLucia salt
         term happens to offset it at intermediate salt. The default stays
         because these measurements contain no Mg²⁺, and PCR buffers do:
@@ -2155,9 +2171,11 @@
         >
         is the better-supported treatment of Mg²⁺, which this dataset cannot
         test. No offset was fitted to these data. In Na⁺-only conditions, read
-        primer Tm as roughly 1 °C high. Much of this data helped derive the
-        nearest-neighbour and salt parameters, so this is agreement with the
-        measurements behind the model, not a fully independent test.
+        primer Tm as roughly
+        {{ MEASURED_TM_BENCHMARK.rows[0]!.bias.toFixed(1) }} °C high. Much of
+        this data helped derive the nearest-neighbour and salt parameters, so
+        this is agreement with the measurements behind the model, not a fully
+        independent test.
       </p>
 
       <h3>Not modelled yet</h3>
@@ -2199,6 +2217,7 @@ import {
   DILUTION_BENCHMARK,
   LOW_COPY_BENCHMARK,
   GENOME_TM_BENCHMARK,
+  GENOME_TM_NOTES,
   MEASURED_TM_BENCHMARK,
   MELT_BENCHMARK,
 } from "~/utils/pcr/benchmarks";
@@ -3214,6 +3233,10 @@ function ng(v: number) {
 const ngul = (v: number) =>
   v >= 0.1 ? `${v.toFixed(1)} ng/µL` : `${(v * 1000).toPrecision(2)} pg/µL`;
 const benchFmt = (v: number) => (v < 0.005 ? "< 0.01" : v.toFixed(2));
+const lowCopyFloor = (() => {
+  const sds = LOW_COPY_BENCHMARK.slice(1).map((r) => r.observedSd);
+  return [Math.min(...sds).toFixed(2), Math.max(...sds).toFixed(2)];
+})();
 const dimerRow = (id: string) => BENCHMARKS.find((b) => b.id === id)!;
 const dimerBias = dimerRow("homodimerDG").bias.toFixed(2);
 const dg = (v?: number) => (v == null ? "none" : v >= 0 ? "> 0" : v.toFixed(1));

@@ -309,8 +309,8 @@ export const MEASURED_TM_BENCHMARK = {
       bias: -0.11,
     },
   ],
-  /** Mean signed error near 1 M Na+ (79 measurements at 1.02 M), both methods */
-  biasAt1M: 1.16,
+  /** Mean signed error at 1.02 M Na+ (79 measurements), where salt corrections vanish */
+  biasAt1M: { owczarzy2008: 1.09, santalucia1998: 1.16 },
 };
 
 /**
@@ -338,3 +338,280 @@ export const GENOME_TM_BENCHMARK = {
     bias: 2.37,
   },
 };
+
+/**
+ * Per-measurement snapshot behind GENOME_TM_BENCHMARK (predicted = model
+ * absorbance midpoint). Recomputed row by row by the opt-in genome test;
+ * the aggregate numbers and the prose on the page derive from these rows.
+ */
+export const GENOME_TM_ROWS = [
+  {
+    organism: "Cytophaga hutchinsonii",
+    naM: 0.016,
+    measured: 70.2,
+    predicted: 69.124,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Lactobacillus acidophilus",
+    naM: 0.016,
+    measured: 67.9,
+    predicted: 67.058,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Lactobacillus bulgaricus",
+    naM: 0.016,
+    measured: 74.9,
+    predicted: 75.081,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Lactobacillus fermentum",
+    naM: 0.016,
+    measured: 75.6,
+    predicted: 75.623,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Leptospira interrogans (chr. II)",
+    naM: 0.016,
+    measured: 68.4,
+    predicted: 67.224,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Leptospira borgpetersenii",
+    naM: 0.016,
+    measured: 72.4,
+    predicted: 69.68,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Mycoplasma arthritidis",
+    naM: 0.016,
+    measured: 65.9,
+    predicted: 65.095,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Micrococcus luteus",
+    naM: 0.016,
+    measured: 84.9,
+    predicted: 85.344,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Nitrobacter winogradskyi",
+    naM: 0.016,
+    measured: 81,
+    predicted: 80.261,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Pseudoalteromonas atlantica",
+    naM: 0.016,
+    measured: 71.2,
+    predicted: 72.034,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Burkholderia (Pseudomonas) pseudomallei",
+    naM: 0.016,
+    measured: 84.3,
+    predicted: 82.786,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Stenotrophomonas maltophilia",
+    naM: 0.016,
+    measured: 83.1,
+    predicted: 82.581,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Pseudomonas fluorescens",
+    naM: 0.016,
+    measured: 80.1,
+    predicted: 81.36,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Shewanella putrefaciens",
+    naM: 0.016,
+    measured: 73.2,
+    predicted: 71.892,
+    source: "Owen & Jackman 1982",
+  },
+  {
+    organism: "Bacillus subtilis",
+    naM: 0.0732,
+    measured: 82.1,
+    predicted: 81.726,
+    source: "Blake 1987",
+  },
+  {
+    organism: "Clostridium perfringens",
+    naM: 0.0732,
+    measured: 75.1,
+    predicted: 74.524,
+    source: "Blake 1987",
+  },
+  {
+    organism: "Micrococcus luteus",
+    naM: 0.0732,
+    measured: 94.5,
+    predicted: 94.026,
+    source: "Blake 1987",
+  },
+  {
+    organism: "Pseudomonas fluorescens",
+    naM: 0.0732,
+    measured: 89.8,
+    predicted: 90.535,
+    source: "Blake 1987",
+  },
+  {
+    organism: "Bacillus subtilis",
+    naM: 0.15,
+    measured: 87,
+    predicted: 86.516,
+    source: "Ussery 2001",
+  },
+  {
+    organism: "Deinococcus radiodurans",
+    naM: 0.15,
+    measured: 97,
+    predicted: 96.111,
+    source: "Ussery 2001",
+  },
+  {
+    organism: "Mycobacterium leprae",
+    naM: 0.15,
+    measured: 93,
+    predicted: 92.18,
+    source: "Ussery 2001",
+  },
+  {
+    organism: "Saccharomyces cerevisiae (16 chromosomes)",
+    naM: 0.15,
+    measured: 82.5,
+    predicted: 84.006,
+    source: "Ussery 2001",
+  },
+  {
+    organism: "Ureaplasma urealyticum",
+    naM: 0.15,
+    measured: 78,
+    predicted: 78.757,
+    source: "Ussery 2001",
+  },
+  {
+    organism: "Escherichia coli",
+    naM: 0.015,
+    measured: 70.7,
+    predicted: 74.924,
+    source: "Schildkraut & Lifson 1965",
+  },
+  {
+    organism: "Escherichia coli",
+    naM: 0.016,
+    measured: 75.7,
+    predicted: 75.339,
+    source: "Mandel 1970",
+  },
+  {
+    organism: "Escherichia coli",
+    naM: 0.0732,
+    measured: 85.7,
+    predicted: 85.11,
+    source: "Blake 1987",
+  },
+  {
+    organism: "Escherichia coli",
+    naM: 0.075,
+    measured: 83.3,
+    predicted: 85.266,
+    source: "Schildkraut & Lifson 1965",
+  },
+  {
+    organism: "Escherichia coli",
+    naM: 0.01,
+    measured: 68.7,
+    predicted: 72.317,
+    source: "Schildkraut & Lifson 1965",
+  },
+  {
+    organism: "Escherichia coli",
+    naM: 0.02,
+    measured: 73.4,
+    predicted: 76.775,
+    source: "Schildkraut & Lifson 1965",
+  },
+  {
+    organism: "Escherichia coli",
+    naM: 0.035,
+    measured: 77.1,
+    predicted: 80.374,
+    source: "Schildkraut & Lifson 1965",
+  },
+  {
+    organism: "Escherichia coli",
+    naM: 0.05,
+    measured: 80,
+    predicted: 82.664,
+    source: "Schildkraut & Lifson 1965",
+  },
+  {
+    organism: "Escherichia coli",
+    naM: 0.1,
+    measured: 86.5,
+    predicted: 87.112,
+    source: "Schildkraut & Lifson 1965",
+  },
+  {
+    organism: "Escherichia coli",
+    naM: 0.12,
+    measured: 86,
+    predicted: 88.284,
+    source: "Schildkraut & Lifson 1965",
+  },
+  {
+    organism: "Escherichia coli",
+    naM: 0.195,
+    measured: 88.7,
+    predicted: 91.394,
+    source: "Schildkraut & Lifson 1965",
+  },
+  {
+    organism: "Escherichia coli",
+    naM: 0.6,
+    measured: 93.9,
+    predicted: 98.582,
+    source: "Schildkraut & Lifson 1965",
+  },
+];
+
+const isEcoli = (r: { organism: string }) =>
+  r.organism.startsWith("Escherichia");
+const meanOf = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+/** Numbers quoted in the genome-melting prose, derived from GENOME_TM_ROWS */
+export const GENOME_TM_NOTES = (() => {
+  const other = GENOME_TM_ROWS.filter((r) => !isEcoli(r));
+  const ecoli = GENOME_TM_ROWS.filter(isEcoli);
+  const sl = ecoli.filter((r) => r.source.startsWith("Schildkraut"));
+  const others = ecoli.filter((r) => !r.source.startsWith("Schildkraut"));
+  const low = ecoli.filter((r) => r.naM >= 0.015 && r.naM <= 0.016);
+  return {
+    organisms: new Set(other.map((r) => r.organism)).size,
+    schildkrautBias: meanOf(sl.map((r) => r.predicted - r.measured)),
+    schildkrautN: sl.length,
+    otherLabsMax: Math.max(
+      ...others.map((r) => Math.abs(r.predicted - r.measured)),
+    ),
+    labGapLowSalt:
+      Math.max(...low.map((r) => r.measured)) -
+      Math.min(...low.map((r) => r.measured)),
+  };
+})();

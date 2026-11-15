@@ -127,6 +127,7 @@ describe("primer Tm vs measured melting temperatures", async () => {
       const s = stats(
         ref.rows.map((r) => [r.tm, predict(r, row.id as "owczarzy2008")]),
       );
+      expect(s.n).toBe(MEASURED_TM_BENCHMARK.n); // every prediction finite
       for (const k of ["mae", "median", "p90", "max", "bias"] as const)
         expect(Math.abs(s[k] - row[k]), k).toBeLessThan(0.006);
     });
@@ -136,7 +137,38 @@ describe("primer Tm vs measured melting temperatures", async () => {
     for (const m of ["owczarzy2008", "santalucia1998"] as const) {
       const bias =
         at1M.reduce((s, r) => s + predict(r, m) - r.tm, 0) / at1M.length;
-      expect(Math.abs(bias - MEASURED_TM_BENCHMARK.biasAt1M)).toBeLessThan(0.1);
+      expect(Math.abs(bias - MEASURED_TM_BENCHMARK.biasAt1M[m])).toBeLessThan(
+        0.006,
+      );
+    }
+  });
+});
+
+describe("whole-genome melting snapshot", async () => {
+  const { GENOME_TM_BENCHMARK, GENOME_TM_ROWS } = await import(
+    "../../utils/pcr/benchmarks"
+  );
+  const data = (await import("../fixtures/genome-tm.json")).default;
+  const { genomeStats } = await import("./genomeBench");
+
+  it("rows match the fixture measurements", () => {
+    expect(GENOME_TM_ROWS).toHaveLength(data.rows.length);
+    GENOME_TM_ROWS.forEach((r, i) => {
+      expect(r.organism).toBe(data.rows[i]!.organism);
+      expect(r.naM).toBe(data.rows[i]!.naM);
+      expect(r.measured).toBe(data.rows[i]!.tm);
+    });
+  });
+
+  it("published aggregates follow from the rows", () => {
+    const s = genomeStats(GENOME_TM_ROWS.map((r) => ({ ...r, gc: 0 })));
+    for (const key of ["genomes", "ecoli"] as const) {
+      expect(s[key].n).toBe(GENOME_TM_BENCHMARK[key].n);
+      for (const k of ["mae", "median", "max", "bias"] as const)
+        expect(
+          Math.abs(s[key][k] - GENOME_TM_BENCHMARK[key][k]),
+          `${key}.${k}`,
+        ).toBeLessThan(0.006);
     }
   });
 });
