@@ -205,6 +205,21 @@ describe("whole-genome melting snapshot", async () => {
   const data = (await import("../fixtures/genome-tm.json")).default;
   const { genomeStats } = await import("./genomeBench");
 
+  it("quoted salt ranges follow from the rows", () => {
+    const range = (rows: typeof GENOME_TM_ROWS) => {
+      const na = rows.map((r) => r.naM);
+      return `${Math.min(...na)}–${Math.max(...na)} M Na⁺`;
+    };
+    const ecoli = GENOME_TM_ROWS.filter((r) =>
+      r.organism.startsWith("Escherichia"),
+    );
+    const other = GENOME_TM_ROWS.filter(
+      (r) => !r.organism.startsWith("Escherichia"),
+    );
+    expect(range(other)).toBe(GENOME_TM_BENCHMARK.genomes.naRange);
+    expect(range(ecoli)).toBe(GENOME_TM_BENCHMARK.ecoli.naRange);
+  });
+
   it("rows match the fixture measurements", () => {
     expect(GENOME_TM_ROWS).toHaveLength(data.rows.length);
     GENOME_TM_ROWS.forEach((r, i) => {

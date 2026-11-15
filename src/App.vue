@@ -1916,10 +1916,13 @@
         >; MYCN, 94 replicates per level). The Monte Carlo model is run at the
         same nominal copy numbers, with nothing fitted to these data. Two
         reference columns: Poisson sampling alone (the SD of log₂ k for k copies
-        drawn from a Poisson distribution, no amplification model), and the
-        model plus one constant technical SD added in quadrature, taken from the
-        15 000-copy level where sampling noise is negligible (one fitted
-        number). The observed SD carries a 95 % interval.
+        drawn from a Poisson distribution, no amplification model; log₂ assumes
+        perfect doubling, so at 90 % efficiency it would read about 8 % higher),
+        and the model plus one constant technical SD added in quadrature, taken
+        from the 15 000-copy level where sampling noise is negligible (one
+        fitted number). The observed SD carries a 95 % interval. † The 15
+        000-copy row is where the technical SD comes from, so it matches by
+        construction.
       </p>
       <div class="table-wrap">
         <table>
@@ -1944,7 +1947,12 @@
               </td>
               <td>{{ r.poissonSd.toFixed(2) }}</td>
               <td>{{ r.predictedSd.toFixed(2) }}</td>
-              <td>{{ r.withTechnicalSd.toFixed(2) }}</td>
+              <td>
+                {{ r.withTechnicalSd.toFixed(2)
+                }}<span v-if="r.copies === 15000" title="calibration point"
+                  >†</span
+                >
+              </td>
             </tr>
           </tbody>
         </table>
@@ -2172,7 +2180,9 @@
         difference in salt dependence. The genomic data partly overlap the data
         such polymer relations were fitted on (Schildkraut &amp; Lifson's series
         among them), so this is a consistency check against real genomes rather
-        than a fully independent test. Reproduce with
+        than a fully independent test. Several organisms appear more than once
+        and the <em>E. coli</em> rows are one organism, so the rows are not
+        independent; with so few organisms no interval is given. Reproduce with
         <code>npm run test:genomes</code> after fetching the sequences (~75 MB;
         each is checked against its recorded NCBI version and checksum).
       </p>
@@ -2249,7 +2259,10 @@
             2,
           )
         }}
-        °C. The SantaLucia salt term is better on these Na⁺-only data by
+        °C. That per-duplex figure is a different quantity, not a contradiction:
+        the 48 duplexes measured only once have larger errors and count more
+        when every duplex weighs the same. The SantaLucia salt term is better on
+        these Na⁺-only data by
         {{ ciText(MEASURED_TM_BENCHMARK.bootstrap.difference) }} °C, a real
         difference. The default (Owczarzy) model predicts about
         {{ MEASURED_TM_BENCHMARK.rows[0]!.bias.toFixed(1) }} °C too high on

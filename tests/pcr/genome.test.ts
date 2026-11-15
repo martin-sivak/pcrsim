@@ -33,6 +33,13 @@ describe.skipIf(!process.env.BENCH_GENOMES || !genomesAvailable())(
 
     it("published numbers", () => {
       const s = genomeStats(rows);
+      // the quoted GC range of the non-E. coli genomes
+      const gc = rows
+        .filter((r) => !r.organism.startsWith("Escherichia"))
+        .map((r) => Math.round(r.gc * 100));
+      expect(`${Math.min(...gc)}–${Math.max(...gc)} % GC`).toBe(
+        GENOME_TM_BENCHMARK.genomes.gcRange,
+      );
       for (const [key, live] of [
         ["genomes", s.genomes],
         ["ecoli", s.ecoli],
