@@ -226,3 +226,47 @@ describe("whole-genome melting snapshot", async () => {
     }
   });
 });
+
+describe("genome melting code path at build time", () => {
+  // The genome table is recomputed only with the opt-in genome test (it needs
+  // ~75 MB of sequences). This snapshot runs the same streaming solver on
+  // fixed synthetic 100 kb "genomes" at the benchmark's salts, so any change
+  // to the long-DNA model fails the normal build too.
+  const gcSeq = (n: number, gc: number, seed: number) => {
+    let x = seed;
+    let s = "";
+    for (let i = 0; i < n; i++) {
+      x = (x * 1103515245 + 12345) % 2 ** 31;
+      const u = ((x >> 8) & 0xffff) / 65536;
+      x = (x * 1103515245 + 12345) % 2 ** 31;
+      const b = (x >> 16) & 1;
+      s += u < gc ? (b ? "G" : "C") : b ? "A" : "T";
+    }
+    return s;
+  };
+  const SNAPSHOT: [number, number, number][] = [
+    [0.3, 0.016, 64.675],
+    [0.3, 0.0732, 75.388],
+    [0.3, 0.15, 80.437],
+    [0.5, 0.016, 73.928],
+    [0.5, 0.0732, 83.796],
+    [0.5, 0.15, 88.44],
+    [0.7, 0.016, 84.065],
+    [0.7, 0.0732, 92.893],
+    [0.7, 0.15, 97.058],
+  ];
+  it("synthetic genome midpoints match the snapshot", async () => {
+    const { encodeStacks, genomeMidpointTm } = await import(
+      "../../utils/pcr/melt"
+    );
+    for (const [gc, na, tm] of SNAPSHOT) {
+      const live = genomeMidpointTm([encodeStacks(gcSeq(100000, gc, 11))], {
+        monovalentMm: na * 1000,
+        mgMm: 0,
+        dntpMm: 0,
+        oligoNm: 1,
+      });
+      expect(Math.abs(live - tm), `${gc} GC, ${na} M`).toBeLessThan(0.01);
+    }
+  });
+});

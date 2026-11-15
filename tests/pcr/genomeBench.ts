@@ -2,9 +2,11 @@
 // whole genomes (tests/fixtures/genome-tm.json). Needs the genome sequences,
 // fetched by `python3 -I scripts/bench/gen_genome_tm_fixtures.py --fetch`
 // into scripts/bench/.cache/genomes (~75 MB, not committed).
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import data from "../fixtures/genome-tm.json";
+import sources from "../../scripts/bench/genome-sources.json";
 import { encodeStacks, genomeMidpointTm } from "../../utils/pcr/melt";
 import { stats } from "./benchStats";
 
@@ -25,6 +27,15 @@ function load(acc: string): Uint8Array {
       .slice(fa.indexOf("\n") + 1)
       .replace(/\s+/g, "")
       .toUpperCase();
+    // the cached file must be the exact sequence behind the published rows
+    const want = (
+      sources as Record<string, { sha256: string; version: string }>
+    )[acc];
+    const got = createHash("sha256").update(seq).digest("hex");
+    if (!want || got !== want.sha256)
+      throw new Error(
+        `${acc}: cached genome differs from ${want?.version ?? "the recorded version"}; re-fetch it`,
+      );
     encoded.set(acc, encodeStacks(seq));
   }
   return encoded.get(acc)!;

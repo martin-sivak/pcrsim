@@ -1882,7 +1882,9 @@
         numbers somewhat. All curves are processed with one fixed recipe:
         baseline = median of cycles 2–6, threshold = 10 % of the median plateau
         of the most concentrated dilution. Every number below is recomputed by
-        the test suite.
+        the test suite, which runs before each build; the whole-genome rows need
+        ~75 MB of sequences, so the build checks the same solver on synthetic
+        genomes and the full table is rechecked on request.
       </p>
 
       <p>
@@ -2151,7 +2153,8 @@
         (Schildkraut &amp; Lifson's series among them), so this is a consistency
         check against real genomes rather than a fully independent test.
         Reproduce with <code>npm run test:genomes</code> after fetching the
-        sequences (~75 MB).
+        sequences (~75 MB; each is checked against its recorded NCBI version and
+        checksum).
       </p>
 
       <p>
