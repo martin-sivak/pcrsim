@@ -1937,10 +1937,11 @@
         <code>Cq<sub>top</sub> + i·log(d)/log(1+E)</code>, with E taken from the
         top curve's log-linear phase (single-curve efficiency), or simply
         assumed to be 100 % or 90 %. A leave-one-out standard curve, fitted to
-        every other dilution, shows what a real standard curve achieves; it sees
-        far more data than the model, so it is a ceiling rather than a peer.
-        Errors are mean absolute Cq errors in cycles; shape is the RMS deviation
-        of predicted from observed curves.
+        every other dilution, shows what a real standard curve achieves. It is a
+        reference, not a ceiling: a fixed 90 % does as well or better on some
+        series, because these assays happen to run near 90 %. Errors are mean
+        absolute Cq errors in cycles; shape is the RMS deviation of predicted
+        from observed curves.
       </p>
       <div class="table-wrap">
         <table>
@@ -1990,9 +1991,13 @@
         model to explore how conditions change a reaction, not to quantify. Each
         series mean rests on only 4–6 predicted dilutions, and there are four
         series, so differences of a few tenths of a cycle between columns are
-        not meaningful; the gaps to the fixed-efficiency baselines are larger
-        than that. Quantification needs a real standard curve, which the last
-        column shows is accurate to a few tenths of a cycle.
+        not meaningful. On that scale the model is no better than assuming
+        perfect doubling (a gap of
+        {{ (dilutionMeans.model - dilutionMeans.e100).toFixed(2) }} cycles) and
+        clearly worse than assuming 90 %. A fixed efficiency only works when it
+        happens to be right; when the efficiency is unknown, quantification
+        needs a real standard curve, which the last column shows is accurate to
+        a few tenths of a cycle.
         <a
           href="https://doi.org/10.1186/1471-2105-9-95"
           class="cite"

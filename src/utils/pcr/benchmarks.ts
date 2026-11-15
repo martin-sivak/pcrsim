@@ -229,8 +229,8 @@ export const LOW_COPY_BENCHMARK = [
  * Cq predicted for every other dilution. Baselines extrapolate from the same
  * top Cq, Cq_top + i·log(d)/log(1+E), with E from the top curve's log-linear
  * phase ("single-curve efficiency", idealMae), E = 1 and E = 0.9. looMae is a
- * leave-one-out standard curve fitted to all other dilutions (a ceiling: it
- * sees far more data). MAE in cycles; modelMissed = dilutions the model never
+ * leave-one-out standard curve fitted to all other dilutions (a reference: it
+ * sees far more data, though a fixed E = 0.9 matches it on these assays). MAE in cycles; modelMissed = dilutions the model never
  * brought over the threshold (excluded from modelMae).
  */
 export const DILUTION_BENCHMARK = [

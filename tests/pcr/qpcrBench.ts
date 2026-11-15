@@ -12,7 +12,7 @@
 //      to the most concentrated dilution only, then predict the Cq of every
 //      other dilution from the dilution factor. Compared with naive
 //      extrapolations from the same top curve (its own efficiency, E = 1,
-//      E = 0.9) and with a leave-one-out standard curve as a ceiling.
+//      E = 0.9) and with a leave-one-out standard curve as a reference.
 import data from "../fixtures/qpcr-datasets.json";
 import { EXAMPLES } from "../../utils/pcr/examples";
 import {
@@ -326,7 +326,8 @@ export interface DilutionRow {
   /**
    * Leave-one-out standard curve: each dilution predicted from a straight-line
    * fit to all the others. Uses far more information than the model (every
-   * other dilution, not just the top one), so it is a ceiling, not a peer.
+   * other dilution, not just the top one), so it is a reference, not a peer (a fixed
+   * E = 0.9 matches it on these assays, which run near 90 %).
    */
   looMae: number;
   /** RMS deviation of predicted curves from observed, % of plateau */
