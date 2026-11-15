@@ -64,7 +64,7 @@ export function longDuplexTm(
   salt: SaltConditions,
 ): number {
   return (
-    frankKamenetskiiTm(gc, sodiumEquivalent(salt)) -
+    frankKamenetskiiTm(gc, sodiumEquivalent(salt, "equilibrium")) -
     500 / lengthBp -
     DMSO_TM_PER_PCT * (salt.dmsoPct ?? 0)
   );
@@ -146,7 +146,7 @@ export function structurePause(
     return { seconds: 0, worstDG: null };
   const T = tC + KELVIN;
   const RT = (R * T) / 1000;
-  const saltStep = saltEntropy(1, sodiumEquivalent(salt));
+  const saltStep = saltEntropy(1, sodiumEquivalent(salt, "equilibrium"));
   const seen = new Set<string>();
   let seconds = 0;
   let worst: number | null = null;

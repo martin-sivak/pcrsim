@@ -61,7 +61,7 @@ export function frankKamenetskiiTm(gc: number, naM: number): number {
 
 /** Per-class entropy shift κ (1/K) so stack classes reproduce polymer Tm in this buffer */
 export function polymerKappa(salt: SaltConditions): number[] {
-  const naEq = sodiumEquivalent(salt);
+  const naEq = sodiumEquivalent(salt, "equilibrium");
   return CLASS_MEAN.map(([dH, dS], g) => {
     const target = 1 / (frankKamenetskiiTm(g / 2, naEq) + KELVIN);
     // want (dS + dH·1000·κ)/(dH·1000) = 1/T  ⇒  κ = 1/T − dS/(dH·1000)

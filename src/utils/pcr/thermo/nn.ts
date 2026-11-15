@@ -130,9 +130,26 @@ export function freeMg(mgM: number, dntpM: number, ka = 3e4): number {
   return (-b + Math.sqrt(b * b + 4 * ka * mgM)) / (2 * ka);
 }
 
-/** Na+-equivalent concentration (von Ahsen 2001), M */
-export function sodiumEquivalent(c: SaltConditions): number {
-  const free = c.mgFreeMm != null ? c.mgFreeMm : Math.max(0, c.mgMm - c.dntpMm);
+/**
+ * Na+-equivalent concentration (von Ahsen 2001), M.
+ * "primer3": free Mg2+ = Mg − dNTP, Primer3's convention, kept for the
+ *   oligo Tm (SantaLucia salt mode) and structure energies so they stay
+ *   comparable with Primer3.
+ * "equilibrium": free Mg2+ from the dNTP binding equilibrium (freeMg), as
+ *   in the Owczarzy correction and the kinetics. Used for long DNA, where
+ *   the subtraction made melting step by ~1.4 °C as Mg2+ crossed the dNTP
+ *   concentration and disagreed with the kinetic run by up to 4 °C.
+ */
+export function sodiumEquivalent(
+  c: SaltConditions,
+  mode: "primer3" | "equilibrium" = "primer3",
+): number {
+  const free =
+    c.mgFreeMm != null
+      ? c.mgFreeMm
+      : mode === "equilibrium"
+        ? freeMg(c.mgMm / 1000, c.dntpMm / 1000) * 1000
+        : Math.max(0, c.mgMm - c.dntpMm);
   return (c.monovalentMm + 120 * Math.sqrt(free)) / 1000;
 }
 

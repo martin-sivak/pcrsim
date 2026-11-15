@@ -1737,8 +1737,11 @@
           target="_blank"
           rel="noopener"
           >von Ahsen et al. 2001</a
-        >), so melting rises steadily with both Mg²⁺ and K⁺. With that
-        anchoring, the model's absorbance midpoint reproduces
+        >), with free Mg²⁺ from the same dNTP binding equilibrium the kinetics
+        use, so melting rises steadily with both Mg²⁺ and K⁺. (Oligo Tm in
+        SantaLucia mode and structure energies keep Primer3's simpler Mg²⁺ −
+        dNTP, so they stay comparable with Primer3.) With that anchoring, the
+        model's absorbance midpoint reproduces
         <a
           href="https://doi.org/10.1016/s0022-2836(62)80066-7"
           class="cite"

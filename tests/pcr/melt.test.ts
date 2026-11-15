@@ -168,3 +168,31 @@ describe("salt dependence of long-DNA melting", async () => {
     }
   });
 });
+
+describe("free Mg2+ for long DNA", () => {
+  it("has no step where Mg2+ crosses the dNTP concentration", async () => {
+    const { separationTm } = await import("../../utils/pcr/melt");
+    let x = 5;
+    let s = "";
+    for (let i = 0; i < 300; i++) {
+      x = (x * 1103515245 + 12345) % 2 ** 31;
+      s += "ACGT"[(x >> 16) & 3];
+    }
+    const tm = (mg: number) =>
+      separationTm(s, { monovalentMm: 50, mgMm: mg, dntpMm: 0.8, oligoNm: 1 });
+    expect(tm(0.81) - tm(0.8)).toBeLessThan(0.1);
+    expect(tm(0.8)).toBeGreaterThan(tm(0.7));
+  });
+
+  it("static melt and kinetic free Mg2+ agree before synthesis starts", async () => {
+    const { separationTm } = await import("../../utils/pcr/melt");
+    const { freeMg } = await import("../../utils/pcr/thermo/nn");
+    const seq =
+      "GCGTACGATCGATCGGCTAGCTAGCATCGATGCATGCAGCTAGCTAGCTAGCATCG".repeat(4);
+    const base = { monovalentMm: 50, mgMm: 1.5, dntpMm: 0.8, oligoNm: 1 };
+    const kinetic = { ...base, mgFreeMm: freeMg(1.5e-3, 0.8e-3) * 1000 };
+    expect(
+      Math.abs(separationTm(seq, base) - separationTm(seq, kinetic)),
+    ).toBeLessThan(0.01);
+  });
+});
