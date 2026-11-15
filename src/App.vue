@@ -3300,7 +3300,16 @@ function laneFor(
         smear: tLen > 60000 ? 0.4 : 0,
       });
   }
-  return { label, bands };
+  // products of the same size run as one band (e.g. self- and cross-dimers
+  // of equal length, or a nested target from two templates)
+  const merged = new Map<string, GelBand>();
+  for (const b of bands) {
+    const key = `${b.size}:${b.smear ?? 0}`;
+    const m = merged.get(key);
+    if (m) m.amount += b.amount;
+    else merged.set(key, { ...b });
+  }
+  return { label, bands: [...merged.values()] };
 }
 
 const gelLanes = computed<GelLane[]>(() => {

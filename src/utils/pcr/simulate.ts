@@ -484,7 +484,9 @@ export function simulate(input: SimulationInput): SimulationResult {
   if (multiplex) {
     const tms = bindingReports.map((x) => x.tm);
     const spread = Math.max(...tms) - Math.min(...tms);
-    if (spread > 5)
+    // skip when a single pair's own Tm-difference note already says it
+    const pairDiff = Math.max(...pairs.map((x) => x.report.tmDifference));
+    if (spread > 5 && spread > pairDiff + 1)
       warnings.push({
         level: "warn",
         text: `Primer Tm values (template-binding parts) across the multiplex span ${spread.toFixed(1)} °C; one annealing temperature cannot suit all pairs, so yields will be unequal.`,
@@ -818,7 +820,7 @@ export function simulate(input: SimulationInput): SimulationResult {
     if (hi.fold / lo.fold > 3)
       warnings.push({
         level: "info",
-        text: `${multiplex ? `${pairName(k)}: ` : ""}${lo.t.template} is amplified ${hi.fold / lo.fold > 1000 ? ">1000" : (hi.fold / lo.fold).toFixed(0)}× less per starting copy than ${hi.t.template} (${lo.t.detail.split(" · ")[1]}), so product ratios do not reflect the input ratio: a risk of allele dropout in genotyping.`,
+        text: `${multiplex ? `${pairName(k)}: ` : ""}${lo.t.template} is amplified ${hi.fold / lo.fold > 1000 ? ">1000" : (hi.fold / lo.fold).toFixed(0)}× less per starting copy than ${hi.t.template} (${lo.t.detail.split(" · ")[1]}), so product ratios do not reflect the input ratio. In an allele-specific (3'-mismatch) design that is the discrimination achieved (an extra penultimate mismatch sharpens it); otherwise it risks allele dropout in genotyping.`,
       });
   }
 
@@ -853,7 +855,7 @@ export function simulate(input: SimulationInput): SimulationResult {
       level: "info",
       text: `${pol.label.replace(/ \(proofreading\)/, "")} is a proofreading enzyme: it removes a mismatched primer 3' end and then extends, so mismatches at the 3' end barely slow priming (modelled at ×${PROOFREAD_3P_FACTOR}). Allele-specific (3'-mismatch) designs need a non-proofreading enzyme.`,
     });
-  if (pol.aOverhang && tgt)
+  if (pol.aOverhang && tgt && templateCopies > 0)
     warnings.push({
       level: "info",
       text: `${pol.label} adds an untemplated 3' A to most products (${tgt.length + 1} bp strands): fine for TA cloning; blunt-end cloning needs the ends polished first.`,
@@ -915,11 +917,21 @@ function annealingWarnings(
   );
   const pct = `${Math.round(primed * 100)} %`;
   const who = pairLabel ? `${pairLabel}: a` : "A";
-  if (p.touchdown && p.touchdown.startC > p.annealC && !pairLabel)
+  if (p.touchdown && p.touchdown.startC > p.annealC && !pairLabel) {
     warnings.push({
       level: "info",
       text: `Touchdown: annealing starts at ${p.touchdown.startC} °C and drops ${p.touchdown.stepC} °C every ${p.touchdown.everyCycles} cycle(s) to ${p.annealC} °C. Early cycles favour fully matched sites; the warnings below refer to the final temperature.`,
     });
+    // cycles spent well above the template-binding Tm do little priming
+    let idle = 0;
+    for (let c = 1; c <= p.cycles; c++)
+      if (annealAt(p, c) > bindingMinTm + 3) idle++;
+    if (idle >= 3)
+      warnings.push({
+        level: idle >= 8 ? "warn" : "info",
+        text: `The first ${idle} touchdown cycles anneal more than 3 °C above the lower template-binding Tm (${bindingMinTm.toFixed(1)} °C), where little priming happens; start the touchdown lower${bindingMinTm < minTm - 0.05 ? ", or for tailed primers use a step-up programme (low first, then high)" : ""}.`,
+      });
+  }
   const above = `${who}nnealing at ${p.annealC} °C is ${dTa.toFixed(1)} °C above the lower primer Tm (${minTm.toFixed(1)} °C)`;
   const tag = { topic: "anneal" as const, pair };
   if (primed < 0.3)
@@ -1092,7 +1104,7 @@ function targetWarnings(
           : `The ${pr.fwd.mismatches ? "forward" : "reverse"} primer has no exact site`;
       warnings.push({
         level: target.massNg < 1 ? "error" : f < 0.5 ? "warn" : "info",
-        text: `${pre}${who} on this template; the intended product forms through mismatched sites (${target.detail.split(" · ")[1]}). ${f < 0.5 ? "Expect a later Ct" : "Expect little effect"}${target.massNg < 1 ? " and little product" : ", since products soon carry the primer sequence"}; check the sequence or allele.`,
+        text: `${pre}${who} on this template; the intended product forms through mismatched sites (${target.detail.split(" · ")[1]}). ${f < 0.5 ? "Expect a later Ct" : "Expect little effect"}${target.massNg < 1 ? " and little product" : ", since products soon carry the primer sequence"}; check the sequence or allele. The product carries the primer's bases at those positions, so sequencing the amplicon will not show a variant under the primer.`,
       });
     }
     // completion at the final annealing temperature (later cycles, incl.
@@ -1168,10 +1180,15 @@ function targetWarnings(
         level: "warn",
         text: `${pre}Little target product (${target.massNg.toFixed(1)} ng): it may not be visible on a gel.`,
       });
+    if (pol.id === "taq" && target.length > 3000)
+      warnings.push({
+        level: "info",
+        text: `${pre}Taq alone is unreliable above ~3 kb (it cannot repair misincorporations that stall it, and depurination at 94–95 °C breaks long templates); long-range blends with a proofreading enzyme are the usual choice. The model does not capture this.`,
+      });
     if (target.errorFree != null && target.doublings)
       warnings.push({
-        level: target.errorFree < 0.5 ? "warn" : "info",
-        text: `${pre}${pol.label}: ~${Math.round((1 - target.errorFree) * 100)} % of target molecules carry at least one polymerase error after ~${target.doublings.toFixed(0)} doublings (${target.mutationsPerMolecule!.toFixed(2)} per molecule on average).${target.errorFree < 0.5 ? " Use a proofreading enzyme for cloning." : ""}`,
+        level: target.errorFree < 0.3 ? "warn" : "info",
+        text: `${pre}${pol.label}: ~${Math.round((1 - target.errorFree) * 100)} % of target molecules carry at least one polymerase error after ~${target.doublings.toFixed(0)} doublings (${target.mutationsPerMolecule!.toFixed(2)} per molecule on average).${target.errorFree < 0.7 && !pol.proofreading ? " For cloning or sequencing single molecules, a proofreading enzyme gives far more error-free product." : ""}`,
       });
   }
 }
@@ -1193,7 +1210,7 @@ function otherWarnings(
   if (left < 0.5)
     warnings.push({
       level: left < 0.2 ? "warn" : "info",
-      text: `Heat inactivation: denaturing at ${p.denatureC} °C for ${p.denatureS} s over ${p.cycles} cycles leaves ~${Math.round(left * 100)} % of the polymerase active by the end, which lowers the plateau. A shorter or cooler denaturation, or a more thermostable enzyme, keeps more.`,
+      text: `Heat inactivation: denaturing at ${p.denatureC} °C for ${p.denatureS} s over ${p.cycles} cycles leaves ~${Math.round(left * 100)} % of the polymerase active by the end, which lowers the plateau and, at low input, delays Ct. A shorter or cooler denaturation, or a more thermostable enzyme, keeps more.`,
     });
   const ref = Math.max(targetMass, 5);
   for (const row of rows) {
@@ -1210,11 +1227,17 @@ function otherWarnings(
               text: `Minor off-target product of ${row.length} bp (~${row.massNg.toFixed(1)} ng, likely below gel detection but it adds to SYBR signal; ${row.label}; ${row.detail}).`,
             },
       );
-    if (row.kind === "primer-dimer" && row.massNg > 2)
-      warnings.push({
-        level: "warn",
-        text: `Primer dimer (~${row.length} bp) expected: ${row.detail}.${/ΔG37 -[0-4]\./.test(row.detail) && templateCopies < 1000 ? " The overlap is weak (the primer report does not flag it), but with little template it is the main thing left to amplify." : ""}`,
-      });
+  }
+  // one note for all primer dimers that reach the gel
+  const dimers = rows.filter((x) => x.kind === "primer-dimer" && x.massNg > 2);
+  if (dimers.length) {
+    const weak =
+      templateCopies < 1000 &&
+      dimers.some((x) => /ΔG37 -[0-4]\./.test(x.detail));
+    warnings.push({
+      level: "warn",
+      text: `Primer dimer${dimers.length > 1 ? "s" : ""} expected: ${dimers.map((x) => `~${x.length} bp, ${x.massNg < 10 ? x.massNg.toFixed(1) : x.massNg.toFixed(0)} ng (${x.detail})`).join("; ")}.${weak ? " Some overlaps are weak (the primer report does not flag them), but with little template they are the main thing left to amplify." : ""}`,
+    });
   }
   for (const c of chimeras)
     if (c.fraction > 0.01)

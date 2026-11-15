@@ -481,3 +481,34 @@ describe("mechanism warnings follow the simulated outcome", () => {
     expect(open(10)).toBeGreaterThan(open(5));
   });
 });
+
+describe("warning hygiene", () => {
+  it("one primer-dimer note, no product notes on a no-template control", () => {
+    const r = simulate({
+      ...base,
+      templateAmount: 0,
+      forward: "ACGTACGTAAACCCGGGTTT",
+      reverse: "TTTAAACCCGGGTTTACGTA",
+    });
+    expect(
+      r.warnings.filter((w) => /^Primer dimers? expected/.test(w.text)),
+    ).toHaveLength(1);
+    expect(r.warnings.some((w) => /untemplated 3' A/.test(w.text))).toBe(false);
+  });
+
+  it("flags touchdown cycles spent far above the binding Tm", () => {
+    const r = simulate({
+      ...base,
+      protocol: {
+        ...DEFAULT_PROTOCOL,
+        annealC: 55,
+        touchdown: { startC: 72, stepC: 1, everyCycles: 1 },
+      },
+    });
+    expect(
+      r.warnings.some((w) =>
+        /touchdown cycles anneal more than 3 °C above/.test(w.text),
+      ),
+    ).toBe(true);
+  });
+});
