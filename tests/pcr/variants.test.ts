@@ -355,3 +355,31 @@ describe("polymerase options", () => {
     expect(dimers(true)).toBe(true);
   });
 });
+
+describe("tailed-primer warnings", () => {
+  const tailed = (over: Partial<SimulationInput> = {}) =>
+    simulate({
+      ...base,
+      templateAmount: 1e5,
+      forward: "CCGGAATTC" + ex.forward,
+      reverse: "CGCGGATCC" + ex.reverse,
+      ...over,
+    });
+  it("are not errors when the product amplifies", () => {
+    const r = tailed({ protocol: { ...DEFAULT_PROTOCOL, annealC: 68 } });
+    expect(r.products.find((p) => p.kind === "target")!.massNg).toBeGreaterThan(
+      50,
+    );
+    expect(
+      r.warnings.some((w) => w.level === "error" && /tail/.test(w.text)),
+    ).toBe(false);
+  });
+  it("judge annealing and Tm match on the template-binding parts", () => {
+    const r = tailed({ reverse: ex.reverse });
+    expect(r.warnings.some((w) => /differ by/.test(w.text))).toBe(false);
+    expect(
+      r.warnings.some((w) => /below the lower primer Tm/.test(w.text)),
+    ).toBe(false);
+    expect(r.primers![0]!.bindingTm).toBeDefined();
+  });
+});

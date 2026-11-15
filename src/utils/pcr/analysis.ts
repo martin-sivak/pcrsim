@@ -34,6 +34,8 @@ export interface PrimerReport {
   length: number;
   gc: number;
   tm: number;
+  /** Tm of the part that pairs with the template, when the primer has a 5' tail */
+  bindingTm?: number;
   hairpin: Structure | null;
   selfDimer: DimerResult;
   /** ΔG37 of the 3'-terminal pentamer, kcal/mol */
@@ -173,14 +175,17 @@ export function analyzePair(
   f: PrimerReport,
   r: PrimerReport,
   salt: SaltConditions,
+  /** Tm of the template-binding parts, when primers carry 5' tails */
+  bindingTm?: [number, number],
 ): PairReport {
   const cross = dimer(f.seq, r.seq, salt);
-  const diff = Math.abs(f.tm - r.tm);
+  const [tf, tr] = bindingTm ?? [f.tm, r.tm];
+  const diff = Math.abs(tf - tr);
   const w: Warning[] = [];
   if (diff > 5)
     w.push({
       level: "warn",
-      text: `Primer Tm values differ by ${fmt(diff)} °C; the annealing temperature that suits one primer will be too high or too permissive for the other.`,
+      text: `Primer Tm values${bindingTm ? " (template-binding parts)" : ""} differ by ${fmt(diff)} °C; the annealing temperature that suits one primer will be too high or too permissive for the other.`,
     });
   pushDimerWarnings(w, cross, "Forward and reverse primers can pair");
   return { crossDimer: cross, tmDifference: diff, warnings: w };

@@ -329,33 +329,6 @@ export function simulate(input: SimulationInput): SimulationResult {
       multiplex ? `${pairName(k)} ${role.toLowerCase()}` : role,
     );
   });
-  const pairs = intendedPairs.map(([a, b], k) => ({
-    name: pairName(k),
-    primers: [a, b] as [number, number],
-    report: analyzePair(reports[a]!, reports[b]!, salt),
-  }));
-  intendedPairs.forEach(([a, b], k) =>
-    annealingWarnings(
-      warnings,
-      reports[a]!,
-      reports[b]!,
-      primers[a]!,
-      primers[b]!,
-      input,
-      salt,
-      multiplex ? pairName(k) : "",
-    ),
-  );
-  if (multiplex) {
-    const tms = reports.map((x) => x.tm);
-    const spread = Math.max(...tms) - Math.min(...tms);
-    if (spread > 5)
-      warnings.push({
-        level: "warn",
-        text: `Primer Tm values across the multiplex span ${spread.toFixed(1)} °C; one annealing temperature cannot suit all pairs, so yields will be unequal.`,
-      });
-  }
-
   // ---- Template copies per record ----------------------------------------------
   const templates: TemplateSummary[] = records.map((rec) => {
     const molLen =
@@ -431,28 +404,80 @@ export function simulate(input: SimulationInput): SimulationResult {
     for (const site of [t.fwd, t.rev]) {
       if (!site.tail || !site.params) continue;
       const full = primers[site.primer]!;
-      const t1 = annealAt(p, 1);
+      // the product can start in any cycle: judge priming at the lowest
+      // annealing temperature the program reaches (the final touchdown step)
+      const tLow = p.annealC;
       const primed = primingProbability(
         site.params,
-        t1,
+        tLow,
         salt,
         input.primerUm * 1e-6,
         p.annealS,
       );
       const base = `${primerNames[site.primer]} has a ${site.tail}-nt 5' tail: only its 3' ${full.length - site.tail} nt pair with the template (Tm ${site.tm.toFixed(1)} °C vs ${reports[site.primer]!.tm.toFixed(1)} °C for the full primer on product)`;
+      const pct = `~${Math.round(primed * 100)} %`;
       warnings.push(
-        primed < 0.3
+        primed < 0.01
           ? {
               level: "error",
-              text: `${base}. At ${t1} °C only ~${Math.round(primed * 100)} % of template sites are primed per cycle, so the product may never start. Anneal the first cycles near the anchored Tm, then raise the temperature.`,
+              text: `${base}. At ${tLow} °C only ${pct} of template sites are primed per cycle, so the product may never start. Anneal the first cycles near the anchored Tm, then raise the temperature.`,
             }
-          : {
-              level: "info",
-              text: `${base}. The first cycles prime at the lower Tm (~${Math.round(primed * 100)} % per cycle at ${t1} °C); later cycles copy the tail and bind more strongly.`,
-            },
+          : primed < 0.1
+            ? {
+                level: "warn",
+                text: `${base}. At ${tLow} °C only ${pct} of template sites are primed per cycle, so the product starts a few cycles late; a few cycles at a lower annealing temperature first would help.`,
+              }
+            : {
+                level: "info",
+                text: `${base}. The first cycles prime at the lower Tm (${pct} per cycle at ${tLow} °C), which is enough to start the product; later cycles copy the tail and bind more strongly.`,
+              },
       );
     }
   });
+
+  // Template-binding part of each primer: the whole primer, or the 3'
+  // segment that pairs with the template when the intended target shows a
+  // 5' tail. Tm-based design warnings use this part.
+  const bindingSeq = primers.map((seq) => seq);
+  for (const t of kept)
+    if (t.kind === "target")
+      for (const st of [t.fwd, t.rev])
+        if (st.tail) bindingSeq[st.primer] = primers[st.primer]!.slice(st.tail);
+  const bindingReports = bindingSeq.map((seq, i) =>
+    seq === primers[i] ? reports[i]! : analyzePrimer(seq, salt),
+  );
+  bindingReports.forEach((b, i) => {
+    if (b !== reports[i]) reports[i]!.bindingTm = b.tm;
+  });
+  const pairs = intendedPairs.map(([a, b], k) => ({
+    name: pairName(k),
+    primers: [a, b] as [number, number],
+    report: analyzePair(reports[a]!, reports[b]!, salt, [
+      bindingReports[a]!.tm,
+      bindingReports[b]!.tm,
+    ]),
+  }));
+  intendedPairs.forEach(([a, b], k) =>
+    annealingWarnings(
+      warnings,
+      bindingReports[a]!,
+      bindingReports[b]!,
+      bindingSeq[a]!,
+      bindingSeq[b]!,
+      input,
+      salt,
+      multiplex ? pairName(k) : "",
+    ),
+  );
+  if (multiplex) {
+    const tms = bindingReports.map((x) => x.tm);
+    const spread = Math.max(...tms) - Math.min(...tms);
+    if (spread > 5)
+      warnings.push({
+        level: "warn",
+        text: `Primer Tm values (template-binding parts) across the multiplex span ${spread.toFixed(1)} °C; one annealing temperature cannot suit all pairs, so yields will be unequal.`,
+      });
+  }
 
   const intact = (L: number) => integrityFraction(L, input.templateFragmentBp);
   const reversePrimers = new Set(intendedPairs.map(([, b]) => b));

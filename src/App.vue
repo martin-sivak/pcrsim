@@ -652,7 +652,14 @@
                     <th scope="row">{{ primerLabel(i) }}</th>
                     <td>{{ p.length }} nt</td>
                     <td>{{ (p.gc * 100).toFixed(0) }} %</td>
-                    <td>{{ p.tm.toFixed(1) }} °C</td>
+                    <td>
+                      {{ p.tm.toFixed(1) }} °C
+                      <span
+                        v-if="p.bindingTm != null"
+                        class="text-muted block text-[12px]"
+                        >{{ p.bindingTm.toFixed(1) }} °C on template</span
+                      >
+                    </td>
                     <td>{{ dg(p.hairpin?.dG) }}</td>
                     <td>{{ dg(p.selfDimer.any?.dG) }}</td>
                     <td>{{ dg(p.selfDimer.threePrime?.dG) }}</td>
