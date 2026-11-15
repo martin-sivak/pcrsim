@@ -332,3 +332,26 @@ describe("warnings that reflect the inputs", () => {
     );
   });
 });
+
+describe("polymerase options", () => {
+  it("proofreading weakens 3'-mismatch discrimination", () => {
+    const t = body(ex.template);
+    const i = t.indexOf(reverseComplement(ex.reverse));
+    // 3'-terminal mismatch in the reverse site
+    const v = t.slice(0, i) + (t[i] === "A" ? "C" : "A") + t.slice(i + 1);
+    const yieldOf = (polymeraseId: string) =>
+      simulate({ ...base, template: v, polymeraseId }).products.find(
+        (p) => p.kind === "target",
+      )!.product!.rev.extensionFactor;
+    expect(yieldOf("taq")).toBeLessThan(0.1);
+    expect(yieldOf("pfu")).toBeGreaterThan(0.4);
+  });
+
+  it("hot-start can be set independently of the enzyme", () => {
+    const dimers = (hotStart?: boolean) =>
+      simulate({ ...base, templateAmount: 0, hotStart }).kineticsInput!.reaction
+        .hotStart;
+    expect(dimers()).toBe(false);
+    expect(dimers(true)).toBe(true);
+  });
+});

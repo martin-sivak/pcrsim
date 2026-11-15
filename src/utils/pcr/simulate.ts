@@ -16,6 +16,7 @@ import {
   predictProducts,
   type BindingSite,
   type Product,
+  mismatchExtensionFactor,
 } from "./binding";
 import {
   chimeraFraction,
@@ -96,6 +97,8 @@ export interface RtOptions {
   copiesPerNg?: number;
 }
 export const RT_LENGTH_NT = 2000; // ASSUMED
+/** Extension of a 3'-mismatched primer by a proofreading enzyme, relative (ASSUMED) */
+export const PROOFREAD_3P_FACTOR = 0.5;
 /**
  * 3'-overlap dimers less stable than this (kcal/mol, 37 °C) are not seeded.
  * The primer report flags dimers below −5; between −3 and −5 they only
@@ -121,6 +124,8 @@ export interface SimulationInput {
   mgMm: number;
   monovalentMm: number;
   polymeraseId: string;
+  /** Hot-start formulation; defaults to the enzyme preset */
+  hotStart?: boolean;
   units: number;
   maxMismatches?: number;
   /** DMSO, % (v/v) */
@@ -385,6 +390,15 @@ export function simulate(input: SimulationInput): SimulationResult {
       maxMismatches: input.maxMismatches ?? 3,
       circular: input.circular,
     });
+    // Proofreading enzymes excise a mismatched 3' terminal base and then
+    // extend, so 3'-mismatch discrimination is largely lost (ASSUMED factor)
+    if (pol.proofreading)
+      for (const st of sites)
+        st.extensionFactor = st.mismatchFrom3.reduce(
+          (f, d) =>
+            f * (d <= 1 ? PROOFREAD_3P_FACTOR : mismatchExtensionFactor(d)),
+          1,
+        );
     allSites.push(sites);
     predictProducts(rec.seq, primers, sites, {
       circular: input.circular,
@@ -532,7 +546,7 @@ export function simulate(input: SimulationInput): SimulationResult {
       monovalentMm: input.monovalentMm,
       units: input.units,
       polymerase: pol,
-      hotStart: pol.hotStart,
+      hotStart: input.hotStart ?? pol.hotStart,
       inhibitorActivity: input.inhibitorActivity ?? 1,
     },
     protocol: p,
@@ -764,6 +778,20 @@ export function simulate(input: SimulationInput): SimulationResult {
         return { pair: pairName(k), coverage: t ? rtCover(t) : 0 };
       })
     : undefined;
+  const tgt = kept.find((x) => x.kind === "target");
+  if (
+    pol.proofreading &&
+    kept.some((x) => [x.fwd, x.rev].some((st) => st.mismatchFrom3[0]! <= 1))
+  )
+    warnings.push({
+      level: "info",
+      text: `${pol.label} proofreads: it removes a mismatched primer 3' end and then extends, so mismatches at the 3' end barely slow priming (modelled at ×${PROOFREAD_3P_FACTOR}). Allele-specific (3'-mismatch) designs need a non-proofreading enzyme.`,
+    });
+  if (pol.aOverhang && tgt)
+    warnings.push({
+      level: "info",
+      text: `${pol.label} adds an untemplated 3' A to most products (${tgt.length + 1} bp strands): fine for TA cloning; blunt-end cloning needs the ends polished first.`,
+    });
   if (input.rt)
     warnings.push({
       level: "info",

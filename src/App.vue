@@ -544,6 +544,13 @@
               {{ polymerase.errorRateNote }}; ~{{ polymerase.rateNtPerS }} nt/s.
             </span>
           </label>
+          <label class="flex items-center gap-2 text-[14px]">
+            <input v-model="form.hotStart" type="checkbox" />
+            Hot-start formulation
+            <span class="text-muted text-[12.5px]"
+              >(blocks dimer extension during setup)</span
+            >
+          </label>
           <div class="grid grid-cols-2 gap-3">
             <label v-for="f in reactionFields" :key="f.key" class="field">
               <span class="field-label">{{ f.label }}</span>
@@ -1590,11 +1597,12 @@
           target="_blank"
           rel="noopener"
           >Potapov &amp; Ong 2017</a
-        >): Taq 1.8·10⁻⁴ (all errors), Pfu 5.1·10⁻⁶, Pfu–Sso7d fusion (Phusion)
-        3.9·10⁻⁶ (substitutions). With their definition, a product of length L
-        after n = log₂(final/input) doublings carries
-        <code>L·n·e/2</code> errors on average, so the error-free fraction is
-        <code>e<sup>−L·n·e/2</sup></code
+        >): Taq 1.8·10⁻⁴ counting all errors (1.5·10⁻⁴ substitutions only), Pfu
+        5.1·10⁻⁶ and Pfu–Sso7d fusion (Phusion) 3.9·10⁻⁶, substitutions only, so
+        the Taq figure is not like-for-like: compare 1.5·10⁻⁴ with the others.
+        With their definition, a product of length L after n = log₂(final/input)
+        doublings carries <code>L·n·e/2</code> errors on average, so the
+        error-free fraction is <code>e<sup>−L·n·e/2</sup></code
         >. Fidelity also depends on Mg²⁺ and dNTP balance (<a
           href="https://doi.org/10.1093/nar/18.13.3739"
           class="cite"
@@ -2296,6 +2304,7 @@ const form = reactive<SimulationInput>({
   mgMm: 1.5,
   monovalentMm: 50,
   polymeraseId: "taq",
+  hotStart: false,
   units: 1.25,
   dmsoPct: 0,
   templateFragmentBp: undefined,
@@ -2377,6 +2386,7 @@ function loadExample(id: string) {
 function onPolymerase() {
   const p = POLYMERASES.find((x) => x.id === form.polymeraseId)!;
   form.units = +((p.defaultUnitsPer50Ul * form.volumeUl) / 50).toFixed(2);
+  form.hotStart = p.hotStart;
 }
 
 const protocolFields: {
@@ -2500,6 +2510,7 @@ const sanitize = (i: SimulationInput): SimulationInput => {
     mgMm: Math.max(0, num(i.mgMm, 1.5)),
     monovalentMm: Math.max(0, num(i.monovalentMm, 50)),
     units: Math.max(0, num(i.units, 1.25)),
+    hotStart: !!i.hotStart,
     dmsoPct: Math.min(20, Math.max(0, num(i.dmsoPct, 0))),
     templateFragmentBp:
       num(i.templateFragmentBp, 0) > 0
