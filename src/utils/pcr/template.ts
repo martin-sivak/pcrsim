@@ -37,7 +37,13 @@ import {
   type SaltConditions,
 } from "./thermo/nn";
 import { phi } from "./math";
-import { fractionBoundAt, frankKamenetskiiTm, separationTm } from "./melt";
+import {
+  associationLogK,
+  fractionBoundAt,
+  frankKamenetskiiTm,
+  separationTm,
+  unpairedFraction,
+} from "./melt";
 
 export const DENATURE_SIGMA_C = 1.5; // ASSUMED
 export const DOMAIN_BP = 100;
@@ -94,31 +100,20 @@ export function denatureFractionOf(
 /**
  * Strand separation depends on the product's own concentration (two strands
  * must find each other to stay paired), so it is much easier early in the
- * run than at the plateau. Table of [log10 strand concentration (M),
- * fraction separated] for the kinetics to interpolate cycle by cycle.
+ * run than at the plateau. The association constant K does not depend on
+ * concentration, so one ln K per product gives the exact separated fraction
+ * at any concentration: separatedAt(lnK, C) = u(K·C) (melt.ts
+ * unpairedFraction, two-strand mass action).
  */
-export const DENATURE_TABLE_LOGM = [-16, -14, -12, -11, -10, -9, -8, -7, -6];
-export function denatureTable(
+export function denatureLogK(
   seq: string,
   denatureC: number,
   salt: SaltConditions,
-): [number, number][] {
-  return DENATURE_TABLE_LOGM.map((lg) => [
-    lg,
-    1 - fractionBoundAt(seq, denatureC, salt, { strandM: 10 ** lg }),
-  ]);
+): number {
+  return associationLogK(seq, denatureC, salt);
 }
-
-/** Interpolate a denatureTable at strand concentration m (M) */
-export function denatureAt(table: [number, number][], m: number): number {
-  const x = Math.log10(Math.max(m, 1e-30));
-  if (x <= table[0]![0]) return table[0]![1];
-  for (let i = 1; i < table.length; i++) {
-    const [x1, y1] = table[i]!;
-    const [x0, y0] = table[i - 1]!;
-    if (x <= x1) return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
-  }
-  return table.at(-1)![1];
+export function separatedAt(logK: number, strandM: number): number {
+  return unpairedFraction(logK + Math.log(Math.max(strandM, 1e-30)));
 }
 
 /** Legacy two-parameter form: Φ((T_den − Tm)/σ) */

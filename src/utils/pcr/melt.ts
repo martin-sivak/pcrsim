@@ -16,8 +16,9 @@
 //     σ^½ (an internal loop costs σ). ASSUMED σ = 10⁻⁵; the loop-length
 //     (Jacobson–Stockmayer) entropy of Poland–Scheraga models is omitted;
 //   - the fully open state is the strand-separated state: bound states carry
-//     the bimolecular factor e^(−ΔG_init/RT)·C (SantaLucia & Hicks 2004
-//     initiation, C = product strand concentration).
+//     the association constant K = e^(−ΔG_init/RT)·Z_bound (SantaLucia &
+//     Hicks 2004 initiation), and two complementary strands at C each pair
+//     by two-strand mass action, K = (1 − u)/(u²·C) (unpairedFraction).
 // SYBR fluorescence is taken as proportional to the number of closed base
 // pairs; the melt curve is −dF/dT. DMSO shifts the curve by −0.75 °C/%.
 // Not modelled: dye binding stabilising the duplex, temperature dependence
@@ -77,8 +78,10 @@ export interface MeltOptions {
   tMax?: number;
   step?: number;
   sigma?: number;
-  /** Strand concentration of this product, M (for the bimolecular term) */
+  /** Concentration of each strand of this product, M (bimolecular term) */
   strandM?: number;
+  /** Receives ln K of association (internal; see associationLogK) */
+  logKOut?: { value: number };
 }
 
 /** Fraction of base pairs closed at temperature tC */
@@ -194,10 +197,11 @@ export function meltState(
   const logZb =
     logZall > 30 ? logZall : Math.log(Math.max(Math.expm1(logZall), 1e-300));
   const C = opts.strandM ?? 1e-8;
-  const logB = -(INIT_DH - (T * INIT_DS) / 1000) / RT + Math.log(C);
-  const logBound = logB + logZb;
-  // fraction of molecules in a bound state
-  const pBound = 1 / (1 + Math.exp(-logBound));
+  // ln K (M⁻¹) for strand association, all bound states summed
+  const logK = -(INIT_DH - (T * INIT_DS) / 1000) / RT + logZb;
+  if (opts.logKOut) opts.logKOut.value = logK;
+  // fraction of strands paired with a partner (two-strand mass action)
+  const pBound = 1 - unpairedFraction(logK + Math.log(C));
   // within bound states, mean closed fraction (all-open excluded; its share
   // of Zall is e^(−logZall), negligible except near full dissociation)
   let prefF = 0;
@@ -336,6 +340,30 @@ function logZStream(
     logScale += Math.log(s);
   }
   return logScale + Math.log(c + o);
+}
+
+/**
+ * Fraction of strands left unpaired when two complementary strands, each at
+ * concentration C, associate with constant K: x = K·C, and with u the
+ * unpaired fraction, K = (1 − u)/(u²·C), so x·u² + u − 1 = 0 and
+ * u = 2/(1 + √(1 + 4x)). (Not the excess-partner form 1/(1 + x), which
+ * falls off as 1/x instead of 1/√x.) Takes ln x.
+ */
+export function unpairedFraction(logX: number): number {
+  if (logX > 600) return Math.exp(-logX / 2);
+  return 2 / (1 + Math.sqrt(1 + 4 * Math.exp(logX)));
+}
+
+/** ln K (M⁻¹) of strand association for a duplex at tC (see unpairedFraction) */
+export function associationLogK(
+  seq: string,
+  tC: number,
+  salt: SaltConditions,
+  opts: MeltOptions = {},
+): number {
+  const out = { value: -Infinity };
+  meltState(seq, tC, salt, { ...opts, logKOut: out });
+  return out.value;
 }
 
 /** Mean fraction of base pairs closed at tC for a long duplex (streaming) */

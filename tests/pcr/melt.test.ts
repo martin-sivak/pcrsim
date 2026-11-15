@@ -201,7 +201,7 @@ describe("denaturation depends on product concentration", () => {
   const salt6 = { monovalentMm: 50, mgMm: 6, dntpMm: 0.8, oligoNm: 1 };
 
   it("separates more easily at low strand concentration", async () => {
-    const { denatureTable, denatureAt, domainTm } = await import(
+    const { denatureLogK, separatedAt, domainTm } = await import(
       "../../utils/pcr/template"
     );
     const { simulate, DEFAULT_PROTOCOL } = await import(
@@ -225,10 +225,10 @@ describe("denaturation depends on product concentration", () => {
       polymeraseId: "taq",
       units: 1.25,
     }).products.find((p) => p.kind === "target")!.sequence!;
-    const t = denatureTable(seq, Math.round(domainTm(seq, salt6)), salt6);
-    for (let i = 1; i < t.length; i++)
-      expect(t[i]![1]).toBeLessThanOrEqual(t[i - 1]![1] + 1e-9);
-    expect(denatureAt(t, 1e-13)).toBeGreaterThan(denatureAt(t, 1e-8) + 0.05);
+    const k = denatureLogK(seq, Math.round(domainTm(seq, salt6)), salt6);
+    const at = [1e-14, 1e-12, 1e-10, 1e-8, 1e-6].map((m) => separatedAt(k, m));
+    for (let i = 1; i < at.length; i++) expect(at[i]!).toBeLessThan(at[i - 1]!);
+    expect(at[0]!).toBeGreaterThan(at[3]! + 0.05);
   });
 
   it("high Mg2+ delays and limits a product instead of abolishing it", async () => {
@@ -256,5 +256,17 @@ describe("denaturation depends on product concentration", () => {
       }).products.find((p) => p.kind === "target")!.massNg;
     expect(at(6)).toBeGreaterThan(10);
     expect(at(6)).toBeLessThan(at(1.5));
+  });
+});
+
+describe("two-strand mass action", () => {
+  it("unpaired fraction solves K = (1 − u)/(u²C) and falls off as 1/√(KC)", async () => {
+    const { unpairedFraction } = await import("../../utils/pcr/melt");
+    for (const x of [1e-3, 0.5, 1, 10, 1e4]) {
+      const u = unpairedFraction(Math.log(x));
+      expect((1 - u) / (u * u)).toBeCloseTo(x, 6);
+    }
+    expect(unpairedFraction(Math.log(1e8)) * 1e4).toBeCloseTo(1, 3);
+    expect(unpairedFraction(-50)).toBeCloseTo(1, 9);
   });
 });

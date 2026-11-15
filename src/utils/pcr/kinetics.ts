@@ -61,7 +61,7 @@
 // =============================================================================
 
 import { freeMgTwoLigands, phi } from "./math";
-import { denatureAt } from "./template";
+import { separatedAt } from "./template";
 import { AVOGADRO, BP_MASS } from "./sequence";
 import {
   fractionBound,
@@ -223,11 +223,11 @@ export interface AmpliconFeatures {
   /** Fraction of product duplexes that melt at the denaturation step */
   denature?: number;
   /**
-   * [log10 strand M, fraction separated] (template.ts denatureTable): when
-   * given, denaturation is evaluated at the product's concentration each
-   * cycle instead of the fixed `denature`
+   * ln K of strand association at the denaturation temperature (template.ts
+   * denatureLogK): when given, the separated fraction is evaluated at the
+   * product's concentration each cycle instead of the fixed `denature`
    */
-  denatureTable?: [number, number][];
+  denatureLogK?: number;
   /** Site accessibility on product strands for primers A and B */
   accessA?: number;
   accessB?: number;
@@ -638,9 +638,10 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
     let demandNt = 0;
 
     amplicons.forEach((a, i) => {
-      const den = a.denatureTable
-        ? denatureAt(a.denatureTable, toM(Math.max(strands[i]!, 1) / 2))
-        : (a.denature ?? 1);
+      const den =
+        a.denatureLogK != null
+          ? separatedAt(a.denatureLogK, toM(Math.max(strands[i]!, 1) / 2))
+          : (a.denature ?? 1);
       const ext = (pause: number | undefined) =>
         extensionCompletion(
           a.length,

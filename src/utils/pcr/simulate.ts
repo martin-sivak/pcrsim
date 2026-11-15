@@ -49,7 +49,7 @@ import {
 } from "./sequence";
 import {
   denatureFractionOf,
-  denatureTable,
+  denatureLogK,
   domainTm,
   integrityFraction,
   siteAccessibility,
@@ -589,7 +589,7 @@ export function simulate(input: SimulationInput): SimulationResult {
     const a = amplicons[k]!;
     const dTm = domainTm(pr.sequence, salt);
     a.denature = denatureFractionOf(pr.sequence, p.denatureC, salt);
-    a.denatureTable = denatureTable(pr.sequence, p.denatureC, salt);
+    a.denatureLogK = denatureLogK(pr.sequence, p.denatureC, salt);
     features[k] = {
       domainTm: dTm,
       denature: a.denature,
