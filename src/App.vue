@@ -1323,8 +1323,13 @@
         salt-corrected per base-pair step with the SantaLucia salt term at the
         von Ahsen Na⁺ equivalent, as Primer3's thal does, so structure Tm values
         can differ by about a degree from primer Tm, which uses Owczarzy 2008.
-        The parameter tables were extracted from Primer3's machine-readable copy
-        of the 2004 set and checked for internal consistency. Not included:
+        Dimer Tm follows Primer3's convention of treating the primer
+        concentration as C<sub>T</sub> (C<sub>T</sub>/4 for two different
+        primers); with each primer at that concentration the strict value is
+        about 1 °C higher. Self-dimers use C<sub>T</sub>, as two copies of one
+        strand should, plus the symmetry term when the pairing is symmetric. The
+        parameter tables were extracted from Primer3's machine-readable copy of
+        the 2004 set and checked for internal consistency. Not included:
         multibranch loops (irrelevant at primer length), tetraloop/triloop
         bonuses (their units in the source files are inconsistent, so we leave
         them out rather than guess) and coaxial stacking. The primer report
@@ -1425,12 +1430,17 @@
         structures with ΔG &gt; 0, which we count as no hairpin, and we report
         {{ HAIRPIN_DETECTION.oursOnly }} weak one (ΔG ≈
         {{ HAIRPIN_DETECTION.oursOnlyMaxDG.toFixed(1) }} kcal/mol) that Primer3
-        does not, so the two agree on every hairpin that matters. Self- and
-        cross-dimer ΔG agree with Primer3 to a median of
+        does not, so the two agree on which primers form a stable hairpin (their
+        ΔG still differs by up to
+        {{ dimerRow("hairpinDG").max.toFixed(1) }} kcal/mol). Part of that is a
+        Primer3 counting quirk: when a hairpin pairs the 3'-terminal base, thal
+        applies one salt step fewer than the number of stacks (0.21 kcal/mol
+        here); with an unpaired 3' base the two agree exactly. Self- and
+        cross-dimers are on average {{ dimerBias }} and
+        {{ dimerRow("heterodimerDG").bias.toFixed(2) }} kcal/mol less stable
+        than Primer3's (median
         {{ dimerRow("homodimerDG").median.toFixed(2) }} and
-        {{ dimerRow("heterodimerDG").median.toFixed(2) }} kcal/mol (90 % within
-        {{ dimerRow("homodimerDG").p90.toFixed(1) }} kcal/mol), with ours on
-        average {{ dimerBias }} kcal/mol less stable. The cause is one rule.
+        {{ dimerRow("heterodimerDG").median.toFixed(2) }}), for two reasons.
         Where both strands overhang a duplex end,
         <a
           href="https://doi.org/10.1146/annurev.biophys.32.110601.141800"
@@ -1440,12 +1450,18 @@
           >SantaLucia &amp; Hicks</a
         >
         prescribe one terminal mismatch, while Primer3's thal also allows the
-        two dangling ends summed, which is usually more stable. Scoring ends
-        Primer3's way, the median difference drops to
-        {{ DIMER_END_RULE.homodimerDG.median.toFixed(2) }} kcal/mol, and the
-        bias reverses to {{ DIMER_END_RULE.homodimerDG.bias.toFixed(2) }}
-        because Primer3 reports the structure with the highest Tm, while we
-        report the lowest ΔG. We keep the published rule.
+        two dangling ends summed, which is usually more stable. And two copies
+        of one primer pairing over a self-complementary core form a symmetric
+        complex, which costs R·T·ln 2 = 0.43 kcal/mol (SantaLucia 1998); thal
+        leaves that out. Scoring ends Primer3's way, the cross-dimer median
+        difference drops to
+        {{ DIMER_END_RULE.heterodimerDG.median.toFixed(2) }} kcal/mol and the
+        self-dimer median to {{ DIMER_END_RULE.homodimerDG.median.toFixed(2) }},
+        the symmetry term. The small negative cross-dimer bias that remains ({{
+          DIMER_END_RULE.heterodimerDG.bias.toFixed(2)
+        }}) is probably Primer3 reporting the structure with the highest Tm
+        where we report the lowest ΔG; we have not tested that. We keep the
+        published rules.
       </p>
 
       <h3>4 · Amplification, cycle by cycle</h3>
@@ -1522,8 +1538,8 @@
           waits at each pair of a stem for that pair to fray, about
           <code>e<sup>−ΔG<sub>stack</sub>/RT</sup>/v</code> seconds (or for the
           rest of the hairpin to melt, if that is likelier), weighted by the
-          chance the hairpin is folded. A very stable 16-bp GC stem costs about
-          half a second at 72 °C, so stalls rarely limit a 30–60 s extension;
+          chance the hairpin is folded. A very stable 16-bp GC stem costs just
+          under a second at 72 °C, so stalls rarely limit a 30–60 s extension;
           GC-rich structure matters more through denaturation and primer-site
           access. This is an upper bound since real polymerases help open the
           fork. Per-molecule rates spread ±30 % (<em>assumed</em>); low dNTP
@@ -1770,7 +1786,8 @@
         >
         to within {{ MELT_BENCHMARK.mae.toFixed(2) }} °C on average (max
         {{ MELT_BENCHMARK.max.toFixed(2) }} °C) at five GC levels from 30 to 70
-        %.
+        %, a consistency check, since that relation was used to choose the
+        anchoring.
       </p>
       <p class="bench">
         <strong>Limits:</strong> the Na⁺-equivalent rule for Mg²⁺ was derived
@@ -2147,14 +2164,15 @@
         {{ GENOME_TM_NOTES.otherLabsMax.toFixed(1) }} °C, and the labs
         themselves differ by {{ GENOME_TM_NOTES.labGapLowSalt.toFixed(1) }} °C
         at 0.015–0.016 M, so part of the gap is measurement spread. The rest is
-        the salt dependence of the Frank-Kamenetskii relation the model is
-        anchored to, which rises faster with Na⁺ than this series. The genomic
-        data partly overlap the data such polymer relations were fitted on
-        (Schildkraut &amp; Lifson's series among them), so this is a consistency
-        check against real genomes rather than a fully independent test.
-        Reproduce with <code>npm run test:genomes</code> after fetching the
-        sequences (~75 MB; each is checked against its recorded NCBI version and
-        checksum).
+        a roughly constant offset of about 3 °C against that one series (its
+        residuals barely change from 0.01 to 0.6 M; 0.6 M is also beyond the
+        salt range the Frank-Kamenetskii relation was fitted on), not a
+        difference in salt dependence. The genomic data partly overlap the data
+        such polymer relations were fitted on (Schildkraut &amp; Lifson's series
+        among them), so this is a consistency check against real genomes rather
+        than a fully independent test. Reproduce with
+        <code>npm run test:genomes</code> after fetching the sequences (~75 MB;
+        each is checked against its recorded NCBI version and checksum).
       </p>
 
       <p>

@@ -151,7 +151,18 @@ export function findBindingSites(
             extensionFactor *= mismatchExtensionFactor(d);
           }
         }
-        const d = siteDuplex(anchored, site);
+        // a tail continues past the anchored segment on the primer, and the
+        // template continues too: score that end as a terminal mismatch by
+        // including one base of each
+        const flank = k < m && (strand === "+" ? hs > 0 : hs + k < hay.length);
+        const d = flank
+          ? siteDuplex(
+              primer.slice(m - k - 1),
+              strand === "+"
+                ? hay.slice(hs - 1, hs + k)
+                : reverseComplement(hay.slice(hs, hs + k + 1)),
+            )
+          : siteDuplex(anchored, site);
         const params: DuplexParams | null = d
           ? {
               dH: d.dH,

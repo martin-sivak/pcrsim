@@ -104,11 +104,11 @@ export const BENCHMARKS: BenchmarkRow[] = [
     doi: "10.1093/nar/gks596",
     unit: "kcal/mol",
     n: 59,
-    mae: 0.46,
-    median: 0.26,
-    p90: 1.17,
-    max: 1.73,
-    bias: 0.34,
+    mae: 0.8,
+    median: 0.49,
+    p90: 1.61,
+    max: 2.16,
+    bias: 0.76,
   },
   {
     id: "heterodimerDG",
@@ -143,12 +143,21 @@ export const HAIRPIN_DETECTION = {
  * Diagnostic: the same dimers with duplex ends scored by Primer3's rule
  * (where both strands overhang, the more stable of one terminal mismatch
  * and two dangling ends summed) instead of SantaLucia & Hicks' single
- * terminal mismatch. The median difference vanishes, so the end rule
- * accounts for the bias above; the remaining negative bias is Primer3
- * choosing structures by highest Tm where we choose the lowest ΔG.
+ * terminal mismatch. For cross-dimers the median difference vanishes; for
+ * self-dimers what remains (median 0.43 kcal/mol) is exactly the twofold
+ * symmetry term R·T·ln 2, which Primer3 omits. The residual negative bias
+ * of cross-dimers is Primer3 choosing structures by highest Tm where we
+ * choose the lowest ΔG.
  */
 export const DIMER_END_RULE = {
-  homodimerDG: { n: 59, mae: 0.2, median: 0, p90: 0.74, max: 1.03, bias: -0.2 },
+  homodimerDG: {
+    n: 59,
+    mae: 0.36,
+    median: 0.43,
+    p90: 0.43,
+    max: 0.59,
+    bias: 0.2,
+  },
   heterodimerDG: {
     n: 29,
     mae: 0.19,

@@ -206,7 +206,8 @@ export function structurePause(
           stack = p[0] - (T * (p[1] + saltStep)) / 1000;
       }
       const cost = Math.min(Math.exp(-stack / RT), Math.exp(-rem / RT));
-      wait += Math.max(0, cost - 1);
+      // extra wait per pair = (1/p_open − 1)/v = K/v
+      wait += cost;
       rem -= stack;
     }
     seconds += (folded * wait) / rateNtPerS;

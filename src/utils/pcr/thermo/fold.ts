@@ -47,6 +47,7 @@ import {
 const MAX_LOOP = 30;
 const AT_PENALTY: HS = [2.2, 6.9];
 const DUPLEX_INIT: HS = [0.2, -5.7];
+const SYMMETRY_DS = -1.4;
 /** Internal loop asymmetry: 0.3 kcal/mol per nt, entropic (as ΔS at 37 °C) */
 const ASYM_DS = -300 / 310.15;
 
@@ -364,14 +365,20 @@ export function foldDimer(
   const pairsAB = path.map(([i, j]) => [i, m - 1 - j] as [number, number]);
   const threePrime = path.at(-1)![0] === n - 1 || path[0]![1] === 0;
   const saltS = saltStep * best.n;
+  // A self-dimer paired symmetrically (i·j and j·i both present, as in a
+  // palindrome) has a twofold rotational symmetry: −1.4 e.u. (SantaLucia
+  // 1998). Primer3's thal omits it.
+  const keys = new Set(pairsAB.map(([i, j]) => `${i}:${j}`));
+  const symmetric = A === B && pairsAB.every(([i, j]) => keys.has(`${j}:${i}`));
+  const dS = best.s + (symmetric ? SYMMETRY_DS : 0);
   return {
-    dG: best.g,
+    dG: symmetric ? best.h - (T * dS) / 1000 : best.g,
     dH: best.h,
-    dS: best.s,
-    dS1M: best.s - saltS,
+    dS,
+    dS1M: dS - saltS,
     pairs: pairsAB,
     threePrime,
-    tm: structureTm(best.h, best.s, c, true, A === B),
+    tm: structureTm(best.h, dS, c, true, A === B),
     diagram: drawAlignment(top, bot, path, "5'", "3'"),
   };
 }
