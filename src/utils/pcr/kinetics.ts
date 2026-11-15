@@ -34,9 +34,10 @@
 //   per-molecule rates ~ Normal(v, 0.3·v) (ASSUMED spread), W = rebinding
 //   waits after the L/P dissociations, Gamma(L/P, τ), P = processivity,
 //   τ = 0.25 s (ASSUMED). v is
-//   slowed by low dNTP (Michaelis–Menten, ASSUMED Km = 15 µM per dNTP), low
-//   free Mg2+ (ASSUMED saturating form, K = 0.25 mM) and inhibitors (the
-//   user's "activity remaining" scales the rate and the capacity).
+//   slowed by low dNTP (Michaelis–Menten, ASSUMED Km = 15 µM per dNTP) and
+//   inhibitors (the user's "activity remaining" scales the catalytic rate,
+//   and so both v and the capacity, which is enzyme × turnover: one effect,
+//   seen in two limits).
 // - f_comp: competition between primer and complementary product strand for
 //   the same site, with second-order rate constants from Wetmur & Davidson
 //   (1968) J Mol Biol 31:349, k ∝ √L per strand.
@@ -45,7 +46,8 @@
 //   PCR. Capacity falls with heat inactivation, with polymerase bound to
 //   dsDNA product (Kainz 2000 Biochim Biophys Acta 1494:23; ASSUMED
 //   half-inhibition at 20 ng/µL dsDNA) and with inhibitors.
-// - f_Mg: free Mg2+ is recomputed every cycle from total Mg2+, remaining
+// - f_Mg: free Mg2+, applied once as a factor on per-cycle success, is
+//   recomputed every cycle from total Mg2+, remaining
 //   dNTPs (K_a 3·10⁴ M⁻¹, Owczarzy 2008) and released pyrophosphate (one PPi
 //   per nucleotide incorporated; K_a ASSUMED 1·10⁵ M⁻¹, i.e. tighter than
 //   dNTP). Free Mg2+ also feeds back into primer Tm.
@@ -599,7 +601,6 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
     const v =
       rateAt(pol, pr.extendC) *
       (dntpEach / (DNTP_KM_UM + dntpEach) / dntpRef) *
-      mgFactor *
       inhib;
 
     // Product dsDNA inhibits the polymerase (ng/µL, products + template)
@@ -608,13 +609,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
     const dsNgUl = (dsBp * BP_MASS * 1e9) / AVOGADRO / rx.volumeUl;
     const free = 1 / (1 + dsNgUl / INHIBITION_NG_UL);
     const capacityNt =
-      rx.units *
-      UNIT_NT_PER_S *
-      pr.extendS *
-      activity *
-      free *
-      mgFactor *
-      inhib;
+      rx.units * UNIT_NT_PER_S * pr.extendS * activity * free * inhib;
 
     // ---- Annealing + extension probabilities, before the capacity limit -------
     const pA = new Array<number>(n).fill(0);
@@ -645,6 +640,9 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
           hybridRate(input.primers[primerIdx]!.seq.length);
         return P / (P + compl || 1);
       };
+      // free Mg2+ enters once, as a factor on per-cycle success (Mg2+
+      // titrations show up as efficiency and Cq shifts); not also on v or
+      // the capacity
       const common =
         Math.min(1, Q_INTRINSIC * (rx.efficiencyScale ?? 1)) * mgFactor;
       const thA = thetaAt(

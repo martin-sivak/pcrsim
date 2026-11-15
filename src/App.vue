@@ -1502,8 +1502,7 @@
           GC-rich structure matters more through denaturation and primer-site
           access. This is an upper bound since real polymerases help open the
           fork. Per-molecule rates spread ±30 % (<em>assumed</em>); low dNTP
-          (K<sub>m</sub> 15 µM, <em>assumed</em>), low free Mg²⁺ and inhibitors
-          slow v.
+          (K<sub>m</sub> 15 µM, <em>assumed</em>)) and inhibitors slow v.
         </li>
         <li>
           <strong>f<sub>comp</sub></strong
@@ -1548,9 +1547,10 @@
             >Owczarzy 2008</a
           >) and the pyrophosphate released by synthesis (one per nucleotide;
           K<sub>a</sub> 10⁵ M⁻¹, <em>assumed</em> tighter than dNTP). Free Mg²⁺
-          also feeds back into primer Tm. Activity is saturating in free Mg²⁺ (K
-          = 0.25 mM, <em>assumed</em>). <strong>q</strong> = 0.97: imperfect
-          cycles (<em>assumed</em>).
+          also feeds back into primer Tm. It scales per-cycle success once, with
+          a saturating dependence (K = 0.25 mM, <em>assumed</em>), and is not
+          applied again to the extension rate or capacity. <strong>q</strong> =
+          0.97: imperfect cycles (<em>assumed</em>).
         </li>
       </ul>
       <p>
