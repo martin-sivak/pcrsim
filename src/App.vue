@@ -1479,7 +1479,7 @@
           >p = D · capture(θ) · f<sub>ext</sub> · f<sub>comp</sub> · f<sub
             >cap</sub
           >
-          · f<sub>Mg</sub> · q</code
+          · f<sub>Mg</sub> · f<sub>E</sub> · q</code
         >
       </p>
       <ul>
@@ -1547,7 +1547,7 @@
           GC-rich structure matters more through denaturation and primer-site
           access. This is an upper bound since real polymerases help open the
           fork. Per-molecule rates spread ±30 % (<em>assumed</em>); low dNTP
-          (K<sub>m</sub> 15 µM, <em>assumed</em>)) and inhibitors slow v.
+          (K<sub>m</sub> 15 µM, <em>assumed</em>) slows v.
         </li>
         <li>
           <strong>f<sub>comp</sub></strong
@@ -1581,9 +1581,19 @@
           inhibitors (the "activity left" setting). Inhibitors such as heparin
           or humic acid mostly remove active enzyme rather than slow each
           molecule, and enzyme is normally in excess, so they also lower
-          per-cycle success through a saturating availability term,
-          <code>(1 + K)·a/(a + K)</code> with K = 0.05 (<em>assumed</em>): about
-          +1 cycle of Cq at half activity, +6 at 20 %, no product near 5 %.
+          per-cycle success through a saturating availability term f<sub>E</sub>
+          = <code>(1 + K)·a/(a + K)</code> with K = 0.05 (<em>assumed</em>);
+          fewer active enzymes also lower the capacity in proportion. Together,
+          for the ACTB example in the qPCR preset (20 µL, 0.5 U), Cq shifts by
+          <template v-for="(x, i) in INHIBITOR_SHIFTS" :key="x.activity"
+            >{{ i ? (i === INHIBITOR_SHIFTS.length - 1 ? " and " : ", ") : ""
+            }}{{
+              x.shift == null
+                ? `no Cq at ${x.activity * 100} %`
+                : `+${x.shift.toFixed(1)} at ${x.activity * 100} %`
+            }}</template
+          >
+          activity; with more enzyme per µL the capacity part matters less.
         </li>
         <li>
           <strong>f<sub>Mg</sub></strong
@@ -2350,6 +2360,7 @@ import {
   LOW_COPY_BENCHMARK,
   GENOME_TM_BENCHMARK,
   GENOME_TM_NOTES,
+  INHIBITOR_SHIFTS,
   MEASURED_TM_BENCHMARK,
   MELT_BENCHMARK,
 } from "~/utils/pcr/benchmarks";

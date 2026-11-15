@@ -649,3 +649,16 @@ export const GENOME_TM_NOTES = (() => {
       Math.min(...low.map((r) => r.measured)),
   };
 })();
+
+/**
+ * Model behaviour quoted on the page (not a validation): Cq shift from the
+ * inhibitor setting for the ACTB example in the qPCR preset (20 µL, 0.5 U
+ * Taq, 1e4 copies, 3 mM Mg2+). Both enzyme-availability and capacity terms
+ * act. Recomputed by tests/pcr/kinetics.test.ts.
+ */
+export const INHIBITOR_SHIFTS = [
+  { activity: 0.5, shift: 1.22 },
+  { activity: 0.2, shift: 5.2 },
+  { activity: 0.1, shift: 12.51 },
+  { activity: 0.05, shift: null },
+];

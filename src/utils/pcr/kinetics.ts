@@ -497,7 +497,8 @@ export function competitiveTheta(theta0: number, open = 1): number {
  * polymerase rather than slow each molecule. With enzyme normally in excess,
  * the chance a primed site gets an active enzyme in time saturates:
  * f(a) = (1 + K)·a/(a + K), f(1) = 1. ASSUMED K = 0.05, which gives
- * gradual Cq shifts (≈ +1 cycle at half activity, +4 at 20 %).
+ * gradual Cq shifts. Fewer active enzymes also lower the capacity, which
+ * scales with the activity too (benchmarks.ts INHIBITOR_SHIFTS quotes both).
  */
 export const ENZYME_EXCESS_K = 0.05;
 export function enzymeAvailability(activity: number): number {

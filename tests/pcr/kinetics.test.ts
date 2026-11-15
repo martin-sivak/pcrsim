@@ -199,3 +199,36 @@ describe("artefacts", () => {
     expect(off(50)).toBeGreaterThan(5 * off(64));
   });
 });
+
+describe("inhibitor shifts quoted on the page", () => {
+  it("match the model for the ACTB example in the qPCR preset", async () => {
+    const { INHIBITOR_SHIFTS } = await import("../../utils/pcr/benchmarks");
+    const { simulate, QPCR_PRESET } = await import("../../utils/pcr/simulate");
+    const { EXAMPLES } = await import("../../utils/pcr/examples");
+    const ex = EXAMPLES[0]!;
+    const ct = (inhibitorActivity: number) =>
+      simulate({
+        template: ex.template,
+        forward: ex.forward,
+        reverse: ex.reverse,
+        circular: false,
+        templateAmount: 1e4,
+        templateUnit: "copies",
+        protocol: QPCR_PRESET.protocol,
+        volumeUl: QPCR_PRESET.volumeUl,
+        primerUm: QPCR_PRESET.primerUm,
+        dntpUm: 200,
+        mgMm: 3,
+        monovalentMm: 50,
+        polymeraseId: "taq",
+        units: 0.5,
+        inhibitorActivity,
+      }).kinetics!.ct;
+    const c0 = ct(1)!;
+    for (const { activity, shift } of INHIBITOR_SHIFTS) {
+      const c = ct(activity);
+      if (shift == null) expect(c).toBeNull();
+      else expect(Math.abs(c! - c0 - shift)).toBeLessThan(0.02);
+    }
+  });
+});
