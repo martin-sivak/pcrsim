@@ -345,6 +345,14 @@ export interface StandardCurve {
   excludedBottom: number;
   /** Why the top was trimmed: carried-over inhibitor (when set) or other non-linearity */
   topCause: "inhibitor" | "nonlinear" | null;
+  /** Most concentrated wells that never crossed the threshold (counted in excludedTop) */
+  undetectedTop: number;
+  /**
+   * Detected wells with fewer than MIN_FIT_COPIES expected copies (counted in
+   * excludedBottom): most replicates of such wells would be negative or
+   * Poisson-scattered, so they are not quantifiable
+   */
+  belowLod: number;
   slope: number | null;
   intercept: number | null;
   r2: number | null;
@@ -381,58 +389,83 @@ export function standardCurve(
       inhibitorActivity: act,
     });
   }
-  let fitPts = out
-    .filter((p) => p.cq != null && p.copies > 0)
-    .map((p) => [Math.log10(p.copies), p.cq!] as [number, number]);
-  if (fitPts.length < 2)
-    return {
-      points: out,
-      excludedTop: 0,
-      excludedBottom: 0,
-      topCause: null,
-      slope: null,
-      intercept: null,
-      r2: null,
-      efficiency: null,
-      used: fitPts.length,
-    };
-  // Linear dynamic range, keeping at least three points: drop the most
-  // concentrated point while it comes up later than the next dilution
-  // (inhibition, saturation); then, while the fit is poor (R² < 0.98), drop
-  // whichever end point lies further from the line (high-input saturation or
-  // low-input competition with primer dimers).
+  // Leading wells with no Cq (e.g. fully inhibited) are excluded at the top;
+  // wells below ~3 copies are not quantifiable (P(0 copies) = e^−λ ≥ 5 %)
+  let undetectedTop = 0;
+  while (undetectedTop < out.length && out[undetectedTop]!.cq == null)
+    undetectedTop++;
+  const detected = out
+    .slice(undetectedTop)
+    .filter((p) => p.cq != null && p.copies > 0);
+  const quant = detected.filter((p) => p.copies >= MIN_FIT_COPIES);
+  const belowLod = detected.length - quant.length;
+  const pts = quant.map(
+    (p) => [Math.log10(p.copies), p.cq!] as [number, number],
+  );
+  const empty = (used: number): StandardCurve => ({
+    points: out,
+    excludedTop: undetectedTop,
+    excludedBottom: belowLod,
+    topCause: undetectedTop ? (a0 < 1 ? "inhibitor" : "nonlinear") : null,
+    undetectedTop,
+    belowLod,
+    slope: null,
+    intercept: null,
+    r2: null,
+    efficiency: null,
+    used,
+  });
+  if (pts.length < 2) return empty(pts.length);
+  // Linear dynamic range, keeping at least three points. Equal dilution
+  // steps should give equal Cq steps: drop an end point whose step to its
+  // neighbour is off the median step by more than STEP_TOLERANCE cycles
+  // (inhibition or saturation at the top, dimer competition at the bottom),
+  // then, while the fit is still poor (R² < 0.98), the end point further
+  // from the line.
   let lo = 0;
-  let hi = fitPts.length;
-  let f = linearFit(fitPts);
+  let hi = pts.length;
   while (hi - lo > 3) {
-    const w = fitPts.slice(lo, hi);
-    if (w[0]![1] > w[1]![1]) {
-      lo++;
+    const w = pts.slice(lo, hi);
+    const steps = w.slice(1).map((p, i) => p[1] - w[i]![1]);
+    const med = [...steps].sort((x, y) => x - y)[Math.floor(steps.length / 2)]!;
+    const offTop = Math.abs(steps[0]! - med);
+    const offBottom = Math.abs(steps.at(-1)! - med);
+    if (Math.max(offTop, offBottom) > STEP_TOLERANCE) {
+      if (offTop >= offBottom) lo++;
+      else hi--;
       continue;
     }
-    f = linearFit(w);
+    const f = linearFit(w);
     if (f.r2 >= 0.98) break;
     const resid = (p: [number, number]) =>
       Math.abs(p[1] - (f.slope * p[0] + f.intercept));
     if (resid(w[0]!) >= resid(w.at(-1)!)) lo++;
     else hi--;
   }
-  f = linearFit(fitPts.slice(lo, hi));
-  const excludedTop = lo;
-  const excludedBottom = fitPts.length - hi;
-  fitPts = fitPts.slice(lo, hi);
+  const fit = pts.slice(lo, hi);
+  const f = linearFit(fit);
+  const excludedTop = undetectedTop + lo;
+  // a slope shallower than −1 cycle/decade means E > 900 %: no efficiency
+  const efficiency = f.slope < -1 ? 10 ** (-1 / f.slope) - 1 : null;
   return {
     points: out,
     excludedTop,
-    excludedBottom,
+    excludedBottom: pts.length - hi + belowLod,
     topCause: excludedTop ? (a0 < 1 ? "inhibitor" : "nonlinear") : null,
+    undetectedTop,
+    belowLod,
     slope: f.slope,
     intercept: f.intercept,
     r2: f.r2,
-    efficiency: f.slope < 0 ? 10 ** (-1 / f.slope) - 1 : null,
-    used: fitPts.length,
+    efficiency,
+    used: fit.length,
   };
 }
+
+/** Fewest expected copies per well for a standard-curve point to be fitted */
+export const MIN_FIT_COPIES = 3;
+/** Largest deviation of an end Cq step from the median step, cycles */
+export const STEP_TOLERANCE = 0.5;
 
 // ---- Melt curves of the final reaction --------------------------------------------
 

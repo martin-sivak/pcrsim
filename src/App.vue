@@ -2941,21 +2941,42 @@ const allWarnings = computed(() => {
   const q = qOn.value ? qpcr.value! : null;
   if (q?.probeError) w.push({ level: "warn", text: `Probe: ${q.probeError}` });
   if (q?.probe) w.push(...q.probe.warnings);
-  if (q?.standard && q.standard.excludedTop + q.standard.excludedBottom > 0) {
+  if (q?.standard) {
     const sc = q.standard;
+    // a no-template control that comes up near the samples means primer
+    // dimers, not the template, set the Cq
+    const topCq = sc.points.find((p) => p.cq != null)?.cq;
+    const dimerLimited =
+      q.ntcCq != null && topCq != null && q.ntcCq - topCq < 5;
     const parts: string[] = [];
-    if (sc.excludedTop)
+    const topFitted = sc.excludedTop - sc.undetectedTop;
+    if (sc.undetectedTop)
       parts.push(
-        `the ${sc.excludedTop} most concentrated point(s) (${sc.topCause === "inhibitor" ? "carried-over inhibitor, diluted out further down" : "saturation at high input"})`,
+        `the ${sc.undetectedTop} most concentrated well(s) never crossed the threshold${sc.topCause === "inhibitor" ? " (carried-over inhibitor, diluted out further down)" : ""}`,
       );
-    if (sc.excludedBottom)
+    if (topFitted)
       parts.push(
-        `the ${sc.excludedBottom} most dilute point(s) (late Cq where primer dimers or the threshold distort the curve)`,
+        `the ${topFitted} most concentrated point(s) step off the dilution pattern (${dimerLimited ? "primer dimers dominate the signal" : sc.topCause === "inhibitor" ? "carried-over inhibitor, diluted out further down" : "saturation at high input"})`,
       );
-    w.push({
-      level: "warn",
-      text: `Standard curve: ${parts.join(" and ")} fall outside the linear range; efficiency is fitted on the remaining ${sc.used}.`,
-    });
+    const lowFitted = sc.excludedBottom - sc.belowLod;
+    if (lowFitted)
+      parts.push(
+        `the ${lowFitted} most dilute point(s) step off the pattern (${dimerLimited ? "primer dimers" : "late Cq near the threshold"})`,
+      );
+    if (sc.belowLod)
+      parts.push(
+        `${sc.belowLod} well(s) with under 3 expected copies are not quantifiable (most replicates would be negative or scattered)`,
+      );
+    if (parts.length)
+      w.push({
+        level: "warn",
+        text: `Standard curve: ${parts.join("; ")}. Efficiency is fitted on the remaining ${sc.used}.`,
+      });
+    if (sc.slope != null && sc.efficiency == null)
+      w.push({
+        level: "error",
+        text: `Standard curve: Cq barely changes with dilution (slope ${sc.slope.toFixed(2)}), so no efficiency can be derived${dimerLimited ? "; primer dimers set the Cq in every well" : ""}.`,
+      });
   }
   if (q?.chemistry === "sybr" && q.ntcCq != null)
     w.push({
@@ -3059,13 +3080,18 @@ const stdSeries = computed<XYSeries[]>(() => {
       kind: "points",
       points: pts.map((p) => [Math.log10(p.copies), p.cq!]),
       hollow: pts.map(
-        (_, i) => i < sc.excludedTop || i >= sc.excludedTop + sc.used,
+        (_, i) =>
+          i < sc.excludedTop - sc.undetectedTop ||
+          i >= sc.excludedTop - sc.undetectedTop + sc.used,
       ),
     },
   ];
   if (sc.slope != null && sc.intercept != null) {
     const used = pts
-      .slice(sc.excludedTop, sc.excludedTop + sc.used)
+      .slice(
+        sc.excludedTop - sc.undetectedTop,
+        sc.excludedTop - sc.undetectedTop + sc.used,
+      )
       .map((p) => Math.log10(p.copies));
     const lo = Math.min(...used);
     const hi = Math.max(...used);

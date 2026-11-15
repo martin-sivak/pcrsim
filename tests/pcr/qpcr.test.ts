@@ -178,3 +178,26 @@ describe("probe suggestion", () => {
     expect(q.cq).not.toBeNull();
   });
 });
+
+describe("standard curve robustness", () => {
+  it("does not fit wells below ~3 expected copies", () => {
+    const q = run(
+      { templateAmount: 1e4, protocol: { ...input.protocol, cycles: 50 } },
+      { chemistry: "sybr", dilution: { factor: 10, points: 8 } },
+    );
+    const sc = q.standard!;
+    expect(sc.belowLod).toBeGreaterThanOrEqual(3);
+    expect(sc.used).toBeLessThanOrEqual(5);
+  });
+
+  it("trims a compressed top step caused by inhibitor", () => {
+    const q = run(
+      { inhibitorActivity: 0.5, templateAmount: 1e6 },
+      { chemistry: "sybr", dilution: { factor: 10, points: 6 } },
+    );
+    const sc = q.standard!;
+    expect(sc.excludedTop).toBeGreaterThanOrEqual(1);
+    expect(sc.topCause).toBe("inhibitor");
+    expect(sc.efficiency!).toBeLessThan(1.1);
+  });
+});
