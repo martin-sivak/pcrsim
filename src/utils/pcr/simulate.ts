@@ -97,6 +97,8 @@ export interface RtOptions {
   copiesPerNg?: number;
 }
 export const RT_LENGTH_NT = 2000; // ASSUMED
+/** Least band mass (ng) usually visible on a stained agarose gel */
+export const GEL_VISIBLE_NG = 5;
 /** Extension of a 3'-mismatched primer by a proofreading enzyme, relative (ASSUMED) */
 export const PROOFREAD_3P_FACTOR = 0.5;
 /**
@@ -858,10 +860,15 @@ function annealingWarnings(
       level: "error",
       text: `${above}: little or no product expected (only ~${pct} of sites primed per cycle).`,
     });
-  else if (primed < 0.85)
+  else if (primed < 0.6)
     warnings.push({
       level: "warn",
-      text: `${above}: low yield expected (~${pct} of sites primed per cycle).`,
+      text: `${above}: amplification slows (~${pct} of sites primed per cycle), delaying Ct by several cycles; yield suffers if the run ends before the plateau.`,
+    });
+  else if (primed < 0.85)
+    warnings.push({
+      level: "info",
+      text: `${above}: ~${pct} of sites primed per cycle, a modest loss of efficiency (a Ct of 25 would come ~${(25 * (Math.log(2) / Math.log(1 + primed) - 1)).toFixed(0)} cycles later) that matters little once the reaction plateaus.`,
     });
   else if (dTa > 2)
     warnings.push({
@@ -1003,7 +1010,7 @@ function targetWarnings(
         ) - rampCredit(p.annealC, p.extendC),
       );
       warnings.push({
-        level: fExt < 0.5 ? "error" : "warn",
+        level: fExt < 0.5 ? "error" : fExt < 0.8 ? "warn" : "info",
         text: `${pre}Extension of ${p.extendS} s is short for the ${target.length} bp product with ${pol.label} (only ~${Math.round(fExt * 100)} % of strands finish per cycle). Try ≥ ${need} s.`,
       });
     }
@@ -1062,11 +1069,19 @@ function otherWarnings(
   );
   const ref = Math.max(targetMass, 5);
   for (const row of rows) {
+    // ~5 ng is about the least a band needs to be seen on an EtBr/SYBR gel
     if (row.kind === "off-target" && row.massNg > 0.1 * ref)
-      warnings.push({
-        level: "warn",
-        text: `Off-target product of ${row.length} bp expected (${row.label}${row.template ? `, ${row.template}` : ""}; ${row.detail}).`,
-      });
+      warnings.push(
+        row.massNg >= GEL_VISIBLE_NG
+          ? {
+              level: "warn",
+              text: `Off-target product of ${row.length} bp expected (~${row.massNg.toFixed(0)} ng; ${row.label}${row.template ? `, ${row.template}` : ""}; ${row.detail}).`,
+            }
+          : {
+              level: "info",
+              text: `Minor off-target product of ${row.length} bp (~${row.massNg.toFixed(1)} ng, likely below gel detection but it adds to SYBR signal; ${row.label}; ${row.detail}).`,
+            },
+      );
     if (row.kind === "primer-dimer" && row.massNg > 2)
       warnings.push({
         level: "warn",
