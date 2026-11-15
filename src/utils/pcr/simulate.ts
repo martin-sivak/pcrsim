@@ -27,6 +27,7 @@ import {
 import {
   POLYMERASES,
   extensionTimeFor,
+  extensionCompletion,
   DNTP_KM_UM,
   rampCredit,
   competitiveTheta,
@@ -417,18 +418,22 @@ export function simulate(input: SimulationInput): SimulationResult {
       );
       const base = `${primerNames[site.primer]} has a ${site.tail}-nt 5' tail: only its 3' ${full.length - site.tail} nt pair with the template (Tm ${site.tm.toFixed(1)} °C vs ${reports[site.primer]!.tm.toFixed(1)} °C for the full primer on product)`;
       const pct = `~${Math.round(primed * 100)} %`;
+      const tag = { topic: "tail" as const, pair: k };
       warnings.push(
         primed < 0.01
           ? {
+              ...tag,
               level: "error",
-              text: `${base}. At ${tLow} °C only ${pct} of template sites are primed per cycle, so the product may never start. Anneal the first cycles near the anchored Tm, then raise the temperature.`,
+              text: `${base}. At ${tLow} °C only ${pct} of template sites are primed per cycle, so the product starts late or not at all. A step-up programme helps: a few cycles near the anchored Tm, then the higher temperature.`,
             }
           : primed < 0.1
             ? {
+                ...tag,
                 level: "warn",
                 text: `${base}. At ${tLow} °C only ${pct} of template sites are primed per cycle, so the product starts a few cycles late; a few cycles at a lower annealing temperature first would help.`,
               }
             : {
+                ...tag,
                 level: "info",
                 text: `${base}. The first cycles prime at the lower Tm (${pct} per cycle at ${tLow} °C), which is enough to start the product; later cycles copy the tail and bind more strongly.`,
               },
@@ -458,16 +463,22 @@ export function simulate(input: SimulationInput): SimulationResult {
       bindingReports[b]!.tm,
     ]),
   }));
+  // "Too high" uses the full primers: after the first cycles the tails are
+  // copied in and the whole primer binds (the tail note covers the early
+  // cycles). "Too low / permissive" uses the template-binding parts, which
+  // decide mispriming on the template.
   intendedPairs.forEach(([a, b], k) =>
     annealingWarnings(
       warnings,
-      bindingReports[a]!,
-      bindingReports[b]!,
-      bindingSeq[a]!,
-      bindingSeq[b]!,
+      reports[a]!,
+      reports[b]!,
+      primers[a]!,
+      primers[b]!,
+      Math.min(bindingReports[a]!.tm, bindingReports[b]!.tm),
       input,
       salt,
       multiplex ? pairName(k) : "",
+      k,
     ),
   );
   if (multiplex) {
@@ -879,9 +890,11 @@ function annealingWarnings(
   rr: PrimerReport,
   fSeq: string,
   rSeq: string,
+  bindingMinTm: number,
   input: SimulationInput,
   salt: SaltConditions,
   pairLabel = "",
+  pair = 0,
 ) {
   const p = input.protocol;
   const minTm = Math.min(fr.tm, rr.tm);
@@ -906,18 +919,22 @@ function annealingWarnings(
       text: `Touchdown: annealing starts at ${p.touchdown.startC} °C and drops ${p.touchdown.stepC} °C every ${p.touchdown.everyCycles} cycle(s) to ${p.annealC} °C. Early cycles favour fully matched sites; the warnings below refer to the final temperature.`,
     });
   const above = `${who}nnealing at ${p.annealC} °C is ${dTa.toFixed(1)} °C above the lower primer Tm (${minTm.toFixed(1)} °C)`;
+  const tag = { topic: "anneal" as const, pair };
   if (primed < 0.3)
     warnings.push({
       level: "error",
-      text: `${above}: little or no product expected (only ~${pct} of sites primed per cycle).`,
+      text: `${above}: only ~${pct} of sites are primed per cycle.`,
+      ...tag,
     });
   else if (primed < 0.6)
     warnings.push({
       level: "warn",
-      text: `${above}: amplification slows (~${pct} of sites primed per cycle), delaying Ct by several cycles; yield suffers if the run ends before the plateau.`,
+      text: `${above}: ~${pct} of sites primed per cycle, which slows amplification and delays Ct.`,
+      ...tag,
     });
   else if (primed < 0.85)
     warnings.push({
+      ...tag,
       level: "info",
       text: `${above}: ~${pct} of sites primed per cycle, a modest loss of efficiency (a Ct of 25 would come ~${(25 * (Math.log(2) / Math.log(1 + primed) - 1)).toFixed(0)} cycles later) that matters little once the reaction plateaus.`,
     });
@@ -926,10 +943,10 @@ function annealingWarnings(
       level: "info",
       text: `${above}. Primers still bind long enough to be extended (~${pct} per cycle), but there is little margin.`,
     });
-  else if (dTa < -10)
+  else if (p.annealC - bindingMinTm < -10)
     warnings.push({
       level: "info",
-      text: `${who}nnealing at ${p.annealC} °C is ${(-dTa).toFixed(1)} °C below the lower primer Tm: partly matching sites can be primed. Check the product table for off-target products.`,
+      text: `${who}nnealing at ${p.annealC} °C is ${(bindingMinTm - p.annealC).toFixed(1)} °C below the lower primer Tm${bindingMinTm < minTm - 0.05 ? " (template-binding part)" : ""}: partly matching sites can be primed. Check the product table for off-target products.`,
     });
 }
 
@@ -960,6 +977,7 @@ function outcomeWarnings(
     targetWarnings(
       warnings,
       pre,
+      k,
       target,
       rows,
       kinetics,
@@ -972,6 +990,26 @@ function outcomeWarnings(
           : "the exact sites do not face each other within 15 kb",
     );
   });
+  // Reconcile mechanism warnings with the outcome: severity follows the
+  // simulated target yield, and the text says what actually happened when
+  // that differs from what the mechanism alone suggests
+  intendedPairs.forEach((_, k) => {
+    const target = rows
+      .filter((x) => x.kind === "target" && (x.pair ?? 0) === k)
+      .sort((a, b) => b.massNg - a.massNg)[0];
+    if (!target || templateCopies <= 0) return;
+    const m = target.massNg;
+    for (const w of warnings) {
+      if (!w.topic || (w.pair ?? 0) !== k) continue;
+      const before = w.level;
+      if (m < 1) {
+        if (w.level === "warn") w.level = "error";
+      } else if (w.level === "error") w.level = "warn";
+      if (w.level !== before || w.level === "error")
+        w.text += ` In this run the target reaches ${m < 0.1 ? "<0.1" : m < 10 ? m.toFixed(1) : m.toFixed(0)} ng${m >= GEL_VISIBLE_NG ? ", so the cost is a later Ct and less product, not a failure" : ""}.`;
+    }
+  });
+
   if (multiplex) {
     // Compare amplification (product per starting template), not yield: a
     // pair whose template is 100× rarer is expected to end with less product
@@ -1024,6 +1062,7 @@ function outcomeWarnings(
 function targetWarnings(
   warnings: Warning[],
   pre: string,
+  pair: number,
   target: ProductRow | undefined,
   rows: ProductRow[],
   kinetics: KineticsResult,
@@ -1043,18 +1082,6 @@ function targetWarnings(
     const k = rows.indexOf(target);
     const ft = target.features;
     const pr = target.product;
-    // an annealing warning issued before the run understates it when the
-    // target ends up below 1 ng
-    if (target.massNg < 1 && templateCopies > 0)
-      for (const w of warnings)
-        if (
-          w.level === "warn" &&
-          w.text.startsWith(pre ? `${pre.slice(0, -2)}: a` : "A") &&
-          /nnealing at .* above the lower primer Tm/.test(w.text)
-        ) {
-          w.level = "error";
-          w.text += ` In this run the target stays below 1 ng (${target.massNg.toFixed(2)} ng).`;
-        }
     if (pr?.mismatched) {
       const f = pr.fwd.extensionFactor * pr.rev.extensionFactor;
       const who =
@@ -1066,10 +1093,24 @@ function targetWarnings(
         text: `${pre}${who} on this template; the intended product forms through mismatched sites (${target.detail.split(" · ")[1]}). ${f < 0.5 ? "Expect a later Ct" : "Expect little effect"}${target.massNg < 1 ? " and little product" : ", since products soon carry the primer sequence"}; check the sequence or allele.`,
       });
     }
-    const fExt = kinetics.amplicons[k]!.extensionCompletion;
+    // completion at the final annealing temperature (later cycles, incl.
+    // after a touchdown), with the dNTP-limited rate, as the hint uses
+    const vExt =
+      rateAt(pol, p.extendC) *
+      (input.dntpUm / (DNTP_KM_UM + input.dntpUm) / (200 / (DNTP_KM_UM + 200)));
     const stall = Math.max(ft?.pauseA ?? 0, ft?.pauseB ?? 0);
+    const fExt = extensionCompletion(
+      target.length,
+      p.extendS + rampCredit(p.annealC, p.extendC),
+      vExt,
+      pol.processivityNt,
+      stall,
+    );
+    const tagged = <T extends Warning>(w: T) => ({ ...w, pair });
     if (fExt < 0.95 && stall > p.extendS) {
       warnings.push({
+        topic: "extension",
+        pair,
         level: "error",
         text: `${pre}Template secondary structure blocks extension of the ${target.length} bp product${ft?.worstHairpinDG != null ? ` (hairpin ΔG ${ft.worstHairpinDG.toFixed(1)} kcal/mol at ${p.extendC} °C)` : ""}. Longer extension will not fix this; DMSO, a higher extension temperature or primers that avoid the structure can.`,
       });
@@ -1077,33 +1118,33 @@ function targetWarnings(
       // time for 95 % completion under the same model, less the ramp credit
       const pause = Math.max(ft?.pauseA ?? 0, ft?.pauseB ?? 0);
       const need = Math.ceil(
-        extensionTimeFor(
-          0.95,
-          target.length,
-          rateAt(pol, p.extendC) *
-            (input.dntpUm /
-              (DNTP_KM_UM + input.dntpUm) /
-              (200 / (DNTP_KM_UM + 200))),
-          pol.processivityNt,
-          pause,
-        ) - rampCredit(annealAt(p, 1), p.extendC),
+        extensionTimeFor(0.95, target.length, vExt, pol.processivityNt, pause) -
+          rampCredit(p.annealC, p.extendC),
       );
       warnings.push({
+        topic: "extension",
+        pair,
         level: fExt < 0.5 ? "error" : fExt < 0.8 ? "warn" : "info",
         text: `${pre}Extension of ${p.extendS} s is short for the ${target.length} bp product with ${pol.label} (only ~${Math.round(fExt * 100)} % of strands finish per cycle). Try ≥ ${need} s.`,
       });
     }
     if (ft) {
       if (ft.denature < 0.9)
-        warnings.push({
-          level: ft.denature < 0.3 ? "error" : "warn",
-          text: `${pre}The target has a GC-rich domain (strand separation Tm ≈ ${ft.domainTm.toFixed(1)} °C in this buffer): at ${p.denatureC} °C only ~${Math.round(ft.denature * 100)} % of product separates per cycle once it accumulates, so the model expects a ${ft.denature < 0.3 ? "weak or absent" : "reduced"} band. Long-DNA melting in PCR buffer is uncertain by ~±2 °C, so real results vary. Raise the denaturation temperature, add DMSO, or lower Mg²⁺.`,
-        });
+        warnings.push(
+          tagged({
+            topic: "denature",
+            level: ft.denature < 0.3 ? "error" : "warn",
+            text: `${pre}The target has a GC-rich domain (strand separation Tm ≈ ${ft.domainTm.toFixed(1)} °C in this buffer): at ${p.denatureC} °C only ~${Math.round(ft.denature * 100)} % of product separates per cycle at plateau concentration (more while product is scarce), which delays and caps the product. Long-DNA melting in PCR buffer is uncertain by ~±2 °C. Raise the denaturation temperature, add DMSO, or lower Mg²⁺.`,
+          }),
+        );
       if (ft.siteLoss > 0.2)
-        warnings.push({
-          level: ft.siteLoss > 0.6 ? "error" : "warn",
-          text: `${pre}Template secondary structure competes with a primer for its site at ${p.annealC} °C${ft.siteDG != null ? ` (ΔG ${ft.siteDG.toFixed(1)} kcal/mol)` : ""}: priming there drops by ~${Math.round(ft.siteLoss * 100)} %.`,
-        });
+        warnings.push(
+          tagged({
+            topic: "structure",
+            level: ft.siteLoss > 0.6 ? "error" : "warn",
+            text: `${pre}Template secondary structure competes with a primer for its site on the original template at ${p.annealC} °C${ft.siteDG != null ? ` (ΔG ${ft.siteDG.toFixed(1)} kcal/mol)` : ""}: priming there drops by ~${Math.round(ft.siteLoss * 100)} %. This slows the first copies; products made later are short and fold less.`,
+          }),
+        );
       const pause = Math.max(ft.pauseA, ft.pauseB);
       if (
         pause > 0.2 * p.extendS &&

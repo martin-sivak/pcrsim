@@ -27,6 +27,13 @@ export type Level = "info" | "warn" | "error";
 export interface Warning {
   level: Level;
   text: string;
+  /**
+   * Mechanism warnings issued before the run (annealing, tails, template
+   * structure, denaturation, extension). Their severity is reconciled with
+   * the simulated outcome for primer pair `pair` afterwards.
+   */
+  topic?: "anneal" | "tail" | "structure" | "denature" | "extension";
+  pair?: number;
 }
 
 export interface PrimerReport {

@@ -431,3 +431,53 @@ describe("multiplex advice", () => {
     expect(w!.text).not.toMatch(/\d{5,}×/);
   });
 });
+
+describe("mechanism warnings follow the simulated outcome", () => {
+  const hot = (templateAmount: number, annealC = 70) =>
+    simulate({
+      ...base,
+      templateAmount,
+      protocol: { ...DEFAULT_PROTOCOL, annealC },
+    });
+  const anneal = (r: ReturnType<typeof simulate>) =>
+    r.warnings.find((w) => w.topic === "anneal")!;
+  it("an annealing problem is an error only when the target really fails", () => {
+    const low = hot(1e4);
+    expect(low.products.find((p) => p.kind === "target")!.massNg).toBeLessThan(
+      1,
+    );
+    expect(anneal(low).level).toBe("error");
+    expect(anneal(low).text).toMatch(/In this run the target reaches/);
+    const high = hot(1e7, 67);
+    const m = high.products.find((p) => p.kind === "target")!.massNg;
+    expect(m).toBeGreaterThan(5);
+    expect(anneal(high).level).not.toBe("error");
+  });
+
+  it("tailed primers get no annealing error once the full primer binds", () => {
+    const t = body(ex.template);
+    const i = t.indexOf(ex.forward);
+    const r = simulate({
+      ...base,
+      templateAmount: 1e3,
+      forward:
+        "TAATACGACTCACTATAGGG" +
+        t.slice(i + ex.forward.length - 16, i + ex.forward.length),
+      reverse: "GCGGATCC" + ex.reverse.slice(-17),
+      protocol: { ...DEFAULT_PROTOCOL, annealC: 60, cycles: 35 },
+    });
+    expect(
+      r.warnings.some((w) => w.topic === "anneal" && w.level === "error"),
+    ).toBe(false);
+  });
+
+  it("DMSO opens template structure at a primer site", async () => {
+    const { siteAccessibility } = await import("../../utils/pcr/template");
+    const { DEFAULT_SALT } = await import("../../utils/pcr/thermo/nn");
+    const strand = "ACGT" + "GCGCCGGCGG" + "TTTT" + "CCGCCGGCGC" + "ACGTACGT";
+    const open = (dmsoPct: number) =>
+      siteAccessibility(strand, 4, 14, 58, { ...DEFAULT_SALT, dmsoPct }).open;
+    expect(open(5)).toBeGreaterThan(open(0));
+    expect(open(10)).toBeGreaterThan(open(5));
+  });
+});

@@ -134,7 +134,10 @@ export function siteAccessibility(
   const window = strand.slice(from, to);
   if (window.length < 10 || /[^ACGT]/.test(window))
     return { open: 1, dG: null };
-  const f = foldHairpin(window, salt, tC);
+  // DMSO destabilises template structure as it does duplexes: evaluate at
+  // the DMSO-equivalent temperature, as the melt model does
+  const tEff = tC + DMSO_TM_PER_PCT * (salt.dmsoPct ?? 0);
+  const f = foldHairpin(window, salt, tEff);
   if (!f) return { open: 1, dG: null };
   const s0 = siteStart - from;
   const s1 = siteEnd - from;
@@ -142,7 +145,7 @@ export function siteAccessibility(
     ([i, j]) => (i >= s0 && i < s1) || (j >= s0 && j < s1),
   );
   if (!touches) return { open: 1, dG: null };
-  const RT = (R * (tC + KELVIN)) / 1000;
+  const RT = (R * (tEff + KELVIN)) / 1000;
   return { open: 1 / (1 + Math.exp(-f.dG / RT)), dG: f.dG };
 }
 
@@ -169,9 +172,11 @@ export function structurePause(
 ): { seconds: number; worstDG: number | null } {
   if (templateStrand.length > MAX_SCAN_BP || /[^ACGT]/.test(templateStrand))
     return { seconds: 0, worstDG: null };
+  // DMSO lowers structure stability like a higher temperature (as above)
+  tC = tC + DMSO_TM_PER_PCT * (salt.dmsoPct ?? 0);
   const T = tC + KELVIN;
   const RT = (R * T) / 1000;
-  const saltStep = saltEntropy(1, sodiumEquivalent(salt, "equilibrium"));
+  const saltStep = saltEntropy(1, sodiumEquivalent(salt, "primer3"));
   const seen = new Set<string>();
   let seconds = 0;
   let worst: number | null = null;
@@ -201,8 +206,9 @@ export function structurePause(
           stack = p[0] - (T * (p[1] + saltStep)) / 1000;
       }
       const cost = Math.min(Math.exp(-stack / RT), Math.exp(-rem / RT));
-      // extra wait per pair = (1/p_open − 1)/v = K/v
-      wait += cost;
+      // extra wait per pair = (1/p_open − 1)/v = K/v; pairs across a bulge
+      // or loop (no stack) cost nothing extra
+      if (stack !== 0) wait += cost;
       rem -= stack;
     }
     seconds += (folded * wait) / rateNtPerS;
