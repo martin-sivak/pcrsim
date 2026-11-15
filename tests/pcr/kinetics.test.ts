@@ -232,3 +232,31 @@ describe("inhibitor shifts quoted on the page", () => {
     }
   });
 });
+
+describe("dimer NTC Cq quoted on the page", () => {
+  it("matches the model for the named pair and conditions", async () => {
+    const { DIMER_NTC } = await import("../../utils/pcr/benchmarks");
+    const { simulate, QPCR_PRESET } = await import("../../utils/pcr/simulate");
+    const { EXAMPLES } = await import("../../utils/pcr/examples");
+    const ntc = (hotStart: boolean) =>
+      simulate({
+        template: EXAMPLES[0]!.template,
+        forward: "ACGTACGTAAACCCGGGTTT",
+        reverse: "TTTAAACCCGGGTTTACGTA",
+        circular: false,
+        templateAmount: 0,
+        templateUnit: "copies",
+        protocol: QPCR_PRESET.protocol,
+        volumeUl: QPCR_PRESET.volumeUl,
+        primerUm: QPCR_PRESET.primerUm,
+        dntpUm: 200,
+        mgMm: 3,
+        monovalentMm: 50,
+        polymeraseId: "taq",
+        units: 0.5,
+        hotStart,
+      }).kinetics!.ct!;
+    expect(Math.abs(ntc(false) - DIMER_NTC.cold)).toBeLessThan(0.02);
+    expect(Math.abs(ntc(true) - DIMER_NTC.hotStart)).toBeLessThan(0.02);
+  });
+});

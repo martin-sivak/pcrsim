@@ -662,3 +662,12 @@ export const INHIBITOR_SHIFTS = [
   { activity: 0.1, shift: 12.51 },
   { activity: 0.05, shift: null },
 ];
+
+/**
+ * Model behaviour quoted on the page (the dimer seeding rates were chosen
+ * to give these; not a validation): no-template Cq of a strongly
+ * dimer-prone pair, ACGTACGTAAACCCGGGTTT / TTTAAACCCGGGTTTACGTA, in the
+ * qPCR preset (20 µL, 0.3 µM primers, 0.5 U Taq) at 3 mM Mg2+.
+ * Recomputed by tests/pcr/kinetics.test.ts.
+ */
+export const DIMER_NTC = { cold: 25.24, hotStart: 31.09 };

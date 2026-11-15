@@ -1623,9 +1623,12 @@
         since the polymerase needs the terminus paired), at a rate proportional
         to the fraction of primer held in that helix (ε = 10⁻⁹ per cycle, plus a
         set-up seed of 10⁻⁸ at 25 °C for non-hot-start enzymes; both
-        <em>assumed</em>, chosen so a strongly dimer-prone pair gives a
-        no-template Cq near 25 without hot-start and near 31 with it). Then they
-        amplify like any other product.
+        <em>assumed</em>, chosen so that a strongly dimer-prone pair,
+        ACGTACGTAAACCCGGGTTT / TTTAAACCCGGGTTTACGTA, gives a no-template Cq of
+        {{ DIMER_NTC.cold.toFixed(1) }} without hot-start and
+        {{ DIMER_NTC.hotStart.toFixed(1) }} with it in the qPCR preset at 3 mM
+        Mg²⁺; other conditions shift these by a few cycles). Then they amplify
+        like any other product.
       </p>
       <p>
         <strong>Template quality.</strong> With random breaks or blocking
@@ -2361,6 +2364,7 @@ import {
   GENOME_TM_BENCHMARK,
   GENOME_TM_NOTES,
   INHIBITOR_SHIFTS,
+  DIMER_NTC,
   MEASURED_TM_BENCHMARK,
   MELT_BENCHMARK,
 } from "~/utils/pcr/benchmarks";
