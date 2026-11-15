@@ -224,6 +224,14 @@ describe("whole-genome melting snapshot", async () => {
   const data = (await import("../fixtures/genome-tm.json")).default;
   const { genomeStats } = await import("./genomeBench");
 
+  it("Schildkraut residual summary", async () => {
+    const { GENOME_TM_NOTES: N } = await import("../../utils/pcr/benchmarks");
+    expect(N.schildkrautN).toBe(10);
+    expect(N.schildkrautBias).toBeCloseTo(2.94, 1);
+    expect(N.schildkrautSd).toBeCloseTo(1.17, 1);
+    expect(Math.abs(N.schildkrautSlope)).toBeLessThan(2 * N.schildkrautSlopeSe);
+  });
+
   it("quoted salt ranges follow from the rows", () => {
     const range = (rows: typeof GENOME_TM_ROWS) => {
       const na = rows.map((r) => r.naM);

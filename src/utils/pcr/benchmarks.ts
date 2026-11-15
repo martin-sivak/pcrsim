@@ -643,9 +643,31 @@ export const GENOME_TM_NOTES = (() => {
   const sl = ecoli.filter((r) => r.source.startsWith("Schildkraut"));
   const others = ecoli.filter((r) => !r.source.startsWith("Schildkraut"));
   const low = ecoli.filter((r) => r.naM >= 0.015 && r.naM <= 0.016);
+  // residual trend with salt across the Schildkraut series (OLS on log10 Na+)
+  const res = sl.map((r) => r.predicted - r.measured);
+  const xs = sl.map((r) => Math.log10(r.naM));
+  const mx = meanOf(xs);
+  const my = meanOf(res);
+  const sxx = xs.reduce((t, x) => t + (x - mx) ** 2, 0);
+  const slope = xs.reduce((t, x, i) => t + (x - mx) * (res[i]! - my), 0) / sxx;
+  const rss = xs.reduce(
+    (t, x, i) => t + (res[i]! - my - slope * (x - mx)) ** 2,
+    0,
+  );
   return {
     organisms: new Set(other.map((r) => r.organism)).size,
-    schildkrautBias: meanOf(sl.map((r) => r.predicted - r.measured)),
+    schildkrautBias: my,
+    schildkrautSd: Math.sqrt(
+      res.reduce((t, r) => t + (r - my) ** 2, 0) / (res.length - 1),
+    ),
+    /** °C per decade of Na+, with its standard error */
+    schildkrautSlope: slope,
+    schildkrautSlopeSe: Math.sqrt(rss / (res.length - 2) / sxx),
+    schildkrautRange: [Math.min(...res), Math.max(...res)],
+    schildkrautNa: [
+      Math.min(...sl.map((r) => r.naM)),
+      Math.max(...sl.map((r) => r.naM)),
+    ],
     schildkrautN: sl.length,
     otherLabsMax: Math.max(
       ...others.map((r) => Math.abs(r.predicted - r.measured)),

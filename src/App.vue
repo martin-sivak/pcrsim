@@ -2201,16 +2201,32 @@
         measured by other labs agrees within
         {{ GENOME_TM_NOTES.otherLabsMax.toFixed(1) }} °C, and the labs
         themselves differ by {{ GENOME_TM_NOTES.labGapLowSalt.toFixed(1) }} °C
-        at 0.015–0.016 M, so part of the gap is measurement spread. The rest is
-        a roughly constant offset of about 3 °C against that one series (its
-        residuals barely change from 0.01 to 0.6 M; 0.6 M is also beyond the
-        salt range the Frank-Kamenetskii relation was fitted on), not a
-        difference in salt dependence. The genomic data partly overlap the data
-        such polymer relations were fitted on (Schildkraut &amp; Lifson's series
-        among them), so this is a consistency check against real genomes rather
-        than a fully independent test. Several organisms appear more than once
-        and the <em>E. coli</em> rows are one organism, so the rows are not
-        independent; with so few organisms no interval is given. Reproduce with
+        at 0.015–0.016 M, so part of the gap is measurement spread. Against that
+        one series the model runs
+        {{ signed(GENOME_TM_NOTES.schildkrautBias) }} °C high on average (SD
+        {{ GENOME_TM_NOTES.schildkrautSd.toFixed(1) }} °C, range
+        {{ signed(GENOME_TM_NOTES.schildkrautRange[0]!) }} to
+        {{ signed(GENOME_TM_NOTES.schildkrautRange[1]!) }}), with no detectable
+        trend across {{ GENOME_TM_NOTES.schildkrautNa[0] }}–{{
+          GENOME_TM_NOTES.schildkrautNa[1]
+        }}
+        M Na⁺ (slope {{ signed(GENOME_TM_NOTES.schildkrautSlope) }} ±
+        {{ GENOME_TM_NOTES.schildkrautSlopeSe.toFixed(2) }} °C per decade); with
+        {{ GENOME_TM_NOTES.schildkrautN }} points a salt-dependence error of up
+        to
+        {{
+          (
+            Math.abs(GENOME_TM_NOTES.schildkrautSlope) +
+            2 * GENOME_TM_NOTES.schildkrautSlopeSe
+          ).toFixed(1)
+        }}
+        °C per decade cannot be ruled out. The genomic data partly overlap the
+        data such polymer relations were fitted on (Schildkraut &amp; Lifson's
+        series among them), so this is a consistency check against real genomes
+        rather than a fully independent test. Several organisms appear more than
+        once and the
+        <em>E. coli</em> rows are one organism, so the rows are not independent;
+        with so few organisms no interval is given. Reproduce with
         <code>npm run test:genomes</code> after fetching the sequences (~75 MB;
         each is checked against its recorded NCBI version and checksum).
       </p>
