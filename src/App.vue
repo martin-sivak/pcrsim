@@ -1471,7 +1471,9 @@
         difference drops to
         {{ DIMER_END_RULE.heterodimerDG.median.toFixed(2) }} kcal/mol and the
         self-dimer median to {{ DIMER_END_RULE.homodimerDG.median.toFixed(2) }},
-        the symmetry term. The small negative cross-dimer bias that remains ({{
+        the symmetry term ({{ DIMER_END_RULE.homodimerSymmetryOnly }} of
+        {{ DIMER_END_RULE.homodimerDG.n }} self-dimers differ by exactly that).
+        The small negative cross-dimer bias that remains ({{
           DIMER_END_RULE.heterodimerDG.bias.toFixed(2)
         }}) is probably Primer3 reporting the structure with the highest Tm
         where we report the lowest ΔG; we have not tested that. We keep the
@@ -1541,9 +1543,10 @@
           kb strands then finish in about 40 s with Taq, 1.5 min with Pfu and 25
           s with the Sso7d-fusion enzyme (rate <em>assumed</em> 80 nt/s), in
           line with common protocol guidance (30 s–1 min, 1–2 min and 15–30 s
-          per kb), and completion falls off gradually with length rather than at
-          a cliff. Stalls at hairpins inside the amplicon use a
-          passive-unwinding picture (<a
+          per kb; for the fusion enzyme by construction, since its rate was
+          chosen within that guidance), and completion falls off gradually with
+          length rather than at a cliff. Stalls at hairpins inside the amplicon
+          use a passive-unwinding picture (<a
             href="https://doi.org/10.1103/physreve.71.011904"
             class="cite"
             target="_blank"
@@ -1805,8 +1808,9 @@
         >), with free Mg²⁺ from the same dNTP binding equilibrium the kinetics
         use, so melting rises steadily with both Mg²⁺ and K⁺. (Oligo Tm in
         SantaLucia mode and structure energies keep Primer3's simpler Mg²⁺ −
-        dNTP, so they stay comparable with Primer3.) With that anchoring, the
-        model's absorbance midpoint reproduces
+        dNTP, so they stay comparable with Primer3; that rule has a kink where
+        Mg²⁺ equals the dNTP concentration.) With that anchoring, the model's
+        absorbance midpoint reproduces
         <a
           href="https://doi.org/10.1016/s0022-2836(62)80066-7"
           class="cite"
@@ -1941,14 +1945,21 @@
           target="_blank"
           rel="noopener"
           >Ruijter et al. 2013</a
-        >; MYCN, 94 replicates per level). The Monte Carlo model is run at the
-        same nominal copy numbers, with nothing fitted to these data. Two
-        reference columns: Poisson sampling alone (the SD of log₂ k for k copies
-        drawn from a Poisson distribution, no amplification model; log₂ assumes
-        perfect doubling, so at 90 % efficiency it would read about 8 % higher),
+        >; MYCN,
+        {{ Math.min(...LOW_COPY_BENCHMARK.map((r) => r.replicates)) }}–{{
+          Math.max(...LOW_COPY_BENCHMARK.map((r) => r.replicates))
+        }}
+        replicates per level). The Monte Carlo model is run at the same nominal
+        copy numbers, with nothing fitted to these data. Two reference columns:
+        Poisson sampling alone (the SD of log₂ k for k copies drawn from a
+        Poisson distribution, no amplification model; log₂ assumes perfect
+        doubling, so at 90 % efficiency it would read about
+        {{ ((Math.log(2) / Math.log(1.9) - 1) * 100).toFixed(0) }} % higher),
         and the model plus one constant technical SD added in quadrature, taken
         from the 15 000-copy level where sampling noise is negligible (one
-        fitted number). The observed SD carries a 95 % interval. † The 15
+        fitted number). The observed SD carries a 95 % χ² interval, which
+        assumes normally distributed Cq; at 15 copies Cq is skewed
+        (log-Poisson), so that interval is somewhat optimistic. † The 15
         000-copy row is where the technical SD comes from, so it matches by
         construction.
       </p>
@@ -2068,10 +2079,13 @@
         {{ dilutionMeans.winsE90 }}. A single curve's shape does not pin down
         the efficiency well enough to extrapolate across dilutions: use the
         model to explore how conditions change a reaction, not to quantify. Each
-        series mean rests on only 4–6 predicted dilutions, and there are four
-        series, so differences of a few tenths of a cycle between columns are
-        not meaningful. On that scale the model is no better than assuming
-        perfect doubling (a gap of
+        series mean rests on only
+        {{ Math.min(...DILUTION_BENCHMARK.map((r) => r.dilutions - 1)) }}–{{
+          Math.max(...DILUTION_BENCHMARK.map((r) => r.dilutions - 1))
+        }}
+        predicted dilutions, and there are four series, so differences of a few
+        tenths of a cycle between columns are not meaningful. On that scale the
+        model is no better than assuming perfect doubling (a gap of
         {{ (dilutionMeans.model - dilutionMeans.e100).toFixed(2) }} cycles) and
         clearly worse than assuming 90 %. A fixed efficiency only works when it
         happens to be right; when the efficiency is unknown, quantification
@@ -2201,8 +2215,11 @@
         measured by other labs agrees within
         {{ GENOME_TM_NOTES.otherLabsMax.toFixed(1) }} °C, and the labs
         themselves differ by {{ GENOME_TM_NOTES.labGapLowSalt.toFixed(1) }} °C
-        at 0.015–0.016 M, so part of the gap is measurement spread. Against that
-        one series the model runs
+        at {{ GENOME_TM_NOTES.labGapLowSaltNa[0] }}–{{
+          GENOME_TM_NOTES.labGapLowSaltNa[1]
+        }}
+        M, so part of the gap is measurement spread. Against that one series the
+        model runs
         {{ signed(GENOME_TM_NOTES.schildkrautBias) }} °C high on average (SD
         {{ GENOME_TM_NOTES.schildkrautSd.toFixed(1) }} °C, range
         {{ signed(GENOME_TM_NOTES.schildkrautRange[0]!) }} to
@@ -2234,9 +2251,14 @@
       <p>
         <strong>Primer Tm against measured melting temperatures.</strong>
         {{ MEASURED_TM_BENCHMARK.n }} UV-melting measurements of
-        {{ MEASURED_TM_BENCHMARK.sequences }} DNA duplexes (15–30 bp) at
-        0.07–1.02 M Na⁺, each at its stated strand concentration. They come from
-        the tables published with
+        {{ MEASURED_TM_BENCHMARK.sequences }} DNA duplexes ({{
+          MEASURED_TM_BENCHMARK.lengthRange[0]
+        }}–{{ MEASURED_TM_BENCHMARK.lengthRange[1] }} bp) at
+        {{ MEASURED_TM_BENCHMARK.naRange[0] }}–{{
+          MEASURED_TM_BENCHMARK.naRange[1]
+        }}
+        M Na⁺, each at its stated strand concentration. They come from the
+        tables published with
         <a
           href="https://doi.org/10.1371/journal.pone.0012433"
           class="cite"
@@ -2316,12 +2338,25 @@
         }}
         and {{ signed(MEASURED_TM_BENCHMARK.biasAt1M.santalucia1998) }} °C
         there), so it comes from the nearest-neighbour parameters, or from the
-        strand concentrations: halving every stated concentration would remove
-        it almost entirely. The fixture uses the published total strand
-        concentration C<sub>T</sub> (C<sub>T</sub>/4 in the equation), so a
-        convention slip would have to be in the source tables. Owczarzy's
-        correction carries it to every salt level, while the SantaLucia salt
-        term happens to offset it at intermediate salt. The default stays
+        strand concentrations: halving every stated concentration would bring
+        the Owczarzy bias to
+        {{ signed(MEASURED_TM_BENCHMARK.halvedConcentrationBias) }} °C. The
+        fixture uses the published total strand concentration C<sub>T</sub>
+        (C<sub>T</sub>/4 in the equation), so a convention slip would have to be
+        in the source tables. Owczarzy's correction carries it to every salt
+        level (bias
+        <template
+          v-for="(b, i) in MEASURED_TM_BENCHMARK.biasBySalt"
+          :key="b.naM"
+          >{{ i ? ", " : "" }}{{ signed(b.owczarzy2008) }} at
+          {{ b.naM }} M</template
+        >). The SantaLucia salt term over-corrects at intermediate salt
+        (<template
+          v-for="(b, i) in MEASURED_TM_BENCHMARK.biasBySalt"
+          :key="`s${b.naM}`"
+          >{{ i ? ", " : "" }}{{ signed(b.santalucia1998) }}</template
+        >), so its small overall bias is partly cancellation; its lower error
+        here is real but not evidence of a better salt model. The default stays
         because these measurements contain no Mg²⁺, and PCR buffers do:
         <a
           href="https://doi.org/10.1021/bi702363u"
@@ -2334,9 +2369,13 @@
         test. No offset was fitted to these data. In Na⁺-only conditions, read
         primer Tm as roughly
         {{ MEASURED_TM_BENCHMARK.rows[0]!.bias.toFixed(1) }} °C high. Much of
-        this data helped derive the nearest-neighbour and salt parameters, so
-        this is agreement with the measurements behind the model, not a fully
-        independent test.
+        this data helped derive the model:
+        {{ MEASURED_TM_BENCHMARK.owczarzyDesign.measurements }} of the
+        {{ MEASURED_TM_BENCHMARK.n }} measurements are the Owczarzy et al.
+        (2004) design ({{ MEASURED_TM_BENCHMARK.owczarzyDesign.sequences }}
+        duplexes at five salts), the data the Owczarzy salt correction was
+        fitted on, so this is agreement with the measurements behind the model,
+        not a fully independent test.
       </p>
 
       <h3>Not modelled yet</h3>

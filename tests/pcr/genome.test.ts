@@ -28,6 +28,9 @@ describe.skipIf(!process.env.BENCH_GENOMES || !genomesAvailable())(
         expect(
           Math.abs(rows[i]!.predicted - GENOME_TM_ROWS[i]!.predicted),
         ).toBeLessThan(0.01);
+        expect(Math.abs(rows[i]!.gc - GENOME_TM_ROWS[i]!.gc)).toBeLessThan(
+          1e-4,
+        );
       }, 120000),
     );
 

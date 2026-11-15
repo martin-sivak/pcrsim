@@ -70,8 +70,16 @@ describe("published benchmark numbers", () => {
     });
   });
 
-  it("dimer bias vs Primer3 is the duplex-end rule", () => {
+  it("dimer bias vs Primer3 is the duplex-end rule", async () => {
     const check = computeEndRuleCheck();
+    const { foldDimer } = await import("../../utils/pcr/thermo/fold");
+    const { P3 } = await import("./benchStats");
+    const sref = (await import("../fixtures/structure-reference.json")).default;
+    const sym = sref.homodimer.filter((r) => {
+      const f = foldDimer(r.seq, r.seq, P3, 37, false, "primer3");
+      return f && r.dG != null && Math.abs(f.dG - r.dG - 0.434) < 0.01;
+    }).length;
+    expect(sym).toBe(DIMER_END_RULE.homodimerSymmetryOnly);
     for (const id of ["homodimerDG", "heterodimerDG"] as const) {
       const s = check[id];
       const row = DIMER_END_RULE[id];
@@ -184,6 +192,43 @@ describe("primer Tm vs measured melting temperatures", async () => {
         expect(Math.abs(s[k] - row[k]), k).toBeLessThan(0.006);
     });
 
+  it("ranges, design, per-salt bias and the concentration check", () => {
+    const B = MEASURED_TM_BENCHMARK;
+    const lens = ref.rows.map((r) => r.seq.length);
+    const nas = ref.rows.map((r) => r.naM);
+    expect([Math.min(...lens), Math.max(...lens)]).toEqual(B.lengthRange);
+    expect([Math.min(...nas), Math.max(...nas)]).toEqual(B.naRange);
+    const design = B.biasBySalt.map((x) => x.naM);
+    const bySeq = new Map<string, Set<number>>();
+    for (const r of ref.rows)
+      if (design.includes(r.naM))
+        bySeq.set(r.seq, (bySeq.get(r.seq) ?? new Set()).add(r.naM));
+    const full = [...bySeq.values()].filter((x) => x.size === 5).length;
+    expect(full).toBe(B.owczarzyDesign.sequences);
+    expect(full * 5).toBe(B.owczarzyDesign.measurements);
+    for (const row of B.biasBySalt)
+      for (const m of ["owczarzy2008", "santalucia1998"] as const) {
+        const rs = ref.rows.filter((r) => r.naM === row.naM);
+        const b = rs.reduce((t, r) => t + predict(r, m) - r.tm, 0) / rs.length;
+        expect(Math.abs(b - row[m]), `${m} at ${row.naM}`).toBeLessThan(0.006);
+      }
+    const halved =
+      ref.rows.reduce(
+        (t, r) =>
+          t +
+          tmFromParams(nnParams(r.seq), {
+            monovalentMm: r.naM * 1000,
+            mgMm: 0,
+            dntpMm: 0,
+            oligoNm: r.ctM * 1e9 * 0.5,
+            method: "owczarzy2008",
+          }) -
+          r.tm,
+        0,
+      ) / ref.rows.length;
+    expect(Math.abs(halved - B.halvedConcentrationBias)).toBeLessThan(0.006);
+  });
+
   it("cluster bootstrap over sequences", async () => {
     const { measuredTmBootstrap } = await import("./benchStats");
     const b = measuredTmBootstrap(ref.rows, {
@@ -244,6 +289,10 @@ describe("whole-genome melting snapshot", async () => {
       (r) => !r.organism.startsWith("Escherichia"),
     );
     expect(range(other)).toBe(GENOME_TM_BENCHMARK.genomes.naRange);
+    const gc = other.map((r) => Math.round(r.gc * 100));
+    expect(`${Math.min(...gc)}–${Math.max(...gc)} % GC`).toBe(
+      GENOME_TM_BENCHMARK.genomes.gcRange,
+    );
     expect(range(ecoli)).toBe(GENOME_TM_BENCHMARK.ecoli.naRange);
   });
 
@@ -297,6 +346,23 @@ describe("genome melting code path at build time", () => {
     [0.7, 0.0732, 92.893],
     [0.7, 0.15, 97.058],
   ];
+  it("multi-chromosome input and N runs are handled", async () => {
+    const { encodeStacks, genomeMidpointTm } = await import(
+      "../../utils/pcr/melt"
+    );
+    const salt = { monovalentMm: 73.2, mgMm: 0, dntpMm: 0, oligoNm: 1 };
+    const a = gcSeq(60000, 0.5, 11);
+    const b = gcSeq(40000, 0.5, 12);
+    const one = genomeMidpointTm([encodeStacks(a + b)], salt);
+    const two = genomeMidpointTm([encodeStacks(a), encodeStacks(b)], salt);
+    const withN = genomeMidpointTm(
+      [encodeStacks(a + "N".repeat(500) + b)],
+      salt,
+    );
+    expect(Math.abs(two - one)).toBeLessThan(0.05);
+    expect(Math.abs(withN - one)).toBeLessThan(0.05);
+  });
+
   it("synthetic genome midpoints match the snapshot", async () => {
     const { encodeStacks, genomeMidpointTm } = await import(
       "../../utils/pcr/melt"

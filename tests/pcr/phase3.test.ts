@@ -193,7 +193,7 @@ describe("polymerases and extension", () => {
     expect(t95("pfu")).toBeGreaterThan(60);
     expect(t95("pfu")).toBeLessThan(120);
     expect(t95("hifi")).toBeGreaterThan(15);
-    expect(t95("hifi")).toBeLessThan(40);
+    expect(t95("hifi")).toBeLessThan(30);
     // time scales roughly linearly with length
     expect(t95("pfu", 3000) / t95("pfu")).toBeGreaterThan(2.5);
     expect(t95("pfu", 3000) / t95("pfu")).toBeLessThan(3.5);

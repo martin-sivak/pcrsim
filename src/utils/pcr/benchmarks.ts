@@ -164,6 +164,8 @@ export const DIMER_END_RULE = {
     max: 0.59,
     bias: 0.2,
   },
+  /** self-dimers whose residual under Primer3's end rule is exactly R·T·ln 2 */
+  homodimerSymmetryOnly: 33,
   heterodimerDG: {
     n: 29,
     mae: 0.19,
@@ -190,7 +192,7 @@ export const MELT_BENCHMARK = {
 
 /**
  * Low-copy noise: Ruijter et al. 2013 (qpcR dataset dil4reps94; MYCN,
- * 94 replicates per level) vs Monte Carlo predictions at the same nominal
+ * 93–94 replicates per level) vs Monte Carlo predictions at the same nominal
  * copy numbers. predictedSd/poissonSd: nothing fitted. withTechnicalSd adds
  * one constant technical SD (from the 15 000-copy level) in quadrature.
  * observedSdLo/Hi: 95 % χ² interval.
@@ -346,6 +348,24 @@ export const MEASURED_TM_BENCHMARK = {
    * the MAE with each duplex weighted once, and the 95 % interval of
    * MAE(Owczarzy) − MAE(SantaLucia).
    */
+  lengthRange: [15, 30],
+  naRange: [0.07, 1.02],
+  /**
+   * The Owczarzy et al. 2004 design (79 duplexes, each at 1.02, 0.62, 0.22,
+   * 0.12 and 0.07 M) supplies most measurements; it is the data the Owczarzy
+   * salt correction was fitted on.
+   */
+  owczarzyDesign: { sequences: 79, measurements: 395 },
+  /** Mean signed error at each of the five design salt levels, °C */
+  biasBySalt: [
+    { naM: 1.02, owczarzy2008: 1.09, santalucia1998: 1.16 },
+    { naM: 0.62, owczarzy2008: 1.32, santalucia1998: 0.03 },
+    { naM: 0.22, owczarzy2008: 1.11, santalucia1998: -1.17 },
+    { naM: 0.12, owczarzy2008: 0.49, santalucia1998: -0.81 },
+    { naM: 0.07, owczarzy2008: 1.23, santalucia1998: 0.56 },
+  ],
+  /** Owczarzy-mode bias if every stated strand concentration were halved */
+  halvedConcentrationBias: 0.03,
   bootstrap: {
     owczarzy2008: { ci: [1.56, 2.11], perSequenceMae: 2.04 },
     santalucia1998: { ci: [1.21, 1.46], perSequenceMae: 1.55 },
@@ -391,6 +411,7 @@ export const GENOME_TM_ROWS = [
     measured: 70.2,
     predicted: 69.124,
     source: "Mandel 1970",
+    gc: 0.3885,
   },
   {
     organism: "Lactobacillus acidophilus",
@@ -398,6 +419,7 @@ export const GENOME_TM_ROWS = [
     measured: 67.9,
     predicted: 67.058,
     source: "Mandel 1970",
+    gc: 0.3471,
   },
   {
     organism: "Lactobacillus bulgaricus",
@@ -405,6 +427,7 @@ export const GENOME_TM_ROWS = [
     measured: 74.9,
     predicted: 75.081,
     source: "Mandel 1970",
+    gc: 0.4972,
   },
   {
     organism: "Lactobacillus fermentum",
@@ -412,6 +435,7 @@ export const GENOME_TM_ROWS = [
     measured: 75.6,
     predicted: 75.623,
     source: "Mandel 1970",
+    gc: 0.5147,
   },
   {
     organism: "Leptospira interrogans (chr. II)",
@@ -419,6 +443,7 @@ export const GENOME_TM_ROWS = [
     measured: 68.4,
     predicted: 67.224,
     source: "Mandel 1970",
+    gc: 0.3514,
   },
   {
     organism: "Leptospira borgpetersenii",
@@ -426,6 +451,7 @@ export const GENOME_TM_ROWS = [
     measured: 72.4,
     predicted: 69.68,
     source: "Mandel 1970",
+    gc: 0.4023,
   },
   {
     organism: "Mycoplasma arthritidis",
@@ -433,6 +459,7 @@ export const GENOME_TM_ROWS = [
     measured: 65.9,
     predicted: 65.095,
     source: "Mandel 1970",
+    gc: 0.3071,
   },
   {
     organism: "Micrococcus luteus",
@@ -440,6 +467,7 @@ export const GENOME_TM_ROWS = [
     measured: 84.9,
     predicted: 85.344,
     source: "Mandel 1970",
+    gc: 0.73,
   },
   {
     organism: "Nitrobacter winogradskyi",
@@ -447,6 +475,7 @@ export const GENOME_TM_ROWS = [
     measured: 81,
     predicted: 80.261,
     source: "Mandel 1970",
+    gc: 0.6205,
   },
   {
     organism: "Pseudoalteromonas atlantica",
@@ -454,6 +483,7 @@ export const GENOME_TM_ROWS = [
     measured: 71.2,
     predicted: 72.034,
     source: "Mandel 1970",
+    gc: 0.4462,
   },
   {
     organism: "Burkholderia (Pseudomonas) pseudomallei",
@@ -461,6 +491,7 @@ export const GENOME_TM_ROWS = [
     measured: 84.3,
     predicted: 82.786,
     source: "Mandel 1970",
+    gc: 0.6772,
   },
   {
     organism: "Stenotrophomonas maltophilia",
@@ -468,6 +499,7 @@ export const GENOME_TM_ROWS = [
     measured: 83.1,
     predicted: 82.581,
     source: "Mandel 1970",
+    gc: 0.6632,
   },
   {
     organism: "Pseudomonas fluorescens",
@@ -475,6 +507,7 @@ export const GENOME_TM_ROWS = [
     measured: 80.1,
     predicted: 81.36,
     source: "Mandel 1970",
+    gc: 0.633,
   },
   {
     organism: "Shewanella putrefaciens",
@@ -482,6 +515,7 @@ export const GENOME_TM_ROWS = [
     measured: 73.2,
     predicted: 71.892,
     source: "Owen & Jackman 1982",
+    gc: 0.4445,
   },
   {
     organism: "Bacillus subtilis",
@@ -489,6 +523,7 @@ export const GENOME_TM_ROWS = [
     measured: 82.1,
     predicted: 81.726,
     source: "Blake 1987",
+    gc: 0.4351,
   },
   {
     organism: "Clostridium perfringens",
@@ -496,6 +531,7 @@ export const GENOME_TM_ROWS = [
     measured: 75.1,
     predicted: 74.524,
     source: "Blake 1987",
+    gc: 0.2857,
   },
   {
     organism: "Micrococcus luteus",
@@ -503,6 +539,7 @@ export const GENOME_TM_ROWS = [
     measured: 94.5,
     predicted: 94.026,
     source: "Blake 1987",
+    gc: 0.73,
   },
   {
     organism: "Pseudomonas fluorescens",
@@ -510,6 +547,7 @@ export const GENOME_TM_ROWS = [
     measured: 89.8,
     predicted: 90.535,
     source: "Blake 1987",
+    gc: 0.633,
   },
   {
     organism: "Bacillus subtilis",
@@ -517,6 +555,7 @@ export const GENOME_TM_ROWS = [
     measured: 87,
     predicted: 86.516,
     source: "Ussery 2001",
+    gc: 0.4351,
   },
   {
     organism: "Deinococcus radiodurans",
@@ -524,6 +563,7 @@ export const GENOME_TM_ROWS = [
     measured: 97,
     predicted: 96.111,
     source: "Ussery 2001",
+    gc: 0.6701,
   },
   {
     organism: "Mycobacterium leprae",
@@ -531,6 +571,7 @@ export const GENOME_TM_ROWS = [
     measured: 93,
     predicted: 92.18,
     source: "Ussery 2001",
+    gc: 0.578,
   },
   {
     organism: "Saccharomyces cerevisiae (16 chromosomes)",
@@ -538,6 +579,7 @@ export const GENOME_TM_ROWS = [
     measured: 82.5,
     predicted: 84.006,
     source: "Ussery 2001",
+    gc: 0.383,
   },
   {
     organism: "Ureaplasma urealyticum",
@@ -545,6 +587,7 @@ export const GENOME_TM_ROWS = [
     measured: 78,
     predicted: 78.757,
     source: "Ussery 2001",
+    gc: 0.2577,
   },
   {
     organism: "Escherichia coli",
@@ -552,6 +595,7 @@ export const GENOME_TM_ROWS = [
     measured: 70.7,
     predicted: 74.924,
     source: "Schildkraut & Lifson 1965",
+    gc: 0.5079,
   },
   {
     organism: "Escherichia coli",
@@ -559,6 +603,7 @@ export const GENOME_TM_ROWS = [
     measured: 75.7,
     predicted: 75.339,
     source: "Mandel 1970",
+    gc: 0.5079,
   },
   {
     organism: "Escherichia coli",
@@ -566,6 +611,7 @@ export const GENOME_TM_ROWS = [
     measured: 85.7,
     predicted: 85.11,
     source: "Blake 1987",
+    gc: 0.5079,
   },
   {
     organism: "Escherichia coli",
@@ -573,6 +619,7 @@ export const GENOME_TM_ROWS = [
     measured: 83.3,
     predicted: 85.266,
     source: "Schildkraut & Lifson 1965",
+    gc: 0.5079,
   },
   {
     organism: "Escherichia coli",
@@ -580,6 +627,7 @@ export const GENOME_TM_ROWS = [
     measured: 68.7,
     predicted: 72.317,
     source: "Schildkraut & Lifson 1965",
+    gc: 0.5079,
   },
   {
     organism: "Escherichia coli",
@@ -587,6 +635,7 @@ export const GENOME_TM_ROWS = [
     measured: 73.4,
     predicted: 76.775,
     source: "Schildkraut & Lifson 1965",
+    gc: 0.5079,
   },
   {
     organism: "Escherichia coli",
@@ -594,6 +643,7 @@ export const GENOME_TM_ROWS = [
     measured: 77.1,
     predicted: 80.374,
     source: "Schildkraut & Lifson 1965",
+    gc: 0.5079,
   },
   {
     organism: "Escherichia coli",
@@ -601,6 +651,7 @@ export const GENOME_TM_ROWS = [
     measured: 80,
     predicted: 82.664,
     source: "Schildkraut & Lifson 1965",
+    gc: 0.5079,
   },
   {
     organism: "Escherichia coli",
@@ -608,6 +659,7 @@ export const GENOME_TM_ROWS = [
     measured: 86.5,
     predicted: 87.112,
     source: "Schildkraut & Lifson 1965",
+    gc: 0.5079,
   },
   {
     organism: "Escherichia coli",
@@ -615,6 +667,7 @@ export const GENOME_TM_ROWS = [
     measured: 86,
     predicted: 88.284,
     source: "Schildkraut & Lifson 1965",
+    gc: 0.5079,
   },
   {
     organism: "Escherichia coli",
@@ -622,6 +675,7 @@ export const GENOME_TM_ROWS = [
     measured: 88.7,
     predicted: 91.394,
     source: "Schildkraut & Lifson 1965",
+    gc: 0.5079,
   },
   {
     organism: "Escherichia coli",
@@ -629,6 +683,7 @@ export const GENOME_TM_ROWS = [
     measured: 93.9,
     predicted: 98.582,
     source: "Schildkraut & Lifson 1965",
+    gc: 0.5079,
   },
 ];
 
@@ -643,6 +698,10 @@ export const GENOME_TM_NOTES = (() => {
   const sl = ecoli.filter((r) => r.source.startsWith("Schildkraut"));
   const others = ecoli.filter((r) => !r.source.startsWith("Schildkraut"));
   const low = ecoli.filter((r) => r.naM >= 0.015 && r.naM <= 0.016);
+  const lowNa = [
+    Math.min(...low.map((r) => r.naM)),
+    Math.max(...low.map((r) => r.naM)),
+  ];
   // residual trend with salt across the Schildkraut series (OLS on log10 Na+)
   const res = sl.map((r) => r.predicted - r.measured);
   const xs = sl.map((r) => Math.log10(r.naM));
@@ -672,6 +731,7 @@ export const GENOME_TM_NOTES = (() => {
     otherLabsMax: Math.max(
       ...others.map((r) => Math.abs(r.predicted - r.measured)),
     ),
+    labGapLowSaltNa: lowNa,
     labGapLowSalt:
       Math.max(...low.map((r) => r.measured)) -
       Math.min(...low.map((r) => r.measured)),

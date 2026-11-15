@@ -113,6 +113,9 @@ export interface ExtendableDimer {
  * is scored as its 4-bp terminal run), and the product sequence follows
  * from where the 3' end pairs, not from a contiguous-overlap assumption.
  */
+// The run's ΔG uses the oligo nearest-neighbour parameters and salt
+// correction on 3–6 bp helices, below their fitted lengths, and no dangling
+// end on the inner side: a rough occupancy for seeding, not a precise value.
 export function extendableDimer(
   a: string,
   b: string,
