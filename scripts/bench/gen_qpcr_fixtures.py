@@ -11,6 +11,10 @@ compiles published data:
   lievens1    Lievens et al. 2012 Nucleic Acids Res 40:e10 (5 × 5-fold)
   batsch4/5   Batsch et al. 2008 BMC Bioinformatics 9:95 (5 × 4-fold, SYBR)
 
+Package used: qpcR 1.4-2 from https://anspiess.r-universe.dev/src/contrib/qpcR_1.4-2.tar.gz
+  sha256 93b77482c0edff865c67d658d275c33ce370b757b8aac42ebeee9493a05ef4c0
+(CRAN only carries 1.4-1, in its archive.)
+
 Usage (repo root, bench venv):
   scripts/bench/.venv/bin/python -I scripts/bench/gen_qpcr_fixtures.py \
       <path to extracted qpcR/data directory>

@@ -17,6 +17,7 @@ Usage (repo root):
       genomes (~80 MB, NCBI E-utilities) into scripts/bench/.cache/genomes
 """
 
+import hashlib
 import json
 import sys
 import time
@@ -70,19 +71,35 @@ ROWS = [
 ]
 
 
+# Accession versions and sequence checksums of the genomes behind the
+# published numbers (scripts/bench/genome-sources.json): fetching a newer
+# version, or a corrupted download, fails loudly instead of shifting results.
+SOURCES = json.loads((Path(__file__).parent / "genome-sources.json").read_text())
+
+
+def verify(acc, path):
+    lines = path.read_text().splitlines()
+    seq = "".join(l.strip() for l in lines[1:]).upper()
+    want = SOURCES[acc]
+    got = hashlib.sha256(seq.encode()).hexdigest()
+    if got != want["sha256"] or len(seq) != want["length"]:
+        raise RuntimeError(f"{acc}: sequence differs from {want['version']} (sha256 {got})")
+
+
 def fetch(acc):
     CACHE.mkdir(parents=True, exist_ok=True)
     path = CACHE / f"{acc}.fa"
-    if path.exists() and path.stat().st_size > 1000:
-        return
-    url = f"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id={acc}&rettype=fasta&retmode=text"
-    # curl uses the system trust store (python.org builds may lack CA certs)
-    data = subprocess.run(["curl", "-sSfL", "-m", "300", url], check=True, capture_output=True).stdout
-    if not data.startswith(b">"):
-        raise RuntimeError(f"{acc}: not FASTA")
-    path.write_bytes(data)
-    print(f"  {acc}: {len(data) // 1024} KB")
-    time.sleep(0.4)  # NCBI asks for ≤ 3 requests/s without an API key
+    if not (path.exists() and path.stat().st_size > 1000):
+        version = SOURCES[acc]["version"]
+        url = f"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id={version}&rettype=fasta&retmode=text"
+        # curl uses the system trust store (python.org builds may lack CA certs)
+        data = subprocess.run(["curl", "-sSfL", "-m", "300", url], check=True, capture_output=True).stdout
+        if not data.startswith(b">"):
+            raise RuntimeError(f"{acc}: not FASTA")
+        path.write_bytes(data)
+        print(f"  {version}: {len(data) // 1024} KB")
+        time.sleep(0.4)  # NCBI asks for ≤ 3 requests/s without an API key
+    verify(acc, path)
 
 
 def main():

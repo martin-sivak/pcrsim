@@ -1,0 +1,182 @@
+{
+ "NC_000913": {
+  "version": "NC_000913.3",
+  "length": 4641652,
+  "sha256": "e999dceccb76562d40e49a10d9e6d4cf1c05d184f4f80b92bb32d4a2420c11d0"
+ },
+ "NC_000964": {
+  "version": "NC_000964.3",
+  "length": 4215606,
+  "sha256": "71572ae0b98f44a6382b29e194e56c1f7d87477be8f53915fb06816f886b17b7"
+ },
+ "NC_001133": {
+  "version": "NC_001133.9",
+  "length": 230218,
+  "sha256": "3c5c06b2ccb802798265a543cc6511d954a0a64a522c3f6af05be0553d6f0a62"
+ },
+ "NC_001134": {
+  "version": "NC_001134.8",
+  "length": 813184,
+  "sha256": "1d3d69f9e8e924f34f23ec3daa32641f8ad637f36f21a3f0b0f350f981f3773f"
+ },
+ "NC_001135": {
+  "version": "NC_001135.5",
+  "length": 316620,
+  "sha256": "f2ac8762cff58a4a1375a05dcb70e783609efc19d49b64da95ecb5214ee52b3d"
+ },
+ "NC_001136": {
+  "version": "NC_001136.10",
+  "length": 1531933,
+  "sha256": "a1362645406e70c61aa2bb4a880d3af83bdb4b7892598eda3350eb091e719855"
+ },
+ "NC_001137": {
+  "version": "NC_001137.3",
+  "length": 576874,
+  "sha256": "27693c6f4e821d2a631e4a4988e6e0e3ccf4a6a4b2d2791fb841de7a3206075b"
+ },
+ "NC_001138": {
+  "version": "NC_001138.5",
+  "length": 270161,
+  "sha256": "473b26e8befabff7978a5019567e0c136e50fa5107680d1303cbe10d2155ac3a"
+ },
+ "NC_001139": {
+  "version": "NC_001139.9",
+  "length": 1090940,
+  "sha256": "f43c30ed46c6906024f510bdf24781b44d1ec3472c5a82cda1ad5b62b5e91094"
+ },
+ "NC_001140": {
+  "version": "NC_001140.6",
+  "length": 562643,
+  "sha256": "c859093aeeb0fa8a9a9d74718182684d87e4c9709dc11f223c74c54763d240fe"
+ },
+ "NC_001141": {
+  "version": "NC_001141.2",
+  "length": 439888,
+  "sha256": "e738aaa8eee8e7b0c187ea1c96e3dccd0d661a67865388051ab445460e99971e"
+ },
+ "NC_001142": {
+  "version": "NC_001142.9",
+  "length": 745751,
+  "sha256": "7e775dfee24430c4eff2dcc22656636b08bab4d356fa9199be59754cd864b6ab"
+ },
+ "NC_001143": {
+  "version": "NC_001143.9",
+  "length": 666816,
+  "sha256": "7cc5d693ff025732b105bdc629a79cc052f41dabaf6d4ce6c75de8f9d82ec274"
+ },
+ "NC_001144": {
+  "version": "NC_001144.5",
+  "length": 1078177,
+  "sha256": "768a47c6d9057fa70275f978c561e1e3bdf45e8c7e9b88f3313d2d0ac37c3de5"
+ },
+ "NC_001145": {
+  "version": "NC_001145.3",
+  "length": 924431,
+  "sha256": "2d9d9c272baccee2ad7e52e395dd9b85efca3fb87072cc541b8a8e4f3af3d47c"
+ },
+ "NC_001146": {
+  "version": "NC_001146.8",
+  "length": 784333,
+  "sha256": "c3bbca6b880946bd2172a6e797fe9d3830eb1494b6f63ef4637c4993cc56c789"
+ },
+ "NC_001147": {
+  "version": "NC_001147.6",
+  "length": 1091291,
+  "sha256": "e0d3976e52b8051431f89b97d31cfba937cdb37286f93ed5689b10949fea0c7b"
+ },
+ "NC_001148": {
+  "version": "NC_001148.4",
+  "length": 948066,
+  "sha256": "d764a0e87af8d43b2dbec78d69423f4008f266bdfa5003c8b6d2ba77f8872918"
+ },
+ "NC_001263": {
+  "version": "NC_001263.1",
+  "length": 2648638,
+  "sha256": "9cd85c2d4f9d3af72d384d26924c888956218279c94452b3353d058f946a64b2"
+ },
+ "NC_002677": {
+  "version": "NC_002677.1",
+  "length": 3268203,
+  "sha256": "8ea858e92c9ac2c15f6f802af3a914a61cb5b5df429cf3a36b305f7856f977f3"
+ },
+ "NC_003366": {
+  "version": "NC_003366.1",
+  "length": 3031430,
+  "sha256": "b3a4cf264c5fb83e6632120f5e33a6330a87026aaa7f14deba2894f500f6d3a4"
+ },
+ "NC_004129": {
+  "version": "NC_004129.6",
+  "length": 7074893,
+  "sha256": "b1c644f9adc17f99fb7b76c1d5711801d67e555e9cebb55f69bbc2ec912a8353"
+ },
+ "NC_004343": {
+  "version": "NC_004343.2",
+  "length": 359372,
+  "sha256": "32290a81038c71ebd63b2316a3f4f5e4209364f3fda2b4c4b880e196c4e5e1f8"
+ },
+ "NC_006350": {
+  "version": "NC_006350.1",
+  "length": 4074542,
+  "sha256": "f6670c6fbd549dbd8656f7969be73d9b79e310b586b71eb658d61522a6a5e47a"
+ },
+ "NC_006814": {
+  "version": "NC_006814.3",
+  "length": 1993560,
+  "sha256": "3cf5767dade0107b3b0ebbef6c361c271de632ef977c3c8c34f6b6758d6500e7"
+ },
+ "NC_007406": {
+  "version": "NC_007406.1",
+  "length": 3402093,
+  "sha256": "4c6de2b731faca9d744868fe192bd6733592021045ecefc0eb22e6a924a7e646"
+ },
+ "NC_008054": {
+  "version": "NC_008054.1",
+  "length": 1864998,
+  "sha256": "fee6930f23972fed30db80b717b467bd7aac710b28e6868f88da5d08831ccde7"
+ },
+ "NC_008228": {
+  "version": "NC_008228.1",
+  "length": 5187005,
+  "sha256": "964acb12483bd56379c86e48d30ef787583981f233a88f1be086c536bda08ab2"
+ },
+ "NC_008255": {
+  "version": "NC_008255.1",
+  "length": 4433218,
+  "sha256": "1cca633cff5a359bb0bb67169da7feb6e2afacd3b744e2c83e27c454a15941a4"
+ },
+ "NC_008508": {
+  "version": "NC_008508.1",
+  "length": 3614446,
+  "sha256": "12e68f6a55201800cbc550c44f458f210cc52dee37bda96bcf41a3fb128fb673"
+ },
+ "NC_009438": {
+  "version": "NC_009438.1",
+  "length": 4659220,
+  "sha256": "ca6d34a702633f5242c353000ec2345c15de3916287734c2b7512bc7725f9beb"
+ },
+ "NC_010610": {
+  "version": "NC_010610.1",
+  "length": 2098685,
+  "sha256": "81caec05312c84a4b465c99dbeca821c9050042506f912f551860441b8b3c694"
+ },
+ "NC_010943": {
+  "version": "NC_010943.1",
+  "length": 4851126,
+  "sha256": "d20e118349172cc7d47fe3719d4d1c9a090ef6a8dd779011fda9cd5c68687c9a"
+ },
+ "NC_011025": {
+  "version": "NC_011025.1",
+  "length": 820453,
+  "sha256": "f95c5e443d035071d5cec3a50851f1fbfb1af47568ffcea1598688b129a11fb0"
+ },
+ "NC_011374": {
+  "version": "NC_011374.1",
+  "length": 874478,
+  "sha256": "3d23de5f2ca38be42f9f4335cd827f72943fef52e3e6a21892510a1cca5bd049"
+ },
+ "NC_012803": {
+  "version": "NC_012803.1",
+  "length": 2501097,
+  "sha256": "1e7e1e15e7a529e3e8d2f7a7b854e97c142152c8947dceaf0994bb514d02af5c"
+ }
+}

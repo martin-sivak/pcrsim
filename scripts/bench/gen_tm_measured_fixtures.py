@@ -7,9 +7,13 @@ Panjkovich & Melo (2005) Bioinformatics 21:711 from UV-melting studies
 (2004) Biochemistry 43:3537. Each record: length, [Na+] (M), total strand
 concentration (M), sequence, measured Tm (°C).
 
-The .doc tables are converted to text first (macOS):
+The .doc tables are converted to text first. macOS:
   for f in pone.0012433.s007 pone.0012433.s008 pone.0012433.s009; do
     textutil -convert txt -output "$f.txt" "$f.doc"; done
+elsewhere (LibreOffice):
+  soffice --headless --convert-to "txt:Text (encoded):UTF8" pone.0012433.s00[789].doc
+Excluded records keep their salt, concentration and Tm so they can be
+re-examined.
 then (repo root, bench venv):
   scripts/bench/.venv/bin/python -I scripts/bench/gen_tm_measured_fixtures.py \
       <directory with the .txt files>
@@ -40,7 +44,8 @@ def parse(path, table):
         if int(length) != len(l):
             # inconsistent record in the source table: excluded, not guessed
             print(f"  excluded ({table}): stated length {length} but {l} has {len(l)} nt")
-            EXCLUDED.append({"table": table, "seq": l, "statedLength": int(length)})
+            EXCLUDED.append({"table": table, "seq": l, "statedLength": int(length),
+                             "naM": float(na), "ctM": float(conc), "tm": float(tm)})
             continue
         rows.append({"table": table, "seq": l, "naM": float(na), "ctM": float(conc), "tm": float(tm)})
     return rows

@@ -5,27 +5,42 @@
     {
       "table": "S3",
       "seq": "ATCGTCTCGGGTATAA",
-      "statedLength": 15
+      "statedLength": 15,
+      "naM": 0.07,
+      "ctM": 2e-6,
+      "tm": 45.5
     },
     {
       "table": "S3",
       "seq": "ATCGTCTCGGGTATAA",
-      "statedLength": 15
+      "statedLength": 15,
+      "naM": 0.12,
+      "ctM": 2e-6,
+      "tm": 49.4
     },
     {
       "table": "S3",
       "seq": "ATCGTCTCGGGTATAA",
-      "statedLength": 15
+      "statedLength": 15,
+      "naM": 0.22,
+      "ctM": 2e-6,
+      "tm": 52.9
     },
     {
       "table": "S3",
       "seq": "ATCGTCTCGGGTATAA",
-      "statedLength": 15
+      "statedLength": 15,
+      "naM": 0.62,
+      "ctM": 2e-6,
+      "tm": 57.4
     },
     {
       "table": "S3",
       "seq": "ATCGTCTCGGGTATAA",
-      "statedLength": 15
+      "statedLength": 15,
+      "naM": 1.02,
+      "ctM": 2e-6,
+      "tm": 58.6
     }
   ],
   "rows": [
