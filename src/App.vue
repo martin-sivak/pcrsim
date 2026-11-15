@@ -1274,8 +1274,11 @@
           target="_blank"
           rel="noopener"
           >2008</a
-        >), including Mg²⁺ bound by dNTPs (K<sub>a</sub> = 3·10⁴ M⁻¹). DMSO
-        lowers Tm by 0.75 °C per % (<a
+        >), including Mg²⁺ bound by dNTPs (K<sub>a</sub> = 3·10⁴ M⁻¹). As
+        published, the 2008 correction switches regime with the ratio R =
+        √[Mg²⁺]/[Mon⁺]: below 0.22 the monovalent formula alone is used, so Tm
+        can step slightly as Mg²⁺ crosses that ratio. DMSO lowers Tm by 0.75 °C
+        per % (<a
           href="https://doi.org/10.1093/clinchem/47.11.1956"
           class="cite"
           target="_blank"
@@ -1310,15 +1313,18 @@
         >: Watson–Crick stacks, single mismatches, terminal mismatches, dangling
         ends, bulges, internal loops (with the asymmetry penalty) and hairpin
         loops, plus duplex initiation and terminal AT penalties. Entropies are
-        salt-corrected per base-pair step. The parameter tables were extracted
-        from Primer3's machine-readable copy of the 2004 set and checked for
-        internal consistency. Not included: multibranch loops (irrelevant at
-        primer length), tetraloop/triloop bonuses (their units in the source
-        files are inconsistent, so we leave them out rather than guess) and
-        coaxial stacking. The primer report shows the most stable structure and
-        the most stable one that pairs a 3' end, since only those can be
-        extended. Primers folded into a hairpin at the annealing temperature are
-        unavailable for priming in the kinetic model.
+        salt-corrected per base-pair step with the SantaLucia salt term at the
+        von Ahsen Na⁺ equivalent, as Primer3's thal does, so structure Tm values
+        can differ by about a degree from primer Tm, which uses Owczarzy 2008.
+        The parameter tables were extracted from Primer3's machine-readable copy
+        of the 2004 set and checked for internal consistency. Not included:
+        multibranch loops (irrelevant at primer length), tetraloop/triloop
+        bonuses (their units in the source files are inconsistent, so we leave
+        them out rather than guess) and coaxial stacking. The primer report
+        shows the most stable structure and the most stable one that pairs a 3'
+        end, since only those can be extended. Primers folded into a hairpin at
+        the annealing temperature are unavailable for priming in the kinetic
+        model.
       </p>
 
       <h3>3 · Binding sites and products</h3>
@@ -1841,10 +1847,13 @@
           rel="noopener"
           >Ritz &amp; Spiess 2008</a
         >). Their primer and template sequences are not part of the data, so
-        these tests check behaviour that does not depend on sequence. All curves
-        are processed with one fixed recipe: baseline = median of cycles 2–6,
-        threshold = 10 % of the median plateau of the most concentrated
-        dilution. Every number below is recomputed by the test suite.
+        these tests check behaviour that should not depend much on sequence. The
+        model needs some assay to run, so every series uses the built-in ACTB
+        example as a stand-in scaffold; a different stand-in would shift the
+        numbers somewhat. All curves are processed with one fixed recipe:
+        baseline = median of cycles 2–6, threshold = 10 % of the median plateau
+        of the most concentrated dilution. Every number below is recomputed by
+        the test suite.
       </p>
 
       <p>
@@ -1986,7 +1995,10 @@
         >
         SYBR series were excluded: their Cq steps (~1 cycle per annotated 4-fold
         dilution) imply efficiencies above 200 %, so the annotation does not
-        describe the curves.
+        describe the curves. That exclusion was decided after looking at the
+        data. The single-curve efficiency here uses a 3–30 % of plateau window;
+        the simulator's own qPCR panel uses a LinRegPCR-style window, so the two
+        efficiencies are not interchangeable.
       </p>
 
       <p class="bench">
@@ -2189,7 +2201,11 @@
           signed(MEASURED_TM_BENCHMARK.biasAt1M.owczarzy2008)
         }}
         and {{ signed(MEASURED_TM_BENCHMARK.biasAt1M.santalucia1998) }} °C
-        there), so it comes from the nearest-neighbour parameters. Owczarzy's
+        there), so it comes from the nearest-neighbour parameters, or from the
+        strand concentrations: halving every stated concentration would remove
+        it almost entirely. The fixture uses the published total strand
+        concentration C<sub>T</sub> (C<sub>T</sub>/4 in the equation), so a
+        convention slip would have to be in the source tables. Owczarzy's
         correction carries it to every salt level, while the SantaLucia salt
         term happens to offset it at intermediate salt. The default stays
         because these measurements contain no Mg²⁺, and PCR buffers do:
@@ -2215,7 +2231,15 @@
         (molecular beacons, dual-labelled hybridisation probes), betaine, DMSO's
         effect on the polymerase (only its effect on Tm is modelled), mismatch
         type at priming sites, indel-aware chimera estimates, genomic DNA in
-        RT-PCR, and outer-primer carry-over in nested PCR. The template is only
+        RT-PCR, and outer-primer carry-over in nested PCR. Simplified: DMSO
+        lowers long-DNA melting by the oligonucleotide rate (0.75 °C per %);
+        denaturation is read from the equilibrium melt curve at the denaturation
+        temperature, with no strand-separation kinetics during the hold, so
+        GC-rich products can look more all-or-none than they are; probe
+        occupancy is taken at the extension temperature and does not compete
+        with re-annealing product strands; Monte Carlo Cq values are computed
+        for the target alone, so with a probe or strong primer dimers their
+        absolute Cq can differ from the displayed curve. The template is only
         the pasted sequence: off-target sites elsewhere in a genome are not
         searched.
       </p>
