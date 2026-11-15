@@ -340,8 +340,11 @@ export interface StandardPoint {
 
 export interface StandardCurve {
   points: StandardPoint[];
-  /** Highest-concentration points left out of the linear range (inhibition) */
+  /** Detected points left out of the linear range at each end */
   excludedTop: number;
+  excludedBottom: number;
+  /** Why the top was trimmed: carried-over inhibitor (when set) or other non-linearity */
+  topCause: "inhibitor" | "nonlinear" | null;
   slope: number | null;
   intercept: number | null;
   r2: number | null;
@@ -385,25 +388,44 @@ export function standardCurve(
     return {
       points: out,
       excludedTop: 0,
+      excludedBottom: 0,
+      topCause: null,
       slope: null,
       intercept: null,
       r2: null,
       efficiency: null,
       used: fitPts.length,
     };
-  // Linear dynamic range: drop the most concentrated points while the fit is
-  // poor (R² < 0.98) or they come up later than the next dilution
-  // (inhibition), keeping at least three points.
-  let excludedTop = 0;
+  // Linear dynamic range, keeping at least three points: drop the most
+  // concentrated point while it comes up later than the next dilution
+  // (inhibition, saturation); then, while the fit is poor (R² < 0.98), drop
+  // whichever end point lies further from the line (high-input saturation or
+  // low-input competition with primer dimers).
+  let lo = 0;
+  let hi = fitPts.length;
   let f = linearFit(fitPts);
-  while (fitPts.length > 3 && (f.r2 < 0.98 || fitPts[0]![1] > fitPts[1]![1])) {
-    fitPts = fitPts.slice(1);
-    excludedTop++;
-    f = linearFit(fitPts);
+  while (hi - lo > 3) {
+    const w = fitPts.slice(lo, hi);
+    if (w[0]![1] > w[1]![1]) {
+      lo++;
+      continue;
+    }
+    f = linearFit(w);
+    if (f.r2 >= 0.98) break;
+    const resid = (p: [number, number]) =>
+      Math.abs(p[1] - (f.slope * p[0] + f.intercept));
+    if (resid(w[0]!) >= resid(w.at(-1)!)) lo++;
+    else hi--;
   }
+  f = linearFit(fitPts.slice(lo, hi));
+  const excludedTop = lo;
+  const excludedBottom = fitPts.length - hi;
+  fitPts = fitPts.slice(lo, hi);
   return {
     points: out,
     excludedTop,
+    excludedBottom,
+    topCause: excludedTop ? (a0 < 1 ? "inhibitor" : "nonlinear") : null,
     slope: f.slope,
     intercept: f.intercept,
     r2: f.r2,

@@ -87,8 +87,21 @@ export interface RtOptions {
   priming: "gene-specific" | "oligo-dT" | "random";
   /** Fraction of RNA molecules reverse transcribed (0–1) */
   efficiency: number;
+  /**
+   * Target transcripts per ng of total RNA, used when the amount is given in
+   * ng. Without it the RNA mass is treated as pure transcript (an in-vitro
+   * transcript), and a warning says so. ~10⁴/ng is a moderate mRNA (about
+   * 100 copies per cell at ~10 pg total RNA per cell).
+   */
+  copiesPerNg?: number;
 }
 export const RT_LENGTH_NT = 2000; // ASSUMED
+/**
+ * 3'-overlap dimers less stable than this (kcal/mol, 37 °C) are not seeded.
+ * The primer report flags dimers below −5; between −3 and −5 they only
+ * matter when template is scarce, which the kinetics decide.
+ */
+export const DIMER_SEED_MAX_DG = -3;
 export const RANDOM_CDNA_NT = 800; // ASSUMED
 
 export interface SimulationInput {
@@ -345,7 +358,9 @@ export function simulate(input: SimulationInput): SimulationResult {
       input.templateUnit === "copies"
         ? input.templateAmount * rec.fraction
         : input.rt
-          ? copiesFromRnaMass(input.templateAmount * rec.fraction, molLen)
+          ? input.rt.copiesPerNg && input.rt.copiesPerNg > 0
+            ? input.templateAmount * rec.fraction * input.rt.copiesPerNg
+            : copiesFromRnaMass(input.templateAmount * rec.fraction, molLen)
           : copiesFromMass(input.templateAmount * rec.fraction, molLen);
     return {
       name: records.length > 1 ? rec.name : rec.name,
@@ -355,6 +370,11 @@ export function simulate(input: SimulationInput): SimulationResult {
     };
   });
   const templateCopies = templates.reduce((s, x) => s + x.copies, 0);
+  if (input.rt && input.templateUnit === "ng" && !(input.rt.copiesPerNg! > 0))
+    warnings.push({
+      level: "info",
+      text: `RT-PCR: ${input.templateAmount} ng is treated as pure target transcript (${templates.reduce((s, x) => s + x.copies, 0).toExponential(1)} copies). For total RNA, set the transcript abundance (copies per ng); a moderate mRNA is ~10⁴ per ng.`,
+    });
   const templateBp = templates.reduce((s, x) => s + x.copies * x.length, 0);
 
   // ---- Binding sites and products --------------------------------------------
@@ -468,7 +488,8 @@ export function simulate(input: SimulationInput): SimulationResult {
     for (let j = i; j < primers.length; j++) combos.push([i, j]);
   for (const [i, j] of combos) {
     const d = dimer(primers[i]!, primers[j]!, salt).threePrime;
-    if (!d || d.pairs < 3) continue;
+    // overlaps weaker than DIMER_SEED_MAX_DG are too transient to seed
+    if (!d || d.pairs < 3 || d.dG > DIMER_SEED_MAX_DG) continue;
     const spec: AmpliconSpec = {
       id: `dimer-${primerNames[i]}${primerNames[j]}`,
       kind: "primer-dimer",
@@ -866,18 +887,41 @@ function outcomeWarnings(
     );
   });
   if (multiplex) {
-    const masses = intendedPairs.map((_, k) =>
-      rows
-        .filter((x) => x.kind === "target" && x.pair === k)
-        .reduce((s, x) => s + x.massNg, 0),
-    );
-    const hi = Math.max(...masses);
-    const lo = Math.min(...masses);
-    if (hi > 0 && lo / hi < 0.2)
+    // Compare amplification (product per starting template), not yield: a
+    // pair whose template is 100× rarer is expected to end with less product
+    const per = intendedPairs.map((_, k) => {
+      const t = rows.filter((x) => x.kind === "target" && x.pair === k);
+      const copies = t.reduce((s, x) => s + x.copies, 0);
+      const start = t.reduce(
+        (s, x) => s + (x.doublings != null ? x.copies / 2 ** x.doublings : 0),
+        0,
+      );
+      return {
+        mass: t.reduce((s, x) => s + x.massNg, 0),
+        fold: start > 0 ? copies / start : 0,
+        start,
+      };
+    });
+    const folds = per.map((x) => x.fold).filter((f) => f > 0);
+    const hi = Math.max(...folds);
+    const lo = Math.min(...folds);
+    if (folds.length > 1 && lo / hi < 0.2) {
+      const weak = per.findIndex((x) => x.fold === lo);
+      const strong = per.findIndex((x) => x.fold === hi);
       warnings.push({
         level: "warn",
-        text: `Multiplex imbalance: the weakest target reaches ${lo < 0.1 ? "<0.1" : lo.toFixed(1)} ng vs ${hi.toFixed(1)} ng for the strongest. Pairs compete for polymerase and dNTPs; lowering the dominant pair's primer concentration is the usual fix.`,
+        text: `Multiplex imbalance: ${pairNames[weak]} is amplified ${(hi / lo).toFixed(0)}× less per starting copy than ${pairNames[strong]} (${per[weak]!.mass < 0.1 ? "<0.1" : per[weak]!.mass.toFixed(1)} vs ${per[strong]!.mass.toFixed(1)} ng). Pairs compete for polymerase and dNTPs; lowering the dominant pair's primer concentration is the usual fix.`,
       });
+    } else {
+      const masses = per.map((x) => x.mass);
+      const mHi = Math.max(...masses);
+      const mLo = Math.min(...masses);
+      if (mHi > 0 && mLo / mHi < 0.2)
+        warnings.push({
+          level: "info",
+          text: `Target yields differ ${mLo > 0 ? `${(mHi / mLo).toFixed(0)}×` : "widely"} across the multiplex, in line with their starting template amounts; the pairs themselves amplify comparably.`,
+        });
+    }
   }
   otherWarnings(warnings, rows, kinetics, input, templateCopies, chimeras);
 }
@@ -998,7 +1042,7 @@ function otherWarnings(
     if (row.kind === "primer-dimer" && row.massNg > 2)
       warnings.push({
         level: "warn",
-        text: `Primer dimer (~${row.length} bp) expected: ${row.detail}.`,
+        text: `Primer dimer (~${row.length} bp) expected: ${row.detail}.${/ΔG37 -[0-4]\./.test(row.detail) ? " The overlap is weak (the primer report does not flag it), but with little template it is the main thing left to amplify." : ""}`,
       });
   }
   for (const c of chimeras)

@@ -452,8 +452,22 @@
               placeholder="e.g. 3.1e9 for human genomic DNA"
             />
           </label>
+          <label v-if="variants.rt && form.templateUnit === 'ng'" class="field">
+            <span class="field-label">
+              Target transcripts per ng total RNA
+              <span class="text-muted">(blank = pure transcript)</span>
+            </span>
+            <input
+              v-model.number="variants.rtCopiesPerNg"
+              type="number"
+              min="0"
+              step="any"
+              placeholder="e.g. 1e4 for a moderate mRNA"
+            />
+          </label>
           <span class="hint">
-            ≈ {{ sci(result.templateCopies ?? 0) }} template copies in the
+            ≈ {{ sci(result.templateCopies ?? 0) }}
+            {{ variants.rt ? "target transcript" : "template" }} copies in the
             reaction.
           </span>
           <div class="grid grid-cols-2 gap-3">
@@ -1053,9 +1067,12 @@
               </div>
               <div class="flex flex-col gap-1">
                 <span class="label">Excluded</span>
-                <span class="stat">{{ qpcr!.standard.excludedTop }}</span>
+                <span class="stat">{{
+                  qpcr!.standard.excludedTop + qpcr!.standard.excludedBottom
+                }}</span>
                 <span class="text-muted text-[13px]"
-                  >top points (inhibition)</span
+                  >{{ qpcr!.standard.excludedTop }} top,
+                  {{ qpcr!.standard.excludedBottom }} bottom</span
                 >
               </div>
             </div>
@@ -1078,7 +1095,7 @@
               Each point is the same reaction run from a
               {{ qpcrOpts.dilutionFactor }}-fold dilution. Carried-over
               inhibitors are diluted with the template; hollow points fell
-              outside the linear range and were not fitted.
+              outside the linear range at either end and were not fitted.
             </p>
           </div>
 
@@ -2248,6 +2265,7 @@ const variants = reactive({
   rt: false,
   rtPriming: "gene-specific" as RtOptions["priming"],
   rtEfficiencyPct: 50,
+  rtCopiesPerNg: null as number | null,
   touchdown: false,
   tdStartC: 66,
   tdStepC: 1,
@@ -2462,6 +2480,10 @@ const sanitize = (i: SimulationInput): SimulationInput => {
             1,
             Math.max(0, num(variants.rtEfficiencyPct, 50) / 100),
           ),
+          copiesPerNg:
+            num(variants.rtCopiesPerNg, 0) > 0
+              ? num(variants.rtCopiesPerNg, 0)
+              : undefined,
         }
       : null,
     protocol: {
@@ -2820,11 +2842,22 @@ const allWarnings = computed(() => {
   const q = qOn.value ? qpcr.value! : null;
   if (q?.probeError) w.push({ level: "warn", text: `Probe: ${q.probeError}` });
   if (q?.probe) w.push(...q.probe.warnings);
-  if (q?.standard && q.standard.excludedTop > 0)
+  if (q?.standard && q.standard.excludedTop + q.standard.excludedBottom > 0) {
+    const sc = q.standard;
+    const parts: string[] = [];
+    if (sc.excludedTop)
+      parts.push(
+        `the ${sc.excludedTop} most concentrated point(s) (${sc.topCause === "inhibitor" ? "carried-over inhibitor, diluted out further down" : "saturation at high input"})`,
+      );
+    if (sc.excludedBottom)
+      parts.push(
+        `the ${sc.excludedBottom} most dilute point(s) (late Cq where primer dimers or the threshold distort the curve)`,
+      );
     w.push({
       level: "warn",
-      text: `Standard curve: the ${q.standard.excludedTop} most concentrated point(s) fall outside the linear range (carried-over inhibitor); efficiency is fitted on the remaining ${q.standard.used}.`,
+      text: `Standard curve: ${parts.join(" and ")} fall outside the linear range; efficiency is fitted on the remaining ${sc.used}.`,
     });
+  }
   if (q?.chemistry === "sybr" && q.ntcCq != null)
     w.push({
       level: "warn",
@@ -2926,11 +2959,15 @@ const stdSeries = computed<XYSeries[]>(() => {
       color: "var(--series-1)",
       kind: "points",
       points: pts.map((p) => [Math.log10(p.copies), p.cq!]),
-      hollow: pts.map((_, i) => i < sc.excludedTop),
+      hollow: pts.map(
+        (_, i) => i < sc.excludedTop || i >= sc.excludedTop + sc.used,
+      ),
     },
   ];
   if (sc.slope != null && sc.intercept != null) {
-    const used = pts.slice(sc.excludedTop).map((p) => Math.log10(p.copies));
+    const used = pts
+      .slice(sc.excludedTop, sc.excludedTop + sc.used)
+      .map((p) => Math.log10(p.copies));
     const lo = Math.min(...used);
     const hi = Math.max(...used);
     out.push({

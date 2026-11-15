@@ -306,3 +306,29 @@ describe("intended pair on a variant template", () => {
     );
   });
 });
+
+describe("warnings that reflect the inputs", () => {
+  it("RT from total RNA uses the transcript abundance", () => {
+    const rna = (copiesPerNg?: number) =>
+      simulate({
+        ...base,
+        templateAmount: 10,
+        templateUnit: "ng",
+        rt: { priming: "gene-specific", efficiency: 0.5, copiesPerNg },
+      });
+    expect(rna(1e4).templateCopies).toBeCloseTo(1e5, 0);
+    expect(
+      rna().warnings.some((w) => /pure target transcript/.test(w.text)),
+    ).toBe(true);
+    expect(
+      rna(1e4).warnings.some((w) => /pure target transcript/.test(w.text)),
+    ).toBe(false);
+  });
+
+  it("a multiplex yield gap that the template ratio explains is not an imbalance", () => {
+    const r = duplex({ template: mix(0.99), templateAmount: 1e4 });
+    expect(r.warnings.some((w) => /Multiplex imbalance/.test(w.text))).toBe(
+      false,
+    );
+  });
+});
