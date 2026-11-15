@@ -1441,11 +1441,16 @@
         {{ HAIRPIN_DETECTION.oursOnlyMaxDG.toFixed(1) }} kcal/mol) that Primer3
         does not, so the two agree on which primers form a stable hairpin (their
         ΔG still differs by up to
-        {{ dimerRow("hairpinDG").max.toFixed(1) }} kcal/mol). Part of that is a
-        Primer3 counting quirk: when a hairpin pairs the 3'-terminal base, thal
-        applies one salt step fewer than the number of stacks (0.21 kcal/mol
-        here); with an unpaired 3' base the two agree exactly. Self- and
-        cross-dimers are on average {{ dimerBias }} and
+        {{ dimerRow("hairpinDG").max.toFixed(1) }} kcal/mol). Of the
+        {{ HAIRPIN_DETECTION.both }} shared hairpins,
+        {{ HAIRPIN_DETECTION.exact }} have identical ΔG and
+        {{ HAIRPIN_DETECTION.saltStepQuirk }} differ by exactly one salt step
+        (when the 3'-terminal base pairs, thal applies one salt correction fewer
+        than there are stacks). The other {{ HAIRPIN_DETECTION.other }} differ
+        for other reasons; in the cases we inspected, thal had reported a
+        different fold (it chooses the structure with the highest Tm, we the
+        lowest ΔG), and the end-scoring difference described above also
+        contributes. Self- and cross-dimers are on average {{ dimerBias }} and
         {{ dimerRow("heterodimerDG").bias.toFixed(2) }} kcal/mol less stable
         than Primer3's (median
         {{ dimerRow("homodimerDG").median.toFixed(2) }} and

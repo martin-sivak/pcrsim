@@ -137,6 +137,12 @@ export const HAIRPIN_DETECTION = {
   oursOnly: 1,
   oursOnlyMaxDG: -0.1,
   neither: 19,
+  /** Of the hairpins both find: identical ΔG (±0.01 kcal/mol) */
+  exact: 15,
+  /** …differing by exactly one salt step with the 3' base paired (thal's count) */
+  saltStepQuirk: 4,
+  /** …differing otherwise (different fold chosen, end scoring) */
+  other: 13,
 };
 
 /**

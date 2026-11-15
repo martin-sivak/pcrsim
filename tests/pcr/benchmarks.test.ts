@@ -49,6 +49,25 @@ describe("published benchmark numbers", () => {
     expect(c.ours).toBe(H.oursOnly);
     expect(c.oursMax).toBeLessThanOrEqual(H.oursOnlyMaxDG + 0.01);
     expect(c.none).toBe(H.neither);
+    // classify the shared hairpins by their ΔG difference
+    const { saltEntropy, sodiumEquivalent } = await import(
+      "../../utils/pcr/thermo/nn"
+    );
+    const step = -(310.15 * saltEntropy(1, sodiumEquivalent(P3))) / 1000;
+    const k = { exact: 0, quirk: 0, other: 0 };
+    for (const r of ref.hairpin) {
+      const o = foldHairpin(r.seq, P3);
+      if (r.dG == null || !o) continue;
+      const d = o.dG - r.dG;
+      if (Math.abs(d) < 0.01) k.exact++;
+      else if (Math.abs(d - step) < 0.01 && o.threePrime) k.quirk++;
+      else k.other++;
+    }
+    expect(k).toEqual({
+      exact: H.exact,
+      quirk: H.saltStepQuirk,
+      other: H.other,
+    });
   });
 
   it("dimer bias vs Primer3 is the duplex-end rule", () => {
