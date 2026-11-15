@@ -971,9 +971,18 @@ function outcomeWarnings(
     if (folds.length > 1 && lo / hi < 0.2) {
       const weak = per.findIndex((x) => x.fold === lo);
       const strong = per.findIndex((x) => x.fold === hi);
+      // if the weak pair already has its own priming problem, that is the
+      // cause to fix, not competition
+      const own = warnings.find(
+        (w) =>
+          (w.level === "error" || w.level === "warn") &&
+          w.text.startsWith(`${pairNames[weak]}: `),
+      );
+      const ratio = hi / lo;
+      const fold = ratio > 1000 ? ">1000" : ratio.toFixed(0);
       warnings.push({
         level: "warn",
-        text: `Multiplex imbalance: ${pairNames[weak]} is amplified ${(hi / lo).toFixed(0)}× less per starting copy than ${pairNames[strong]} (${per[weak]!.mass < 0.1 ? "<0.1" : per[weak]!.mass.toFixed(1)} vs ${per[strong]!.mass.toFixed(1)} ng). Pairs compete for polymerase and dNTPs; lowering the dominant pair's primer concentration is the usual fix.`,
+        text: `Multiplex imbalance: ${pairNames[weak]} is amplified ${fold}× less per starting copy than ${pairNames[strong]} (${per[weak]!.mass < 0.1 ? "<0.1" : per[weak]!.mass.toFixed(1)} vs ${per[strong]!.mass.toFixed(1)} ng). ${own ? `The cause is ${pairNames[weak]}'s own priming problem (see its warning above); fix that first, since lowering the other pair's primers will not help.` : "Pairs compete for polymerase and dNTPs; lowering the dominant pair's primer concentration is the usual fix."}`,
       });
     } else {
       const masses = per.map((x) => x.mass);

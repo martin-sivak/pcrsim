@@ -411,3 +411,23 @@ describe("primer dimers from the extendable 3' helix", () => {
     expect(d.sequence).toBe(a + "AAAAAA");
   });
 });
+
+describe("multiplex advice", () => {
+  it("points at the weak pair's own annealing problem", () => {
+    const r = duplex({
+      template: mix(0.5),
+      templateAmount: 1e5,
+      extraPairs: [
+        {
+          name: "GAPDH",
+          forward: gapdh.forward.slice(-15),
+          reverse: gapdh.reverse.slice(-15),
+        },
+      ],
+    });
+    const w = r.warnings.find((x) => /Multiplex imbalance/.test(x.text));
+    expect(w).toBeDefined();
+    expect(w!.text).toMatch(/own priming problem/);
+    expect(w!.text).not.toMatch(/\d{5,}×/);
+  });
+});
