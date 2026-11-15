@@ -91,6 +91,36 @@ export function denatureFractionOf(
   );
 }
 
+/**
+ * Strand separation depends on the product's own concentration (two strands
+ * must find each other to stay paired), so it is much easier early in the
+ * run than at the plateau. Table of [log10 strand concentration (M),
+ * fraction separated] for the kinetics to interpolate cycle by cycle.
+ */
+export const DENATURE_TABLE_LOGM = [-16, -14, -12, -11, -10, -9, -8, -7, -6];
+export function denatureTable(
+  seq: string,
+  denatureC: number,
+  salt: SaltConditions,
+): [number, number][] {
+  return DENATURE_TABLE_LOGM.map((lg) => [
+    lg,
+    1 - fractionBoundAt(seq, denatureC, salt, { strandM: 10 ** lg }),
+  ]);
+}
+
+/** Interpolate a denatureTable at strand concentration m (M) */
+export function denatureAt(table: [number, number][], m: number): number {
+  const x = Math.log10(Math.max(m, 1e-30));
+  if (x <= table[0]![0]) return table[0]![1];
+  for (let i = 1; i < table.length; i++) {
+    const [x1, y1] = table[i]!;
+    const [x0, y0] = table[i - 1]!;
+    if (x <= x1) return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
+  }
+  return table.at(-1)![1];
+}
+
 /** Legacy two-parameter form: Φ((T_den − Tm)/σ) */
 export function denatureFraction(tmDomain: number, denatureC: number): number {
   return phi((denatureC - tmDomain) / DENATURE_SIGMA_C);

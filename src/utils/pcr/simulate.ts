@@ -48,6 +48,7 @@ import {
 } from "./sequence";
 import {
   denatureFractionOf,
+  denatureTable,
   domainTm,
   integrityFraction,
   siteAccessibility,
@@ -561,6 +562,7 @@ export function simulate(input: SimulationInput): SimulationResult {
     const a = amplicons[k]!;
     const dTm = domainTm(pr.sequence, salt);
     a.denature = denatureFractionOf(pr.sequence, p.denatureC, salt);
+    a.denatureTable = denatureTable(pr.sequence, p.denatureC, salt);
     features[k] = {
       domainTm: dTm,
       denature: a.denature,
@@ -1018,7 +1020,7 @@ function targetWarnings(
       if (ft.denature < 0.9)
         warnings.push({
           level: ft.denature < 0.3 ? "error" : "warn",
-          text: `${pre}The target has a GC-rich domain (Tm ≈ ${ft.domainTm.toFixed(1)} °C): at ${p.denatureC} °C only ~${Math.round(ft.denature * 100)} % of product melts per cycle. Raise the denaturation temperature or add DMSO.`,
+          text: `${pre}The target has a GC-rich domain (strand separation Tm ≈ ${ft.domainTm.toFixed(1)} °C in this buffer): at ${p.denatureC} °C only ~${Math.round(ft.denature * 100)} % of product separates per cycle once it accumulates, so the model expects a ${ft.denature < 0.3 ? "weak or absent" : "reduced"} band. Long-DNA melting in PCR buffer is uncertain by ~±2 °C, so real results vary. Raise the denaturation temperature, add DMSO, or lower Mg²⁺.`,
         });
       if (ft.siteLoss > 0.2)
         warnings.push({

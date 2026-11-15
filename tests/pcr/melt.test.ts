@@ -196,3 +196,65 @@ describe("free Mg2+ for long DNA", () => {
     ).toBeLessThan(0.01);
   });
 });
+
+describe("denaturation depends on product concentration", () => {
+  const salt6 = { monovalentMm: 50, mgMm: 6, dntpMm: 0.8, oligoNm: 1 };
+
+  it("separates more easily at low strand concentration", async () => {
+    const { denatureTable, denatureAt, domainTm } = await import(
+      "../../utils/pcr/template"
+    );
+    const { simulate, DEFAULT_PROTOCOL } = await import(
+      "../../utils/pcr/simulate"
+    );
+    const { EXAMPLES } = await import("../../utils/pcr/examples");
+    const ex = EXAMPLES[0]!;
+    const seq = simulate({
+      template: ex.template,
+      forward: ex.forward,
+      reverse: ex.reverse,
+      circular: false,
+      templateAmount: 1e4,
+      templateUnit: "copies",
+      protocol: DEFAULT_PROTOCOL,
+      volumeUl: 50,
+      primerUm: 0.5,
+      dntpUm: 200,
+      mgMm: 1.5,
+      monovalentMm: 50,
+      polymeraseId: "taq",
+      units: 1.25,
+    }).products.find((p) => p.kind === "target")!.sequence!;
+    const t = denatureTable(seq, Math.round(domainTm(seq, salt6)), salt6);
+    for (let i = 1; i < t.length; i++)
+      expect(t[i]![1]).toBeLessThanOrEqual(t[i - 1]![1] + 1e-9);
+    expect(denatureAt(t, 1e-13)).toBeGreaterThan(denatureAt(t, 1e-8) + 0.05);
+  });
+
+  it("high Mg2+ delays and limits a product instead of abolishing it", async () => {
+    const { simulate, DEFAULT_PROTOCOL } = await import(
+      "../../utils/pcr/simulate"
+    );
+    const { EXAMPLES } = await import("../../utils/pcr/examples");
+    const ex = EXAMPLES[0]!;
+    const at = (mgMm: number) =>
+      simulate({
+        template: ex.template,
+        forward: ex.forward,
+        reverse: ex.reverse,
+        circular: false,
+        templateAmount: 1e5,
+        templateUnit: "copies",
+        protocol: DEFAULT_PROTOCOL,
+        volumeUl: 50,
+        primerUm: 0.5,
+        dntpUm: 200,
+        mgMm,
+        monovalentMm: 50,
+        polymeraseId: "taq",
+        units: 1.25,
+      }).products.find((p) => p.kind === "target")!.massNg;
+    expect(at(6)).toBeGreaterThan(10);
+    expect(at(6)).toBeLessThan(at(1.5));
+  });
+});
