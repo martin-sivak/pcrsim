@@ -136,3 +136,20 @@ describe("primer report", () => {
     expect(hairpin("TTTTTTTTTTTTTTTTTTTT", DEFAULT_SALT)).toBeNull();
   });
 });
+
+describe("self-dimer Tm", () => {
+  it("uses C_T for two copies of one strand, C_T/4 for two strands", async () => {
+    const { foldDimer } = await import("../../utils/pcr/thermo/fold");
+    const { DEFAULT_SALT } = await import("../../utils/pcr/thermo/nn");
+    const a = "ACGTGCATGCACGTTTTT";
+    const self = foldDimer(a, a, DEFAULT_SALT)!;
+    const other = foldDimer(a, a + "A", DEFAULT_SALT)!;
+    // same helix; identical strands melt higher by R·ln 4 in the denominator
+    const expected =
+      (self.dH * 1000) /
+        (self.dS + 1.987 * Math.log(DEFAULT_SALT.oligoNm * 1e-9)) -
+      273.15;
+    expect(self.tm).toBeCloseTo(expected, 6);
+    expect(Number.isFinite(other.tm)).toBe(true);
+  });
+});

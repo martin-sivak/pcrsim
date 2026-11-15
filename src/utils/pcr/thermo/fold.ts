@@ -371,7 +371,7 @@ export function foldDimer(
     dS1M: best.s - saltS,
     pairs: pairsAB,
     threePrime,
-    tm: structureTm(best.h, best.s, c, true),
+    tm: structureTm(best.h, best.s, c, true, A === B),
     diagram: drawAlignment(top, bot, path, "5'", "3'"),
   };
 }
@@ -464,13 +464,22 @@ export function foldHairpin(
 }
 
 /** Two-state Tm: intramolecular ΔH/ΔS, or bimolecular with C_T/4 */
+/**
+ * Two-state Tm of a structure. Bimolecular: C_T/4 for two different
+ * strands; C_T for two copies of the same strand (2A ⇌ A₂ is half formed
+ * when [A₂] = C_T/4 and [A] = C_T/2, so K = 1/C_T), palindromic or not.
+ * Primer3 uses C_T only for fully self-complementary oligos.
+ */
 function structureTm(
   dH: number,
   dS: number,
   c: SaltConditions,
   bimolecular: boolean,
+  identical = false,
 ): number {
-  const conc = bimolecular ? Math.log((c.oligoNm * 1e-9) / 4) * 1.987 : 0;
+  const conc = bimolecular
+    ? Math.log((c.oligoNm * 1e-9) / (identical ? 1 : 4)) * 1.987
+    : 0;
   const t = (dH * 1000) / (dS + conc);
   return t > 0 ? t - KELVIN : -Infinity;
 }
