@@ -153,3 +153,19 @@ describe("self-dimer Tm", () => {
     expect(Number.isFinite(other.tm)).toBe(true);
   });
 });
+
+describe("long hairpin loops", () => {
+  it("keep getting less stable beyond the 30-nt table (log extrapolation)", async () => {
+    const { foldHairpin } = await import("../../utils/pcr/thermo/fold");
+    const { DEFAULT_SALT } = await import("../../utils/pcr/thermo/nn");
+    const stem = "GCGCGCGCGC";
+    const rc = "GCGCGCGCGC";
+    const dG = (n: number) =>
+      foldHairpin(stem + "T".repeat(n) + rc, DEFAULT_SALT)!.dG;
+    expect(dG(40)).toBeGreaterThan(dG(30));
+    expect(dG(60) - dG(30)).toBeCloseTo(
+      (2.44 * 1.987 * 310.15 * Math.log(2)) / 1000,
+      2,
+    );
+  });
+});

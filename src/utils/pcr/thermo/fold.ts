@@ -402,6 +402,9 @@ export function foldHairpin(
       const loop = LOOPS.hairpin[Math.min(L, MAX_LOOP) - 1];
       if (loop) {
         const a = new Acc().add(loop);
+        // loops beyond the table: ΔG(n) = ΔG(30) + 2.44·R·T·ln(n/30),
+        // all entropic (SantaLucia & Hicks 2004)
+        if (L > MAX_LOOP) a.add([0, -2.44 * 1.987 * Math.log(L / MAX_LOOP)]);
         if (L > 3) a.add(lookup(TSTACK2, S[i]! + S[i + 1]!, S[j]! + S[j - 1]!));
         else if (isAT(S[i]!, S[j]!)) a.add(AT_PENALTY);
         best = { g: gAt(a.dH, a.dS, T), h: a.dH, s: a.dS, n: 0, prev: -1 };
