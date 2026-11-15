@@ -1588,10 +1588,12 @@
         conditions pyrophosphate reaches only tens of µM, so in this model it
         contributes little to the plateau, which comes mostly from polymerase
         capacity, product binding and re-annealing. Primer dimers are seeded
-        from 3'-overlapping primers at a rate proportional to the fraction of
-        primer in the dimer duplex (ε = 10⁻⁷ per cycle, plus a set-up seed of
-        10⁻⁵ at 25 °C for non-hot-start enzymes; both <em>assumed</em>). Then
-        they amplify like any other product.
+        from the continuous helix that ends at a primer's 3' end (at least 3 bp
+        and ΔG37 below −3 kcal/mol; bulged extensions of it are not counted,
+        since the polymerase needs the terminus paired), at a rate proportional
+        to the fraction of primer held in that helix (ε = 10⁻⁷ per cycle, plus a
+        set-up seed of 10⁻⁵ at 25 °C for non-hot-start enzymes; both
+        <em>assumed</em>). Then they amplify like any other product.
       </p>
       <p>
         <strong>Template quality.</strong> With random breaks or blocking

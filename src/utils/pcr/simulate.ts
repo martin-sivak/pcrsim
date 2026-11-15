@@ -60,7 +60,7 @@ import {
   nnParams,
   type SaltConditions,
 } from "./thermo/nn";
-import { dimer, hairpin } from "./thermo/structure";
+import { extendableDimer, hairpin } from "./thermo/structure";
 
 export interface PrimerPairInput {
   name?: string;
@@ -529,24 +529,25 @@ export function simulate(input: SimulationInput): SimulationResult {
   for (let i = 0; i < primers.length; i++)
     for (let j = i; j < primers.length; j++) combos.push([i, j]);
   for (const [i, j] of combos) {
-    const d = dimer(primers[i]!, primers[j]!, salt).threePrime;
-    // overlaps weaker than DIMER_SEED_MAX_DG are too transient to seed
-    if (!d || d.pairs < 3 || d.dG > DIMER_SEED_MAX_DG) continue;
+    const d = extendableDimer(primers[i]!, primers[j]!, salt);
+    // a continuous 3'-terminal run weaker than DIMER_SEED_MAX_DG is too
+    // transient to seed
+    if (!d || d.run < 3 || d.dG > DIMER_SEED_MAX_DG) continue;
+    const [ext, other] = d.extended === 0 ? [i, j] : [j, i];
     const spec: AmpliconSpec = {
       id: `dimer-${primerNames[i]}${primerNames[j]}`,
       kind: "primer-dimer",
-      length: primers[i]!.length + primers[j]!.length - d.pairs,
-      primerA: i,
-      primerB: j,
+      length: d.sequence.length,
+      primerA: ext,
+      primerB: other,
       siteA: null,
       siteB: null,
       dimer: d.params,
     };
     dimerRows.push({
       spec,
-      // primer A extended across primer B (overlap counted once)
-      sequence: primers[i]! + reverseComplement(primers[j]!).slice(d.pairs),
-      detail: `${primerNames[i]}·${primerNames[j]} overlap of ${d.pairs} bp at the 3' end (ΔG37 ${d.dG.toFixed(1)} kcal/mol)`,
+      sequence: d.sequence,
+      detail: `the 3' end of ${primerNames[ext]} pairs with ${primerNames[other]} over ${d.run} contiguous bp (ΔG37 ${d.dG.toFixed(1)} kcal/mol)`,
     });
     amplicons.push(spec);
   }
@@ -1112,7 +1113,7 @@ function otherWarnings(
     if (row.kind === "primer-dimer" && row.massNg > 2)
       warnings.push({
         level: "warn",
-        text: `Primer dimer (~${row.length} bp) expected: ${row.detail}.${/ΔG37 -[0-4]\./.test(row.detail) ? " The overlap is weak (the primer report does not flag it), but with little template it is the main thing left to amplify." : ""}`,
+        text: `Primer dimer (~${row.length} bp) expected: ${row.detail}.${/ΔG37 -[0-4]\./.test(row.detail) && templateCopies < 1000 ? " The overlap is weak (the primer report does not flag it), but with little template it is the main thing left to amplify." : ""}`,
       });
   }
   for (const c of chimeras)

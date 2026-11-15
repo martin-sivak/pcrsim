@@ -7,6 +7,7 @@
 import { foldDimer, foldHairpin, type FoldResult } from "./fold";
 import {
   KELVIN,
+  deltaG,
   nnParams,
   saltEntropy,
   sodiumEquivalent,
@@ -87,3 +88,66 @@ export function endStability(seq: string, c: SaltConditions, tC = 37): number {
   const dS = p.dS + saltEntropy(4, sodiumEquivalent(c));
   return p.dH - ((tC + KELVIN) * dS) / 1000;
 }
+
+export interface ExtendableDimer {
+  /** Primer whose 3' end is paired and gets extended (0 = a, 1 = b) */
+  extended: 0 | 1;
+  /** Continuous base pairs ending at that 3' end */
+  run: number;
+  /** ΔG37 of that continuous run alone, kcal/mol (salt-corrected) */
+  dG: number;
+  /** Parameters of the run, for occupancy */
+  params: DuplexParams;
+  /** Double-stranded product once the 3' end is extended across the partner */
+  sequence: string;
+}
+
+/**
+ * The part of a 3'-anchored dimer the polymerase can use: the continuous
+ * helix ending at a primer's 3' end. Bulged or looped structures beyond it
+ * are not counted towards stability (a 4 + 5 bp structure split by a bulge
+ * is scored as its 4-bp terminal run), and the product sequence follows
+ * from where the 3' end pairs, not from a contiguous-overlap assumption.
+ */
+export function extendableDimer(
+  a: string,
+  b: string,
+  c: SaltConditions,
+): ExtendableDimer | null {
+  const f = foldDimer(a, b, c, 37, true);
+  if (!f) return null;
+  const set = new Set(f.pairs.map(([i, j]) => `${i}:${j}`));
+  const candidates: ExtendableDimer[] = [];
+  for (const which of [0, 1] as const) {
+    const [x, y] = which === 0 ? [a, b] : [b, a];
+    // pairs as [index in x, index in y]
+    const has = (i: number, j: number) =>
+      which === 0 ? set.has(`${i}:${j}`) : set.has(`${j}:${i}`);
+    const end = x.length - 1;
+    const partner = f.pairs.find(([i, j]) => (which === 0 ? i : j) === end);
+    if (!partner) continue;
+    const j0 = which === 0 ? partner[1] : partner[0];
+    let run = 0;
+    while (end - run >= 0 && j0 + run < y.length && has(end - run, j0 + run))
+      run++;
+    if (run < 2) continue;
+    const seg = x.slice(end - run + 1);
+    const params = nnParams(seg);
+    candidates.push({
+      extended: which,
+      run,
+      dG: deltaG(params, 37, c),
+      params,
+      // x extended across y's 5' part: x + rc(y[0 .. j0))
+      sequence: x + reverseComplementLocal(y.slice(0, j0)),
+    });
+  }
+  return candidates.sort((p, q) => p.dG - q.dG)[0] ?? null;
+}
+
+const COMP: Record<string, string> = { A: "T", T: "A", G: "C", C: "G", N: "N" };
+const reverseComplementLocal = (s: string) =>
+  [...s]
+    .reverse()
+    .map((ch) => COMP[ch] ?? "N")
+    .join("");

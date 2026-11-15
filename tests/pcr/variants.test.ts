@@ -383,3 +383,31 @@ describe("tailed-primer warnings", () => {
     expect(r.primers![0]!.bindingTm).toBeDefined();
   });
 });
+
+describe("primer dimers from the extendable 3' helix", () => {
+  it("a bulged structure does not seed a dominant dimer", () => {
+    const r = simulate({
+      ...base,
+      templateAmount: 1e5,
+      forward: "ACACTCTTTCCCTACACGACGCTCTTCCGATCT" + ex.forward,
+      reverse: "GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT" + ex.reverse,
+    });
+    const dimerNg = r.products
+      .filter((p) => p.kind === "primer-dimer")
+      .reduce((s, p) => s + p.massNg, 0);
+    expect(dimerNg).toBeLessThan(10);
+  });
+
+  it("the dimer product is the 3'-paired primer extended across its partner", async () => {
+    const { extendableDimer } = await import(
+      "../../utils/pcr/thermo/structure"
+    );
+    const { DEFAULT_SALT } = await import("../../utils/pcr/thermo/nn");
+    const a = "GGTTTCAGCATGCACGTAC";
+    const b = "TTTTTTGTACGTGCATG"; // pairs a's 3' end over its last 11 nt
+    const d = extendableDimer(a, b, DEFAULT_SALT)!;
+    expect(d.run).toBeGreaterThanOrEqual(11);
+    expect(d.sequence.startsWith(d.extended === 0 ? a : b)).toBe(true);
+    expect(d.sequence).toBe(a + "AAAAAA");
+  });
+});
