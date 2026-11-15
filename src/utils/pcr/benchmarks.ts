@@ -311,6 +311,17 @@ export const MEASURED_TM_BENCHMARK = {
   ],
   /** Mean signed error at 1.02 M Na+ (79 measurements), where salt corrections vanish */
   biasAt1M: { owczarzy2008: 1.09, santalucia1998: 1.16 },
+  /**
+   * Sequences as the unit (measurements of one duplex at several salts are
+   * not independent): 95 % cluster-bootstrap intervals for the pooled MAE,
+   * the MAE with each duplex weighted once, and the 95 % interval of
+   * MAE(Owczarzy) − MAE(SantaLucia).
+   */
+  bootstrap: {
+    owczarzy2008: { ci: [1.56, 2.11], perSequenceMae: 2.04 },
+    santalucia1998: { ci: [1.21, 1.46], perSequenceMae: 1.55 },
+    difference: [0.29, 0.72],
+  },
 };
 
 /**

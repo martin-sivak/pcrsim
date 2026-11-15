@@ -132,6 +132,27 @@ describe("primer Tm vs measured melting temperatures", async () => {
         expect(Math.abs(s[k] - row[k]), k).toBeLessThan(0.006);
     });
 
+  it("cluster bootstrap over sequences", async () => {
+    const { measuredTmBootstrap } = await import("./benchStats");
+    const b = measuredTmBootstrap(ref.rows, {
+      owczarzy2008: (i) => predict(ref.rows[i]!, "owczarzy2008"),
+      santalucia1998: (i) => predict(ref.rows[i]!, "santalucia1998"),
+    });
+    const pub = MEASURED_TM_BENCHMARK.bootstrap;
+    expect(b.sequences).toBe(MEASURED_TM_BENCHMARK.sequences);
+    for (const m of ["owczarzy2008", "santalucia1998"] as const) {
+      expect(
+        Math.abs(b.methods[m]!.perSequenceMae - pub[m].perSequenceMae),
+      ).toBeLessThan(0.006);
+      b.methods[m]!.ci.forEach((v, k) =>
+        expect(Math.abs(v - pub[m].ci[k]!)).toBeLessThan(0.006),
+      );
+    }
+    b.difference.forEach((v, k) =>
+      expect(Math.abs(v - pub.difference[k]!)).toBeLessThan(0.006),
+    );
+  });
+
   it("bias near 1 M Na+ comes from the nearest-neighbour parameters", () => {
     const at1M = ref.rows.filter((r) => r.naM === 1.02);
     for (const m of ["owczarzy2008", "santalucia1998"] as const) {

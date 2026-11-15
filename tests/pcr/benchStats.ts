@@ -2,6 +2,7 @@
 // numbers in utils/pcr/benchmarks.ts.
 import structRef from "../fixtures/structure-reference.json";
 import tmRef from "../fixtures/tm-reference.json";
+import { mulberry32 } from "../../utils/pcr/math";
 import { foldDimer, foldHairpin } from "../../utils/pcr/thermo/fold";
 import {
   nnParams,
@@ -93,5 +94,64 @@ export function computeEndRuleCheck() {
     heterodimerDG: stats(
       structRef.heterodimer.map((r) => [r.dG, p3(r.a, r.b)]),
     ),
+  };
+}
+
+/**
+ * Measured-Tm errors with sequences, not measurements, as the unit: the 443
+ * measurements cover 127 duplexes, several at 5+ salt levels, so they are
+ * not independent. Cluster bootstrap over sequences (2000 resamples, fixed
+ * seed) gives 95 % intervals for each method's MAE and their difference.
+ */
+export function measuredTmBootstrap(
+  rows: { seq: string; tm: number }[],
+  predict: Record<string, (i: number) => number>,
+  resamples = 2000,
+  seed = 443,
+) {
+  const bySeq = new Map<string, number[]>();
+  rows.forEach((r, i) => bySeq.set(r.seq, [...(bySeq.get(r.seq) ?? []), i]));
+  const clusters = [...bySeq.values()];
+  const methods = Object.keys(predict);
+  // per cluster: sum of |error| per method, and count
+  const sums = clusters.map((idx) =>
+    methods.map((m) =>
+      idx.reduce((s, i) => s + Math.abs(predict[m]!(i) - rows[i]!.tm), 0),
+    ),
+  );
+  const rnd = mulberry32(seed);
+  const draws: number[][] = methods.map(() => []);
+  const diffs: number[] = [];
+  for (let b = 0; b < resamples; b++) {
+    const tot = methods.map(() => 0);
+    let n = 0;
+    for (let k = 0; k < clusters.length; k++) {
+      const c = Math.floor(rnd() * clusters.length);
+      n += clusters[c]!.length;
+      methods.forEach((_, m) => (tot[m]! += sums[c]![m]!));
+    }
+    const mae = tot.map((t) => t / n);
+    mae.forEach((v, m) => draws[m]!.push(v));
+    diffs.push(mae[0]! - mae[1]!);
+  }
+  const ci = (xs: number[]) => {
+    const s = [...xs].sort((a, b) => a - b);
+    return [s[Math.floor(0.025 * s.length)]!, s[Math.floor(0.975 * s.length)]!];
+  };
+  // per-sequence MAE (each duplex weighted once)
+  const perSeq = methods.map(
+    (_, m) =>
+      clusters.reduce((s, idx, c) => s + sums[c]![m]! / idx.length, 0) /
+      clusters.length,
+  );
+  return {
+    sequences: clusters.length,
+    methods: Object.fromEntries(
+      methods.map((m, k) => [
+        m,
+        { perSequenceMae: perSeq[k]!, ci: ci(draws[k]!) as [number, number] },
+      ]),
+    ),
+    difference: ci(diffs) as [number, number],
   };
 }

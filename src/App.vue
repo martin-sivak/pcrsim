@@ -1726,7 +1726,8 @@
           >Marmur &amp; Doty (1962)</a
         >
         to within {{ MELT_BENCHMARK.mae.toFixed(2) }} °C on average (max
-        {{ MELT_BENCHMARK.max.toFixed(2) }} °C) for 30–70 % GC.
+        {{ MELT_BENCHMARK.max.toFixed(2) }} °C) at five GC levels from 30 to 70
+        %.
       </p>
       <p class="bench">
         <strong>Limits:</strong> the Na⁺-equivalent rule for Mg²⁺ was derived
@@ -1962,9 +1963,12 @@
         {{ DILUTION_BENCHMARK.length }} series and a fixed 90 % on
         {{ dilutionMeans.winsE90 }}. A single curve's shape does not pin down
         the efficiency well enough to extrapolate across dilutions: use the
-        model to explore how conditions change a reaction, not to quantify.
-        Quantification needs a real standard curve, which the last column shows
-        is accurate to a few tenths of a cycle.
+        model to explore how conditions change a reaction, not to quantify. Each
+        series mean rests on only 4–6 predicted dilutions, and there are four
+        series, so differences of a few tenths of a cycle between columns are
+        not meaningful; the gaps to the fixed-efficiency baselines are larger
+        than that. Quantification needs a real standard curve, which the last
+        column shows is accurate to a few tenths of a cycle.
         <a
           href="https://doi.org/10.1186/1471-2105-9-95"
           class="cite"
@@ -1988,9 +1992,9 @@
           >Marmur &amp; Doty's (1962)</a
         >
         relation for genomic DNA within {{ MELT_BENCHMARK.mae.toFixed(2) }} °C
-        on average (max {{ MELT_BENCHMARK.max.toFixed(2) }} °C) across 30–70 %
-        GC. That check was used to choose the anchoring, so it is a consistency
-        check, not an independent test.
+        on average (max {{ MELT_BENCHMARK.max.toFixed(2) }} °C) at five GC
+        levels from 30 to 70 %. That check was used to choose the anchoring, so
+        it is a consistency check, not an independent test.
       </p>
 
       <p>
@@ -2151,7 +2155,26 @@
         </table>
       </div>
       <p>
-        The default (Owczarzy) model predicts about
+        Repeated measurements of one duplex at several salts are not
+        independent, so the uncertainty is estimated by resampling the
+        {{ MEASURED_TM_BENCHMARK.sequences }} sequences (cluster bootstrap):
+        mean absolute error
+        {{ ciText(MEASURED_TM_BENCHMARK.bootstrap.owczarzy2008.ci) }}
+        °C for Owczarzy and
+        {{ ciText(MEASURED_TM_BENCHMARK.bootstrap.santalucia1998.ci) }} °C for
+        SantaLucia (95 % intervals); weighting each duplex once instead gives
+        {{
+          MEASURED_TM_BENCHMARK.bootstrap.owczarzy2008.perSequenceMae.toFixed(2)
+        }}
+        and
+        {{
+          MEASURED_TM_BENCHMARK.bootstrap.santalucia1998.perSequenceMae.toFixed(
+            2,
+          )
+        }}
+        °C. The SantaLucia salt term is better on these Na⁺-only data by
+        {{ ciText(MEASURED_TM_BENCHMARK.bootstrap.difference) }} °C, a real
+        difference. The default (Owczarzy) model predicts about
         {{ MEASURED_TM_BENCHMARK.rows[0]!.bias.toFixed(1) }} °C too high on
         average. The bias is already present near 1 M Na⁺, where both salt
         models make almost no correction ({{
@@ -3233,6 +3256,8 @@ function ng(v: number) {
 const ngul = (v: number) =>
   v >= 0.1 ? `${v.toFixed(1)} ng/µL` : `${(v * 1000).toPrecision(2)} pg/µL`;
 const benchFmt = (v: number) => (v < 0.005 ? "< 0.01" : v.toFixed(2));
+const ciText = (c: readonly number[]) =>
+  `${c[0]!.toFixed(2)}–${c[1]!.toFixed(2)}`;
 const lowCopyFloor = (() => {
   const sds = LOW_COPY_BENCHMARK.slice(1).map((r) => r.observedSd);
   return [Math.min(...sds).toFixed(2), Math.max(...sds).toFixed(2)];
