@@ -181,3 +181,20 @@ describe("palindromic self-dimers", () => {
     }
   });
 });
+
+describe("extendable dimer symmetry", () => {
+  it("does not add the self-complementary term to two different primers", async () => {
+    const { extendableDimer } = await import(
+      "../../utils/pcr/thermo/structure"
+    );
+    const { DEFAULT_SALT } = await import("../../utils/pcr/thermo/nn");
+    const d = extendableDimer(
+      "CCCCCCCCCCGGATCC",
+      "AAAAAAAAGGATCCAAAAAA",
+      DEFAULT_SALT,
+    )!;
+    expect(d.params.selfComplementary).toBe(false);
+    const same = extendableDimer("AAAAGGATCC", "AAAAGGATCC", DEFAULT_SALT)!;
+    expect(same.params.selfComplementary).toBe(true);
+  });
+});

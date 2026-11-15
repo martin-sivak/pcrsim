@@ -136,7 +136,12 @@ export function extendableDimer(
       run++;
     if (run < 2) continue;
     const seg = x.slice(end - run + 1);
-    const params = nnParams(seg);
+    let params = nnParams(seg);
+    // a palindromic run is only a symmetric complex when both strands are
+    // the same primer; for two different primers drop the −1.4 e.u.
+    // symmetry term and the C_T (not C_T/4) convention nnParams applies
+    if (a !== b && params.selfComplementary)
+      params = { ...params, dS: params.dS + 1.4, selfComplementary: false };
     candidates.push({
       extended: which,
       run,
