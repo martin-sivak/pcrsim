@@ -48,6 +48,8 @@ const MAX_LOOP = 30;
 const AT_PENALTY: HS = [2.2, 6.9];
 const DUPLEX_INIT: HS = [0.2, -5.7];
 const SYMMETRY_DS = -1.4;
+const WC_PAIR: Record<string, string> = { A: "T", T: "A", G: "C", C: "G" };
+const isWC = (x: string, y: string) => WC_PAIR[x] === y;
 /** Internal loop asymmetry: 0.3 kcal/mol per nt, entropic (as ΔS at 37 °C) */
 const ASYM_DS = -300 / 310.15;
 
@@ -203,7 +205,12 @@ function leftEnd(
   const t = i > 0 ? top[i - 1]! : null;
   const b = j > 0 ? bot[j - 1]! : null;
   if (t && b) {
-    const tm = lookup(TSTACK2, t + top[i]!, b + bot[j]!);
+    const tm =
+      // overhangs that could pair are not a mismatch: the helix would
+      // simply continue, so score them as a dangle, not a WC tstack entry
+      rule === "santalucia" && isWC(t, b)
+        ? undefined
+        : lookup(TSTACK2, t + top[i]!, b + bot[j]!);
     if (rule === "primer3") {
       const two = sumDangles(
         dangleLeftTop(t, top[i]!, bot[j]!),
@@ -240,7 +247,12 @@ function rightEnd(
   const t = i + 1 < top.length ? top[i + 1]! : null;
   const b = j + 1 < bot.length ? bot[j + 1]! : null;
   if (t && b) {
-    const tm = lookup(TSTACK2, top[i]! + t, bot[j]! + b);
+    const tm =
+      // overhangs that could pair are not a mismatch: the helix would
+      // simply continue, so score them as a dangle, not a WC tstack entry
+      rule === "santalucia" && isWC(t, b)
+        ? undefined
+        : lookup(TSTACK2, top[i]! + t, bot[j]! + b);
     if (rule === "primer3") {
       const two = sumDangles(
         dangleRightTop(top[i]!, t, bot[j]!),

@@ -65,10 +65,14 @@ export function dimer(
   c: SaltConditions,
   tC = 37,
 ): DimerResult {
-  const any = toStructure(foldDimer(a, b, c, tC), a);
+  let any = toStructure(foldDimer(a, b, c, tC), a);
   const three = any?.threePrime
     ? any
     : toStructure(foldDimer(a, b, c, tC, true), a);
+  // the symmetry penalty is applied after minimisation, so a 3'-anchored
+  // structure can come out more stable than the unrestricted one: it then
+  // is the most stable structure
+  if (three && (!any || three.dG < any.dG)) any = three;
   return { any, threePrime: three };
 }
 

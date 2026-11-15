@@ -169,3 +169,15 @@ describe("long hairpin loops", () => {
     );
   });
 });
+
+describe("palindromic self-dimers", () => {
+  it("pair fully, take the symmetry term, and the most stable is never weaker than the 3'-anchored", async () => {
+    const { dimer } = await import("../../utils/pcr/thermo/structure");
+    const { DEFAULT_SALT } = await import("../../utils/pcr/thermo/nn");
+    for (const s of ["TTTTGGATCCAAAA", "ATATGGCGCCATAT"]) {
+      const d = dimer(s, s, DEFAULT_SALT);
+      expect(d.any!.pairs).toBe(s.length);
+      expect(d.any!.dG).toBeLessThanOrEqual(d.threePrime!.dG + 1e-9);
+    }
+  });
+});

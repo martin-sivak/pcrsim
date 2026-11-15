@@ -1329,7 +1329,10 @@
         about 1 °C higher. Self-dimers use C<sub>T</sub>, as two copies of one
         strand should, plus the symmetry term when the pairing is symmetric. The
         parameter tables were extracted from Primer3's machine-readable copy of
-        the 2004 set and checked for internal consistency. Not included:
+        the 2004 set and checked for internal consistency. Where the overhanging
+        bases at a duplex end could pair, the end is scored as a dangle (the
+        helix would simply continue if they paired); Primer3 uses its
+        Watson–Crick terminal-mismatch entries there instead. Not included:
         multibranch loops (irrelevant at primer length), tetraloop/triloop
         bonuses (their units in the source files are inconsistent, so we leave
         them out rather than guess) and coaxial stacking. The primer report
