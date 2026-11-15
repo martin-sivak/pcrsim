@@ -55,8 +55,8 @@
 // Primer and dNTP pools are depleted by every strand made.
 //
 // Primer dimers are seeded each cycle from 3'-overlapping primer pairs:
-// seeds = n_primer · θ_dimer(Ta) · ε, ASSUMED ε = 1e-7, plus a one-off seed
-// during reaction setup at 25 °C (ε = 1e-5) for non-hot-start enzymes.
+// seeds = n_primer · θ_dimer(Ta) · ε, ASSUMED ε = 1e-9, plus a one-off seed
+// during reaction setup at 25 °C (ε = 1e-8) for non-hot-start enzymes.
 // These rates are illustrative, not fitted.
 // =============================================================================
 
@@ -333,8 +333,8 @@ export const KA_MG_PPI = 1e5; // M⁻¹, ASSUMED
 const MG_REF_MM = 0.7; // free Mg at 1.5 mM Mg, 0.8 mM dNTP
 export const UNIT_NT_PER_S = (10e-9 * AVOGADRO) / 1800; // unit definition
 export const INHIBITION_NG_UL = 20; // ASSUMED
-export const DIMER_EPS = 1e-7; // ASSUMED
-export const DIMER_SETUP_EPS = 1e-5; // ASSUMED
+export const DIMER_EPS = 1e-9; // ASSUMED
+export const DIMER_SETUP_EPS = 1e-8; // ASSUMED
 /** SYBR-style detection threshold, ng/µL dsDNA (ASSUMED; instrument-specific) */
 export const THRESHOLD_NG_UL = 1;
 const NT_MASS = 330; // g/mol per nucleotide (single-stranded)
@@ -690,9 +690,10 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
         const sB =
           capture(thetaAt(a.siteB.params, a.primerB, anneal, a.siteB.access)) *
           a.siteB.extensionFactor;
-        // New long products from the original template strands
-        seedA[i] = T * den * sA * common;
-        seedB[i] = a.seedOnly === "A" ? 0 : T * den * sB * common;
+        // New long products from the original template strands; they are
+        // only useful once extended across the amplicon
+        seedA[i] = T * den * sA * fExtA * common;
+        seedB[i] = a.seedOnly === "A" ? 0 : T * den * sB * fExtB * common;
         // Long products primed at the opposite site give defined-length strands
         newDefined[i] =
           den * (longA[i]! * sB * fExtB + longB[i]! * sA * fExtA) * common;

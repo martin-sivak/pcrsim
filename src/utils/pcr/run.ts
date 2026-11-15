@@ -167,8 +167,11 @@ function nestedRound1(input: SimulationInput, n: NestedOptions) {
   const fraction = Math.min(1, Math.max(0, n.transferUl / input.volumeUl));
   if (result.errors.length) return { result, fraction, round2: null };
   // Round-2 template: round-1 products and leftover template, scaled by the transfer
+  // primer dimers of the outer pair are carried over too, but the inner
+  // primers cannot use them; leaving them out keeps the round-2 template
+  // count meaningful
   const parts: { name: string; seq: string; copies: number }[] = result.products
-    .filter((p) => p.sequence && p.copies > 0)
+    .filter((p) => p.sequence && p.copies > 0 && p.kind !== "primer-dimer")
     .sort((a, b) => b.copies - a.copies)
     .slice(0, 6)
     .map((p) => ({

@@ -27,6 +27,7 @@ import {
 import {
   POLYMERASES,
   extensionTimeFor,
+  DNTP_KM_UM,
   rampCredit,
   competitiveTheta,
   primingProbability,
@@ -815,7 +816,7 @@ export function simulate(input: SimulationInput): SimulationResult {
   )
     warnings.push({
       level: "info",
-      text: `${pol.label} proofreads: it removes a mismatched primer 3' end and then extends, so mismatches at the 3' end barely slow priming (modelled at ×${PROOFREAD_3P_FACTOR}). Allele-specific (3'-mismatch) designs need a non-proofreading enzyme.`,
+      text: `${pol.label.replace(/ \(proofreading\)/, "")} is a proofreading enzyme: it removes a mismatched primer 3' end and then extends, so mismatches at the 3' end barely slow priming (modelled at ×${PROOFREAD_3P_FACTOR}). Allele-specific (3'-mismatch) designs need a non-proofreading enzyme.`,
     });
   if (pol.aOverhang && tgt)
     warnings.push({
@@ -1020,11 +1021,27 @@ function targetWarnings(
     const k = rows.indexOf(target);
     const ft = target.features;
     const pr = target.product;
+    // an annealing warning issued before the run understates it when the
+    // target ends up below 1 ng
+    if (target.massNg < 1 && templateCopies > 0)
+      for (const w of warnings)
+        if (
+          w.level === "warn" &&
+          w.text.startsWith(pre ? `${pre.slice(0, -2)}: a` : "A") &&
+          /nnealing at .* above the lower primer Tm/.test(w.text)
+        ) {
+          w.level = "error";
+          w.text += ` In this run the target stays below 1 ng (${target.massNg.toFixed(2)} ng).`;
+        }
     if (pr?.mismatched) {
       const f = pr.fwd.extensionFactor * pr.rev.extensionFactor;
+      const who =
+        pr.fwd.mismatches && pr.rev.mismatches
+          ? "Neither primer has an exact site"
+          : `The ${pr.fwd.mismatches ? "forward" : "reverse"} primer has no exact site`;
       warnings.push({
-        level: f < 0.1 ? "error" : "warn",
-        text: `${pre}The primers have no exact sites on this template; the intended product forms through mismatched sites (${target.detail.split(" · ")[1]}). Expect ${f < 0.1 ? "a much later Ct and low yield" : "some delay and lower yield"}, and check the sequence or allele.`,
+        level: target.massNg < 1 ? "error" : f < 0.5 ? "warn" : "info",
+        text: `${pre}${who} on this template; the intended product forms through mismatched sites (${target.detail.split(" · ")[1]}). ${f < 0.5 ? "Expect a later Ct" : "Expect little effect"}${target.massNg < 1 ? " and little product" : ", since products soon carry the primer sequence"}; check the sequence or allele.`,
       });
     }
     const fExt = kinetics.amplicons[k]!.extensionCompletion;
@@ -1041,10 +1058,13 @@ function targetWarnings(
         extensionTimeFor(
           0.95,
           target.length,
-          rateAt(pol, p.extendC),
+          rateAt(pol, p.extendC) *
+            (input.dntpUm /
+              (DNTP_KM_UM + input.dntpUm) /
+              (200 / (DNTP_KM_UM + 200))),
           pol.processivityNt,
           pause,
-        ) - rampCredit(p.annealC, p.extendC),
+        ) - rampCredit(annealAt(p, 1), p.extendC),
       );
       warnings.push({
         level: fExt < 0.5 ? "error" : fExt < 0.8 ? "warn" : "info",
@@ -1069,7 +1089,7 @@ function targetWarnings(
         ft.worstHairpinDG != null
       )
         warnings.push({
-          level: pause > p.extendS ? "error" : "warn",
+          level: "warn",
           text: `${pre}Secondary structure inside the amplicon (strongest hairpin ΔG ${ft.worstHairpinDG.toFixed(1)} kcal/mol at ${p.extendC} °C) stalls the polymerase for ~${pause < 10 ? pause.toFixed(1) : Math.round(pause)} s per strand.`,
         });
       if (ft.integrity < 0.5)

@@ -1607,9 +1607,11 @@
         from the continuous helix that ends at a primer's 3' end (at least 3 bp
         and ΔG37 below −3 kcal/mol; bulged extensions of it are not counted,
         since the polymerase needs the terminus paired), at a rate proportional
-        to the fraction of primer held in that helix (ε = 10⁻⁷ per cycle, plus a
-        set-up seed of 10⁻⁵ at 25 °C for non-hot-start enzymes; both
-        <em>assumed</em>). Then they amplify like any other product.
+        to the fraction of primer held in that helix (ε = 10⁻⁹ per cycle, plus a
+        set-up seed of 10⁻⁸ at 25 °C for non-hot-start enzymes; both
+        <em>assumed</em>, chosen so a strongly dimer-prone pair gives a
+        no-template Cq near 25 without hot-start and near 31 with it). Then they
+        amplify like any other product.
       </p>
       <p>
         <strong>Template quality.</strong> With random breaks or blocking
