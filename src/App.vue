@@ -3171,7 +3171,7 @@ const gelLanes = computed<GelLane[]>(() => {
       annotate: true,
       bands: ladder.bands.map(([size, amount]) => ({
         size,
-        amount: (amount * gelOpts.loadUl) / 5,
+        amount, // the ladder is loaded at its recommended amount, not the sample volume
       })),
     },
     ...(round1.value
@@ -3190,7 +3190,7 @@ const ladderLane = computed<GelLane>(() => {
     annotate: true,
     bands: ladder.bands.map(([size, amount]) => ({
       size,
-      amount: (amount * gelOpts.loadUl) / 5,
+      amount,
     })),
   };
 });

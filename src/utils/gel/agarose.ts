@@ -4,8 +4,10 @@
 // Mobility is roughly linear in log(size) inside a gel's resolving range
 // (Helling, Goodman & Boyer 1974 J Virol 14:1235) and compresses at both ends
 // (small fragments bunch near the dye front, large ones near the well). We
-// model distance travelled as a logistic function of log10(bp) whose 15–85 %
-// window spans the resolving range for the chosen agarose percentage.
+// model distance travelled as a logistic function of log10(bp) whose 25–75 %
+// window spans the resolving range for the chosen agarose percentage. The
+// tabulated ranges are where separation is best, not where it stops, so the
+// tails are kept gentle: on a 1 % gel 100 and 200 bp still separate clearly.
 // Resolving ranges: Sambrook & Russell, Molecular Cloning (3rd ed., 2001),
 // "Range of separation of linear DNA in agarose gels". This is a
 // phenomenological fit for display, not a model of reptation.
@@ -47,8 +49,8 @@ export function agaroseMigration(percent: number, run = 0.92) {
   const a = Math.log10(lo);
   const b = Math.log10(hi);
   const mid = (a + b) / 2;
-  // logistic: 0.85 at the small end of the range, 0.15 at the large end
-  const k = (2 * Math.log(0.85 / 0.15)) / (b - a);
+  // logistic: 0.75 at the small end of the range, 0.25 at the large end
+  const k = (2 * Math.log(0.75 / 0.25)) / (b - a);
   return (bp: number) => run / (1 + Math.exp(k * (Math.log10(bp) - mid)));
 }
 
@@ -65,7 +67,7 @@ export function dnaStainIntensity(ng: number): number {
 export interface Ladder {
   id: string;
   label: string;
-  /** [bp, ng per band] at the recommended load */
+  /** [bp, ng per band] at the recommended load (loaded as such, whatever the sample volume) */
   bands: [number, number][];
 }
 

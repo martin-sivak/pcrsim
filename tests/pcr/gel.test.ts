@@ -29,6 +29,12 @@ describe("agarose migration", () => {
     expect(d(2)).toBeGreaterThan(d(0.7));
   });
 
+  it("does not crush small fragments together on a 1 % gel", () => {
+    const m = agaroseMigration(1);
+    expect(m(100) - m(200)).toBeGreaterThan(0.035);
+    expect(m(200) - m(500)).toBeGreaterThan(0.08);
+  });
+
   it("interpolates between tabulated percentages", () => {
     const [lo, hi] = resolvingRange(1.0);
     expect(lo).toBeGreaterThan(400);
