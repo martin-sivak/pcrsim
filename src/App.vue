@@ -2303,20 +2303,21 @@
       <p>
         Heteroduplexes (and their melt curves), other qPCR chemistries
         (molecular beacons, dual-labelled hybridisation probes), betaine, DMSO's
-        effect on the polymerase (only its effect on Tm is modelled), mismatch
-        type at priming sites, indel-aware chimera estimates, genomic DNA in
-        RT-PCR, and outer-primer carry-over in nested PCR. Simplified: DMSO
-        lowers long-DNA melting by the oligonucleotide rate (0.75 °C per %);
-        denaturation is the equilibrium separated fraction at the setpoint (no
-        sample-temperature overshoot or hold kinetics), and long-DNA melting in
-        PCR buffer is uncertain by about ±2 °C, so predictions for GC-rich
-        products or very high Mg²⁺ (beyond ~5 mM, outside the range the Mg²⁺
-        equivalence was derived for) are the least reliable; probe occupancy is
-        taken at the extension temperature and does not compete with
-        re-annealing product strands; Monte Carlo Cq values are computed for the
-        target alone, so with a probe or strong primer dimers their absolute Cq
-        can differ from the displayed curve. The template is only the pasted
-        sequence: off-target sites elsewhere in a genome are not searched.
+        effect on the polymerase (only its effect on Tm is modelled), the effect
+        of high Mg²⁺ on fidelity and enzyme activity, mismatch type at priming
+        sites, indel-aware chimera estimates, genomic DNA in RT-PCR, and
+        outer-primer carry-over in nested PCR. Simplified: DMSO lowers long-DNA
+        melting by the oligonucleotide rate (0.75 °C per %); denaturation is the
+        equilibrium separated fraction at the setpoint (no sample-temperature
+        overshoot or hold kinetics), and long-DNA melting in PCR buffer is
+        uncertain by about ±2 °C, so predictions for GC-rich products or very
+        high Mg²⁺ (beyond ~5 mM, outside the range the Mg²⁺ equivalence was
+        derived for) are the least reliable; probe occupancy is taken at the
+        extension temperature and does not compete with re-annealing product
+        strands; Monte Carlo Cq values are computed for the target alone, so
+        with a probe or strong primer dimers their absolute Cq can differ from
+        the displayed curve. The template is only the pasted sequence:
+        off-target sites elsewhere in a genome are not searched.
       </p>
     </article>
   </section>

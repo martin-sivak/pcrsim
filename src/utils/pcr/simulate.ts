@@ -1238,8 +1238,8 @@ function otherWarnings(
     });
   if (input.mgMm >= 4)
     warnings.push({
-      level: "info",
-      text: `${input.mgMm} mM Mg²⁺ stabilises partly matched primer binding (more off-target product) and lowers fidelity.`,
+      level: input.mgMm >= 6 ? "warn" : "info",
+      text: `${input.mgMm} mM Mg²⁺: in the model this raises primer Tm and the stability of partly matched sites, so off-target products grow where such sites exist. In practice high Mg²⁺ also lowers polymerase fidelity and, above roughly 6–8 mM, inhibits the enzyme; neither is modelled, so expect more smearing and errors than shown.`,
     });
   const inh = input.inhibitorActivity ?? 1;
   if (inh < 1)
