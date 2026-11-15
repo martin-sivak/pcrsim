@@ -551,7 +551,14 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
       KA_MG_PPI,
     ) * 1000;
   let mgFree = freeMgMm();
-  let salt: SaltConditions = { ...input.salt, mgFreeMm: mgFree };
+  // free Mg2+ for the Owczarzy/equilibrium paths; chelator total (remaining
+  // dNTP + pyrophosphate, mM) for Primer3's subtraction
+  const chelatorMm = () => ((dntp + ppi) / (V * AVOGADRO)) * 1000;
+  let salt: SaltConditions = {
+    ...input.salt,
+    mgFreeMm: mgFree,
+    dntpMm: chelatorMm(),
+  };
 
   const capture = (x: number) => 1 - Math.exp(-K_CAPTURE * x * pr.annealS);
   // Competing equilibria on a site: primer (x = K·[free primer]) vs template
@@ -615,7 +622,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
 
     // ---- Chemistry state this cycle -------------------------------------------
     mgFree = freeMgMm();
-    salt = { ...input.salt, mgFreeMm: mgFree };
+    salt = { ...input.salt, mgFreeMm: mgFree, dntpMm: chelatorMm() };
     const mgFactor = mgActivity(mgFree);
     const dntpEach = (dntp / 4 / (V * AVOGADRO)) * 1e6; // µM
     const v =

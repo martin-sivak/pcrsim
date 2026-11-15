@@ -93,3 +93,20 @@ describe("fraction bound", () => {
     expect(fractionBound(p, tm + 10, DEFAULT_SALT, C)).toBeLessThan(0.05);
   });
 });
+
+describe("Primer3 Mg2+ convention is not overridden", () => {
+  it("a supplied equilibrium free Mg2+ does not change the primer3-mode Na+ equivalent", async () => {
+    const { sodiumEquivalent, freeMg } = await import(
+      "../../utils/pcr/thermo/nn"
+    );
+    const base = { monovalentMm: 50, mgMm: 0.8, dntpMm: 0.8, oligoNm: 250 };
+    const kinetic = { ...base, mgFreeMm: freeMg(0.8e-3, 0.8e-3) * 1000 };
+    expect(sodiumEquivalent(kinetic, "primer3")).toBe(
+      sodiumEquivalent(base, "primer3"),
+    );
+    expect(sodiumEquivalent(kinetic, "equilibrium")).toBeCloseTo(
+      sodiumEquivalent(base, "equilibrium"),
+      12,
+    );
+  });
+});

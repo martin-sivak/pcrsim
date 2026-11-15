@@ -132,7 +132,8 @@ export function freeMg(mgM: number, dntpM: number, ka = 3e4): number {
 
 /**
  * Na+-equivalent concentration (von Ahsen 2001), M.
- * "primer3": free Mg2+ = Mg − dNTP, Primer3's convention, kept for the
+ * "primer3": free Mg2+ = Mg − chelators (dNTP, and pyrophosphate during a
+ *   run), Primer3's convention, kept for the
  *   oligo Tm (SantaLucia salt mode) and structure energies so they stay
  *   comparable with Primer3.
  * "equilibrium": free Mg2+ from the dNTP binding equilibrium (freeMg), as
@@ -144,12 +145,15 @@ export function sodiumEquivalent(
   c: SaltConditions,
   mode: "primer3" | "equilibrium" = "primer3",
 ): number {
+  // "primer3" always applies its own rule to the chelator total (dntpMm,
+  // which the kinetics keep current as dNTP + pyrophosphate), so a supplied
+  // equilibrium value never silently replaces it
   const free =
-    c.mgFreeMm != null
-      ? c.mgFreeMm
-      : mode === "equilibrium"
-        ? freeMg(c.mgMm / 1000, c.dntpMm / 1000) * 1000
-        : Math.max(0, c.mgMm - c.dntpMm);
+    mode === "primer3"
+      ? Math.max(0, c.mgMm - c.dntpMm)
+      : c.mgFreeMm != null
+        ? c.mgFreeMm
+        : freeMg(c.mgMm / 1000, c.dntpMm / 1000) * 1000;
   return (c.monovalentMm + 120 * Math.sqrt(free)) / 1000;
 }
 
