@@ -698,4 +698,4 @@ export const INHIBITOR_SHIFTS = [
  * qPCR preset (20 µL, 0.3 µM primers, 0.5 U Taq) at 3 mM Mg2+.
  * Recomputed by tests/pcr/kinetics.test.ts.
  */
-export const DIMER_NTC = { cold: 25.24, hotStart: 31.09 };
+export const DIMER_NTC = { cold: 25.24, hotStart: 31.14 };

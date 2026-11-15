@@ -707,10 +707,12 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
         newDefined[i] =
           den * (longA[i]! * sB * fExtB + longB[i]! * sA * fExtA) * common;
       } else if (a.dimer) {
+        // de-novo dimers need the same active enzyme and Mg2+ as any strand
         newDefined[i] =
           primers[a.primerA]! *
           thetaDimer(a.dimer, a.primerB, anneal) *
-          DIMER_EPS;
+          DIMER_EPS *
+          common;
       }
       const newStrands = (strands[i]! / 2) * (pA[i]! + pB[i]!) + newDefined[i]!;
       demandNt += newStrands * a.length;

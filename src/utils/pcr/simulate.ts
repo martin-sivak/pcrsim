@@ -600,6 +600,8 @@ export function simulate(input: SimulationInput): SimulationResult {
     const a = amplicons[k]!;
     const dTm = domainTm(pr.sequence, salt);
     a.denature = denatureFractionOf(pr.sequence, p.denatureC, salt);
+    // evaluated with the start-of-run free Mg2+; pyrophosphate lowers it
+    // late in the run, which would ease separation slightly (not modelled)
     a.denatureLogK = denatureLogK(pr.sequence, p.denatureC, salt);
     features[k] = {
       domainTm: dTm,
