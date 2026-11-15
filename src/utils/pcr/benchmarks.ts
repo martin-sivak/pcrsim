@@ -126,6 +126,20 @@ export const BENCHMARKS: BenchmarkRow[] = [
 ];
 
 /**
+ * Hairpin presence: the ΔG statistics above cover primers where both tools
+ * report a hairpin. Primer3 also reports structures with ΔG > 0, which we
+ * treat as no hairpin; we report weak ones Primer3 does not.
+ */
+export const HAIRPIN_DETECTION = {
+  primers: 60,
+  both: 32,
+  primer3OnlyPositiveDG: 8,
+  oursOnly: 1,
+  oursOnlyMaxDG: -0.1,
+  neither: 19,
+};
+
+/**
  * Diagnostic: the same dimers with duplex ends scored by Primer3's rule
  * (where both strands overhang, the more stable of one terminal mismatch
  * and two dangling ends summed) instead of SantaLucia & Hicks' single

@@ -1412,7 +1412,14 @@
         </table>
       </div>
       <p>
-        Self- and cross-dimer ΔG agree with Primer3 to a median of
+        Hairpin ΔG is compared on the {{ HAIRPIN_DETECTION.both }} of
+        {{ HAIRPIN_DETECTION.primers }} primers where both tools find a hairpin.
+        Primer3 also reports {{ HAIRPIN_DETECTION.primer3OnlyPositiveDG }}
+        structures with ΔG &gt; 0, which we count as no hairpin, and we report
+        {{ HAIRPIN_DETECTION.oursOnly }} weak one (ΔG ≈
+        {{ HAIRPIN_DETECTION.oursOnlyMaxDG.toFixed(1) }} kcal/mol) that Primer3
+        does not, so the two agree on every hairpin that matters. Self- and
+        cross-dimer ΔG agree with Primer3 to a median of
         {{ dimerRow("homodimerDG").median.toFixed(2) }} and
         {{ dimerRow("heterodimerDG").median.toFixed(2) }} kcal/mol (90 % within
         {{ dimerRow("homodimerDG").p90.toFixed(1) }} kcal/mol), with ours on
@@ -2269,6 +2276,7 @@ import type { WorkerReply } from "~/utils/pcr/worker";
 import {
   BENCHMARKS,
   DIMER_END_RULE,
+  HAIRPIN_DETECTION,
   DILUTION_BENCHMARK,
   LOW_COPY_BENCHMARK,
   GENOME_TM_BENCHMARK,

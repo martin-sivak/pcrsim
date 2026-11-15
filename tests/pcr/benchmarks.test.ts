@@ -18,6 +18,39 @@ describe("published benchmark numbers", () => {
       }
     });
   }
+  it("hairpin detection agreement", async () => {
+    const { HAIRPIN_DETECTION: H } = await import("../../utils/pcr/benchmarks");
+    const ref = (await import("../fixtures/structure-reference.json")).default;
+    const { foldHairpin } = await import("../../utils/pcr/thermo/fold");
+    const { P3 } = await import("./benchStats");
+    const c = {
+      both: 0,
+      refOnly: 0,
+      refOnlyPos: 0,
+      ours: 0,
+      oursMax: -Infinity,
+      none: 0,
+    };
+    for (const r of ref.hairpin) {
+      const o = foldHairpin(r.seq, P3);
+      if (r.dG != null && o) c.both++;
+      else if (r.dG != null) {
+        c.refOnly++;
+        if (r.dG > 0) c.refOnlyPos++;
+      } else if (o) {
+        c.ours++;
+        c.oursMax = Math.max(c.oursMax, o.dG);
+      } else c.none++;
+    }
+    expect(ref.hairpin).toHaveLength(H.primers);
+    expect(c.both).toBe(H.both);
+    expect(c.refOnly).toBe(H.primer3OnlyPositiveDG);
+    expect(c.refOnlyPos).toBe(H.primer3OnlyPositiveDG);
+    expect(c.ours).toBe(H.oursOnly);
+    expect(c.oursMax).toBeLessThanOrEqual(H.oursOnlyMaxDG + 0.01);
+    expect(c.none).toBe(H.neither);
+  });
+
   it("dimer bias vs Primer3 is the duplex-end rule", () => {
     const check = computeEndRuleCheck();
     for (const id of ["homodimerDG", "heterodimerDG"] as const) {
