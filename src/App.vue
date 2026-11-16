@@ -2501,13 +2501,22 @@ import type { GelBand, GelLane } from "~/utils/gel/render";
 import type { ChartSeries } from "~/components/pcr/AmpChart.vue";
 import type { XYSeries } from "~/components/pcr/XYChart.vue";
 
+const pcrDescription =
+  "Simulate a PCR in your browser: primer thermodynamics, every product the primers can make, cycle-by-cycle amplification, qPCR curves and a gel, validated against published data.";
 useSeoMeta({
   title: `PCR simulator · ${site.meta.name}`,
-  description:
-    "Client-side PCR simulator: nearest-neighbour primer Tm, binding-site search, cycle-by-cycle amplification and a simulated agarose gel.",
+  description: pcrDescription,
+  ogTitle: `PCR simulator · ${site.meta.name}`,
+  ogDescription: pcrDescription,
   robots: "noindex, nofollow",
 });
 useHead({ titleTemplate: null });
+// link previews (LinkedIn etc.) need an image; same template as the site
+defineOgImage("MyOGImage", {
+  headline: "Tools",
+  title: "PCR simulator",
+  description: site.meta.name,
+});
 
 // ---- Form state ------------------------------------------------------------------
 const ex0 = EXAMPLES[0]!;
