@@ -227,6 +227,27 @@ describe("primer Tm vs measured melting temperatures", async () => {
         0,
       ) / ref.rows.length;
     expect(Math.abs(halved - B.halvedConcentrationBias)).toBeLessThan(0.006);
+    // fit (design) vs held-out rows
+    const inDesign = (r: (typeof ref.rows)[number]) =>
+      bySeq.get(r.seq)?.size === 5 && design.includes(r.naM);
+    for (const [key, rows] of [
+      ["design", ref.rows.filter(inDesign)],
+      ["independent", ref.rows.filter((r) => !inDesign(r))],
+    ] as const) {
+      const pub = B.split[key];
+      expect(rows).toHaveLength(pub.n);
+      for (const m of ["owczarzy2008", "santalucia1998"] as const) {
+        const d = rows.map((r) => predict(r, m) - r.tm);
+        const mae = d.reduce((t, x) => t + Math.abs(x), 0) / d.length;
+        const bias = d.reduce((t, x) => t + x, 0) / d.length;
+        expect(Math.abs(mae - pub[m].mae), `${key} ${m} mae`).toBeLessThan(
+          0.006,
+        );
+        expect(Math.abs(bias - pub[m].bias), `${key} ${m} bias`).toBeLessThan(
+          0.006,
+        );
+      }
+    }
   });
 
   it("cluster bootstrap over sequences", async () => {
@@ -274,7 +295,13 @@ describe("whole-genome melting snapshot", async () => {
     expect(N.schildkrautN).toBe(10);
     expect(N.schildkrautBias).toBeCloseTo(2.94, 1);
     expect(N.schildkrautSd).toBeCloseTo(1.17, 1);
-    expect(Math.abs(N.schildkrautSlope)).toBeLessThan(2 * N.schildkrautSlopeSe);
+    expect(Math.abs(N.schildkrautSlope)).toBeLessThan(
+      N.schildkrautT * N.schildkrautSlopeSe,
+    );
+    expect(N.schildkrautT).toBeCloseTo(2.306, 3);
+    expect(N.schildkrautSlopeNoTop.slope).toBeCloseTo(-1.74, 1);
+    expect(N.schildkrautSlopeNoTop.se).toBeCloseTo(0.63, 1);
+    expect(N.labGapMatchedSalt).toBeCloseTo(4.6, 1);
   });
 
   it("quoted salt ranges follow from the rows", () => {

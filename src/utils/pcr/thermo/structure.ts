@@ -69,7 +69,9 @@ export function dimer(
   const three = any?.threePrime
     ? any
     : toStructure(foldDimer(a, b, c, tC, true), a);
-  // the symmetry penalty is applied after minimisation, so a 3'-anchored
+  // the symmetry penalty is applied after minimisation, so a slightly weaker
+  // asymmetric structure that is not 3'-anchored is never searched for (at
+  // most 0.43 kcal/mol is at stake); and a 3'-anchored
   // structure can come out more stable than the unrestricted one: it then
   // is the most stable structure
   if (three && (!any || three.dG < any.dG)) any = three;

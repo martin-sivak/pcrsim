@@ -1344,8 +1344,11 @@
         parameter tables were extracted from Primer3's machine-readable copy of
         the 2004 set and checked for internal consistency. Where the overhanging
         bases at a duplex end could pair, the end is scored as a dangle (the
-        helix would simply continue if they paired); Primer3 uses its
-        Watson–Crick terminal-mismatch entries there instead. Not included:
+        helix would simply continue if they paired); this is our
+        <em>assumption</em>, not part of the published rules, and Primer3 uses
+        its Watson–Crick terminal-mismatch entries there instead. Adopting it
+        improved agreement for mismatched duplexes and worsened one hairpin (the
+        largest hairpin difference rose from 1.7 to 2.4 kcal/mol). Not included:
         multibranch loops (irrelevant at primer length), tetraloop/triloop
         bonuses (their units in the source files are inconsistent, so we leave
         them out rather than guess) and coaxial stacking. The primer report
@@ -1399,7 +1402,7 @@
         the page cannot claim more than the code delivers. Agreement with
         Primer3 shows the parameters and algorithm are implemented correctly. It
         is <em>not</em> agreement with experiment; for that, see the comparison
-        with 443 measured melting temperatures under
+        with {{ MEASURED_TM_BENCHMARK.n }} measured melting temperatures under
         <a href="#validation" class="ul">Validation against published data</a>.
       </p>
       <div class="table-wrap">
@@ -1484,7 +1487,7 @@
           DIMER_END_RULE.heterodimerDG.bias.toFixed(2)
         }}) is probably Primer3 reporting the structure with the highest Tm
         where we report the lowest ΔG; we have not tested that. We keep the
-        published rules.
+        published rules (plus the dangle assumption for pairable ends above).
       </p>
 
       <h3>4 · Amplification, cycle by cycle</h3>
@@ -1648,8 +1651,8 @@
         ACGTACGTAAACCCGGGTTT / TTTAAACCCGGGTTTACGTA, gives a no-template Cq of
         {{ DIMER_NTC.cold.toFixed(1) }} without hot-start and
         {{ DIMER_NTC.hotStart.toFixed(1) }} with it in the qPCR preset at 3 mM
-        Mg²⁺; other conditions shift these by a few cycles). Then they amplify
-        like any other product.
+        Mg²⁺; other conditions give other values). Then they amplify like any
+        other product.
       </p>
       <p>
         <strong>Template quality.</strong> With random breaks or blocking
@@ -2222,7 +2225,8 @@
         measured by other labs agrees within
         {{ GENOME_TM_NOTES.otherLabsMax.toFixed(1) }} °C, and the labs
         themselves differ by {{ GENOME_TM_NOTES.labGapLowSalt.toFixed(1) }} °C
-        at {{ GENOME_TM_NOTES.labGapLowSaltNa[0] }}–{{
+        ({{ GENOME_TM_NOTES.labGapMatchedSalt.toFixed(1) }} °C after allowing
+        for the salt difference) at {{ GENOME_TM_NOTES.labGapLowSaltNa[0] }}–{{
           GENOME_TM_NOTES.labGapLowSaltNa[1]
         }}
         M, so part of the gap is measurement spread. Against that one series the
@@ -2241,16 +2245,21 @@
         {{
           (
             Math.abs(GENOME_TM_NOTES.schildkrautSlope) +
-            2 * GENOME_TM_NOTES.schildkrautSlopeSe
+            GENOME_TM_NOTES.schildkrautT * GENOME_TM_NOTES.schildkrautSlopeSe
           ).toFixed(1)
         }}
-        °C per decade cannot be ruled out. The genomic data partly overlap the
-        data such polymer relations were fitted on (Schildkraut &amp; Lifson's
-        series among them), so this is a consistency check against real genomes
-        rather than a fully independent test. Several organisms appear more than
-        once and the
-        <em>E. coli</em> rows are one organism, so the rows are not independent;
-        with so few organisms no interval is given. Reproduce with
+        °C per decade cannot be ruled out (95 %, t distribution). The trend also
+        hinges on the
+        {{ GENOME_TM_NOTES.schildkrautSlopeNoTop.top }} M point: without it the
+        slope is {{ signed(GENOME_TM_NOTES.schildkrautSlopeNoTop.slope) }} ±
+        {{ GENOME_TM_NOTES.schildkrautSlopeNoTop.se.toFixed(2) }} °C per decade,
+        so the residuals are not simply linear in salt. The genomic data partly
+        overlap the data such polymer relations were fitted on (Schildkraut
+        &amp; Lifson's series among them), so this is a consistency check
+        against real genomes rather than a fully independent test. Several
+        organisms appear more than once and the <em>E. coli</em> rows are one
+        organism, so the rows are not independent; with so few organisms no
+        interval is given. Reproduce with
         <code>npm run test:genomes</code> after fetching the sequences (~75 MB;
         each is checked against its recorded NCBI version and checksum).
       </p>
@@ -2333,14 +2342,15 @@
           )
         }}
         °C. That per-duplex figure is a different quantity, not a contradiction:
-        the 48 duplexes measured only once have larger errors and count more
-        when every duplex weighs the same. The SantaLucia salt term is better on
-        these Na⁺-only data by
+        the {{ MEASURED_TM_BENCHMARK.split.independent.n }} duplexes measured
+        only once have larger errors and count more when every duplex weighs the
+        same. The SantaLucia salt term is better on these Na⁺-only data by
         {{ ciText(MEASURED_TM_BENCHMARK.bootstrap.difference) }} °C, a real
         difference. The default (Owczarzy) model predicts about
         {{ MEASURED_TM_BENCHMARK.rows[0]!.bias.toFixed(1) }} °C too high on
-        average. The bias is already present near 1 M Na⁺, where both salt
-        models make almost no correction ({{
+        average over all rows, a figure set mostly by the design data. The bias
+        is already present near 1 M Na⁺, where both salt models make almost no
+        correction ({{
           signed(MEASURED_TM_BENCHMARK.biasAt1M.owczarzy2008)
         }}
         and {{ signed(MEASURED_TM_BENCHMARK.biasAt1M.santalucia1998) }} °C
@@ -2373,10 +2383,34 @@
           >Owczarzy 2008</a
         >
         is the better-supported treatment of Mg²⁺, which this dataset cannot
-        test. No offset was fitted to these data. In Na⁺-only conditions, read
-        primer Tm as roughly
-        {{ MEASURED_TM_BENCHMARK.rows[0]!.bias.toFixed(1) }} °C high. Much of
-        this data helped derive the model:
+        test. No offset was fitted to these data. No single offset applies,
+        though: on the Owczarzy design the default model reads
+        {{ signed(MEASURED_TM_BENCHMARK.split.design.owczarzy2008.bias) }} °C
+        (mean absolute error
+        {{ MEASURED_TM_BENCHMARK.split.design.owczarzy2008.mae.toFixed(1) }}
+        °C), but on the
+        {{ MEASURED_TM_BENCHMARK.split.independent.n }} measurements that were
+        not used to fit it, it reads
+        {{ signed(MEASURED_TM_BENCHMARK.split.independent.owczarzy2008.bias) }}
+        °C with an error of
+        {{
+          MEASURED_TM_BENCHMARK.split.independent.owczarzy2008.mae.toFixed(1)
+        }}
+        °C (SantaLucia salt:
+        {{
+          signed(MEASURED_TM_BENCHMARK.split.independent.santalucia1998.bias)
+        }}
+        and
+        {{
+          MEASURED_TM_BENCHMARK.split.independent.santalucia1998.mae.toFixed(1)
+        }}
+        °C). For a sequence outside the training data, treat a predicted Tm as
+        uncertain by about ±{{
+          Math.ceil(
+            MEASURED_TM_BENCHMARK.split.independent.owczarzy2008.mae * 2,
+          ) / 2
+        }}
+        °C. Much of this data helped derive the model:
         {{ MEASURED_TM_BENCHMARK.owczarzyDesign.measurements }} of the
         {{ MEASURED_TM_BENCHMARK.n }} measurements are the Owczarzy et al.
         (2004) design ({{ MEASURED_TM_BENCHMARK.owczarzyDesign.sequences }}

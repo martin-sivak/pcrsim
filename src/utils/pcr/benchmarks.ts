@@ -364,6 +364,22 @@ export const MEASURED_TM_BENCHMARK = {
     { naM: 0.12, owczarzy2008: 0.49, santalucia1998: -0.81 },
     { naM: 0.07, owczarzy2008: 1.23, santalucia1998: 0.56 },
   ],
+  /**
+   * Fit data vs held-out data: the design rows above vs the other
+   * measurements (one per duplex, not used to fit the Owczarzy correction).
+   */
+  split: {
+    design: {
+      n: 395,
+      owczarzy2008: { mae: 1.75, bias: 1.2 },
+      santalucia1998: { mae: 1.25, bias: 0.01 },
+    },
+    independent: {
+      n: 48,
+      owczarzy2008: { mae: 2.52, bias: -0.61 },
+      santalucia1998: { mae: 2.06, bias: -1.12 },
+    },
+  },
   /** Owczarzy-mode bias if every stated strand concentration were halved */
   halvedConcentrationBias: 0.03,
   bootstrap: {
@@ -687,6 +703,23 @@ export const GENOME_TM_ROWS = [
   },
 ];
 
+/** Two-sided 95 % Student t quantiles by degrees of freedom (1–12) */
+const T975 = [
+  NaN,
+  12.706,
+  4.303,
+  3.182,
+  2.776,
+  2.571,
+  2.447,
+  2.365,
+  2.306,
+  2.262,
+  2.228,
+  2.201,
+  2.179,
+];
+
 const isEcoli = (r: { organism: string }) =>
   r.organism.startsWith("Escherichia");
 const meanOf = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -722,6 +755,21 @@ export const GENOME_TM_NOTES = (() => {
     /** °C per decade of Na+, with its standard error */
     schildkrautSlope: slope,
     schildkrautSlopeSe: Math.sqrt(rss / (res.length - 2) / sxx),
+    /** two-sided 95 % Student t quantile for the slope (n − 2 df) */
+    schildkrautT: T975[res.length - 2] ?? 1.96,
+    /** slope without the highest-salt point, which has the most leverage */
+    schildkrautSlopeNoTop: (() => {
+      const top = Math.max(...sl.map((r) => r.naM));
+      const sub = sl.filter((r) => r.naM !== top);
+      const x = sub.map((r) => Math.log10(r.naM));
+      const y = sub.map((r) => r.predicted - r.measured);
+      const xm = meanOf(x);
+      const ym = meanOf(y);
+      const sx = x.reduce((t, v) => t + (v - xm) ** 2, 0);
+      const b = x.reduce((t, v, i) => t + (v - xm) * (y[i]! - ym), 0) / sx;
+      const r2 = x.reduce((t, v, i) => t + (y[i]! - ym - b * (v - xm)) ** 2, 0);
+      return { slope: b, se: Math.sqrt(r2 / (sub.length - 2) / sx), top };
+    })(),
     schildkrautRange: [Math.min(...res), Math.max(...res)],
     schildkrautNa: [
       Math.min(...sl.map((r) => r.naM)),
@@ -732,6 +780,14 @@ export const GENOME_TM_NOTES = (() => {
       ...others.map((r) => Math.abs(r.predicted - r.measured)),
     ),
     labGapLowSaltNa: lowNa,
+    /** the same gap with the model's salt effect between the two rows removed */
+    labGapMatchedSalt: (() => {
+      const lo = low.reduce((a, b) => (a.naM < b.naM ? a : b));
+      const hi = low.reduce((a, b) => (a.naM > b.naM ? a : b));
+      return Math.abs(
+        hi.measured - lo.measured - (hi.predicted - lo.predicted),
+      );
+    })(),
     labGapLowSalt:
       Math.max(...low.map((r) => r.measured)) -
       Math.min(...low.map((r) => r.measured)),

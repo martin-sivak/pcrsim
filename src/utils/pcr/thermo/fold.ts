@@ -184,7 +184,9 @@ function stepEnergy(
  * How a duplex end with both strands overhanging is scored. "santalucia":
  * one terminal mismatch (SantaLucia & Hicks 2004). "primer3": the more
  * stable of that and the two dangling ends summed, as Primer3's thal does
- * for dimers; used only to explain the benchmark difference.
+ * for dimers; used only to explain the benchmark difference. This emulation
+ * may open a terminal Watson–Crick pair to score two dangles; we have not
+ * confirmed thal does exactly that.
  */
 export type EndRule = "santalucia" | "primer3";
 const g37 = (v: readonly [number, number]) => v[0] - (310.15 * v[1]) / 1000;
