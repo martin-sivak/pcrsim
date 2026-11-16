@@ -512,3 +512,71 @@ describe("warning hygiene", () => {
     ).toBe(true);
   });
 });
+
+describe("outcome reconciliation names the real cause", () => {
+  const F = "TCAGTCAGTCCAGGCGCC";
+  const R = "TTCAGTCAGACTGGCGCC";
+  const t =
+    filler(100, 1) + F + filler(200, 2) + reverseComplement(R) + filler(100, 3);
+  it("blames primer dimers, not a mild mechanism, when dimers take the reaction", () => {
+    const r = simulate({
+      ...base,
+      template: t,
+      forward: F,
+      reverse: R,
+      templateAmount: 10,
+    });
+    const errors = r.warnings.filter((w) => w.level === "error");
+    expect(errors.some((w) => /outcompetes the target/.test(w.text))).toBe(
+      true,
+    );
+    expect(errors.some((w) => w.topic === "structure")).toBe(false);
+  });
+
+  it("drops mild mechanism warnings to info when the yield is full", () => {
+    const r = simulate({
+      ...base,
+      template: t,
+      forward: F,
+      reverse: R,
+      templateAmount: 1e4,
+    });
+    expect(r.products.find((p) => p.kind === "target")!.massNg).toBeGreaterThan(
+      50,
+    );
+    for (const w of r.warnings.filter((x) => x.topic && (x.loss ?? 1) < 0.3))
+      expect(w.level).toBe("info");
+  });
+
+  it("keeps a borderline denaturation at warn and names the outcome", async () => {
+    const { QPCR_PRESET } = await import("../../utils/pcr/simulate");
+    const r = simulate({
+      ...base,
+      protocol: QPCR_PRESET.protocol,
+      volumeUl: 20,
+      primerUm: 0.3,
+      units: 0.5,
+      mgMm: 8,
+    });
+    const d = r.warnings.find((w) => w.topic === "denature")!;
+    expect(d.borderline).toBe(true);
+    expect(d.level).toBe("warn");
+    expect(d.text).toMatch(/does not reach the detection threshold/);
+  });
+
+  it("one dimer note in the main list when the dimer product is reported", () => {
+    const r = simulate({
+      ...base,
+      template: t,
+      forward: F,
+      reverse: R,
+      templateAmount: 10,
+    });
+    expect(
+      r.warnings.some((w) => /pair (with itself )?at a 3' end/.test(w.text)),
+    ).toBe(false);
+    expect(r.primers![0]!.warnings.some((w) => /3' end/.test(w.text))).toBe(
+      true,
+    );
+  });
+});

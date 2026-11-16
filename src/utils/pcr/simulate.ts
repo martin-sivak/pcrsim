@@ -28,6 +28,9 @@ import {
   POLYMERASES,
   extensionTimeFor,
   extensionCompletion,
+  enzymeAvailability,
+  mgActivity,
+  THRESHOLD_NG_UL,
   DNTP_KM_UM,
   rampCredit,
   competitiveTheta,
@@ -60,6 +63,8 @@ import {
   fractionBound,
   freeMg,
   nnParams,
+  primerTm,
+  DMSO_TM_PER_PCT,
   type SaltConditions,
 } from "./thermo/nn";
 import { extendableDimer, hairpin } from "./thermo/structure";
@@ -416,9 +421,16 @@ export function simulate(input: SimulationInput): SimulationResult {
         input.primerUm * 1e-6,
         p.annealS,
       );
-      const base = `${primerNames[site.primer]} has a ${site.tail}-nt 5' tail: only its 3' ${full.length - site.tail} nt pair with the template (Tm ${site.tm.toFixed(1)} °C vs ${reports[site.primer]!.tm.toFixed(1)} °C for the full primer on product)`;
+      // same Tm method as the primer report and the touchdown note
+      const anchoredTm = primerTm(full.slice(site.tail), salt);
+      const base = `${primerNames[site.primer]} has a ${site.tail}-nt 5' tail: only its 3' ${full.length - site.tail} nt pair with the template (Tm ${anchoredTm.toFixed(1)} °C vs ${reports[site.primer]!.tm.toFixed(1)} °C for the full primer on product)`;
       const pct = `~${Math.round(primed * 100)} %`;
-      const tag = { topic: "tail" as const, pair: k };
+      const tag = {
+        topic: "tail" as const,
+        pair: k,
+        loss: 1 - primed,
+        early: true,
+      };
       warnings.push(
         primed < 0.01
           ? {
@@ -435,7 +447,7 @@ export function simulate(input: SimulationInput): SimulationResult {
             : {
                 ...tag,
                 level: "info",
-                text: `${base}. The first cycles prime at the lower Tm (${pct} per cycle at ${tLow} °C), which is enough to start the product; later cycles copy the tail and bind more strongly.`,
+                text: `${base}. The first cycles prime at the lower Tm (${pct} per cycle at ${tLow} °C), after which the copied tail lets the full primer bind more strongly.`,
               },
       );
     }
@@ -566,11 +578,13 @@ export function simulate(input: SimulationInput): SimulationResult {
     amplicons.push(spec);
   }
 
-  const RT = (1.987 * (p.annealC + 273.15)) / 1000;
+  // DMSO destabilises primer hairpins as it does template structure
+  const tHairpin = p.annealC + DMSO_TM_PER_PCT * (input.dmsoPct ?? 0);
+  const RT = (1.987 * (tHairpin + 273.15)) / 1000;
   const kinInput: KineticsInput = {
     primers: primers.map((s, i) => {
       const um = pairInputs[Math.floor(i / 2)]!.primerUm;
-      const hp = hairpin(s, salt, p.annealC);
+      const hp = hairpin(s, salt, tHairpin);
       return {
         seq: s,
         params: nnParams(s),
@@ -820,7 +834,7 @@ export function simulate(input: SimulationInput): SimulationResult {
     if (hi.fold / lo.fold > 3)
       warnings.push({
         level: "info",
-        text: `${multiplex ? `${pairName(k)}: ` : ""}${lo.t.template} is amplified ${hi.fold / lo.fold > 1000 ? ">1000" : (hi.fold / lo.fold).toFixed(0)}× less per starting copy than ${hi.t.template} (${lo.t.detail.split(" · ")[1]}), so product ratios do not reflect the input ratio. In an allele-specific (3'-mismatch) design that is the discrimination achieved (an extra penultimate mismatch sharpens it); otherwise it risks allele dropout in genotyping.`,
+        text: `${multiplex ? `${pairName(k)}: ` : ""}${lo.t.template} is amplified ${hi.fold / lo.fold > 1000 ? ">1000" : (hi.fold / lo.fold).toFixed(0)}× less per starting copy than ${hi.t.template} (${lo.t.detail.split(" · ")[1]}), so product ratios do not reflect the input ratio. In an allele-specific (3'-mismatch) design that is the discrimination achieved (an extra penultimate mismatch sharpens it); otherwise it risks allele dropout in genotyping. Sequencing the product cannot reveal a variant under a primer either: the primer's bases are copied in.`,
       });
   }
 
@@ -836,10 +850,19 @@ export function simulate(input: SimulationInput): SimulationResult {
     intendedPairs,
     pairInputs.map((x) => x.name!),
   );
+  // when the run already reports the dimer product, the primer report's
+  // "can pair at a 3' end" notes repeat it (they stay in the primer report)
+  const dimerNote = warnings.some((w) =>
+    /^Primer dimers? expected/.test(w.text),
+  );
   [
     ...reports.flatMap((x) => x.warnings),
     ...pairs.flatMap((x) => x.report.warnings),
-  ].forEach((w) => warnings.push(w));
+  ]
+    .filter(
+      (w) => !(dimerNote && /pair (with itself )?at a 3' end/.test(w.text)),
+    )
+    .forEach((w) => warnings.push(w));
   const rtCoverage = input.rt
     ? intendedPairs.map((_, k) => {
         const t = kept.find((x) => x.kind === "target" && x.pair === k);
@@ -928,12 +951,15 @@ function annealingWarnings(
       if (annealAt(p, c) > bindingMinTm + 3) idle++;
     if (idle >= 3)
       warnings.push({
+        topic: "anneal",
+        pair,
+        loss: idle / p.cycles,
         level: idle >= 8 ? "warn" : "info",
         text: `The first ${idle} touchdown cycles anneal more than 3 °C above the lower template-binding Tm (${bindingMinTm.toFixed(1)} °C), where little priming happens; start the touchdown lower${bindingMinTm < minTm - 0.05 ? ", or for tailed primers use a step-up programme (low first, then high)" : ""}.`,
       });
   }
   const above = `${who}nnealing at ${p.annealC} °C is ${dTa.toFixed(1)} °C above the lower primer Tm (${minTm.toFixed(1)} °C)`;
-  const tag = { topic: "anneal" as const, pair };
+  const tag = { topic: "anneal" as const, pair, loss: 1 - primed };
   if (primed < 0.3)
     warnings.push({
       level: "error",
@@ -1004,26 +1030,6 @@ function outcomeWarnings(
           : "the exact sites do not face each other within 15 kb",
     );
   });
-  // Reconcile mechanism warnings with the outcome: severity follows the
-  // simulated target yield, and the text says what actually happened when
-  // that differs from what the mechanism alone suggests
-  intendedPairs.forEach((_, k) => {
-    const target = rows
-      .filter((x) => x.kind === "target" && (x.pair ?? 0) === k)
-      .sort((a, b) => b.massNg - a.massNg)[0];
-    if (!target || templateCopies <= 0) return;
-    const m = target.massNg;
-    for (const w of warnings) {
-      if (!w.topic || (w.pair ?? 0) !== k) continue;
-      const before = w.level;
-      if (m < 1) {
-        if (w.level === "warn") w.level = "error";
-      } else if (w.level === "error") w.level = "warn";
-      if (w.level !== before || w.level === "error")
-        w.text += ` In this run the target reaches ${m < 0.1 ? "<0.1" : m < 10 ? m.toFixed(1) : m.toFixed(0)} ng${m >= GEL_VISIBLE_NG ? ", so the cost is a later Ct and less product, not a failure" : ""}.`;
-    }
-  });
-
   if (multiplex) {
     // Compare amplification (product per starting template), not yield: a
     // pair whose template is 100× rarer is expected to end with less product
@@ -1071,6 +1077,88 @@ function outcomeWarnings(
     }
   }
   otherWarnings(warnings, rows, kinetics, input, templateCopies, chimeras);
+  reconcileWarnings(
+    warnings,
+    rows,
+    intendedPairs,
+    multiplex ? pairNames : null,
+    templateCopies,
+    input.volumeUl,
+  );
+}
+
+const fmtNg = (m: number) =>
+  m < 0.1 ? "<0.1" : m < 10 ? m.toFixed(1) : m.toFixed(0);
+
+/**
+ * Reconcile the mechanism warnings (topic set) with the simulated outcome of
+ * each primer pair's target.
+ * - Good outcome (visible on a gel and over the detection threshold): no
+ *   errors; mild mechanisms (< 30 % per-cycle loss) drop to info.
+ * - Poor outcome: if a primer dimer or off-target product outweighs the
+ *   target tenfold, that competition is named as the cause; otherwise only
+ *   the dominant mechanism (largest per-cycle loss; mechanisms acting only on
+ *   the first copies count less unless they block priming outright) is
+ *   escalated and gets the outcome, the rest are left as secondary.
+ * - Borderline mechanisms (within the model's stated uncertainty) stay warn.
+ */
+function reconcileWarnings(
+  warnings: Warning[],
+  rows: ProductRow[],
+  intendedPairs: [number, number][],
+  pairNames: string[] | null,
+  templateCopies: number,
+  volumeUl: number,
+) {
+  intendedPairs.forEach((_, k) => {
+    const target = rows
+      .filter((x) => x.kind === "target" && (x.pair ?? 0) === k)
+      .sort((a, b) => b.massNg - a.massNg)[0];
+    if (!target || templateCopies <= 0) return;
+    const pre = pairNames ? `${pairNames[k]}: ` : "";
+    const m = target.massNg;
+    const failed = m < 1;
+    const detected = m / volumeUl >= THRESHOLD_NG_UL;
+    const poor = failed || m < GEL_VISIBLE_NG || !detected;
+    const mine = warnings.filter(
+      (w) => w.topic && (w.pair == null || w.pair === k),
+    );
+    if (!poor) {
+      for (const w of mine) {
+        if (w.level === "error") {
+          w.level = "warn";
+          w.text += ` In this run the target reaches ${fmtNg(m)} ng, so the cost is a later Ct and less product, not a failure.`;
+        } else if (w.level === "warn" && (w.loss ?? 1) < 0.3) w.level = "info";
+      }
+      return;
+    }
+    const outcome = `In this run the target reaches ${fmtNg(m)} ng${detected ? "" : " and does not reach the detection threshold"}.`;
+    const rival = rows
+      .filter((x) => x.kind !== "target")
+      .sort((a, b) => b.massNg - a.massNg)[0];
+    if (rival && rival.massNg > 10 * Math.max(m, 0.01)) {
+      warnings.push({
+        level: failed ? "error" : "warn",
+        text: `${pre}The ${rival.kind === "primer-dimer" ? "primer dimer" : `${rival.length} bp off-target product`} (${fmtNg(rival.massNg)} ng) outcompetes the target for primers and polymerase. ${outcome}`,
+      });
+      for (const w of mine) if (w.level === "error") w.level = "warn";
+      return;
+    }
+    const impact = (w: Warning) => {
+      const l = w.loss ?? 0;
+      return w.early && l < 0.95 ? 0.3 * l : l;
+    };
+    const dominant = [...mine].sort((a, b) => impact(b) - impact(a))[0];
+    if (!dominant || impact(dominant) < 0.05) return;
+    for (const w of mine) {
+      if (w === dominant) {
+        w.level = w.borderline ? "warn" : failed ? "error" : "warn";
+        w.text += ` ${outcome}${w.borderline ? " That is the model's central estimate." : ""}`;
+      } else if (w.level === "error" && impact(w) < impact(dominant)) {
+        w.level = "warn";
+      }
+    }
+  });
 }
 
 function targetWarnings(
@@ -1125,6 +1213,7 @@ function targetWarnings(
       warnings.push({
         topic: "extension",
         pair,
+        loss: 1 - fExt,
         level: "error",
         text: `${pre}Template secondary structure blocks extension of the ${target.length} bp product${ft?.worstHairpinDG != null ? ` (hairpin ΔG ${ft.worstHairpinDG.toFixed(1)} kcal/mol at ${p.extendC} °C)` : ""}. Longer extension will not fix this; DMSO, a higher extension temperature or primers that avoid the structure can.`,
       });
@@ -1138,6 +1227,7 @@ function targetWarnings(
       warnings.push({
         topic: "extension",
         pair,
+        loss: 1 - fExt,
         level: fExt < 0.5 ? "error" : fExt < 0.8 ? "warn" : "info",
         text: `${pre}Extension of ${p.extendS} s is short for the ${target.length} bp product with ${pol.label} (only ~${Math.round(fExt * 100)} % of strands finish per cycle). Try ≥ ${need} s.`,
       });
@@ -1147,14 +1237,20 @@ function targetWarnings(
         warnings.push(
           tagged({
             topic: "denature",
+            loss: 1 - ft.denature,
+            // within the ±2 °C uncertainty of long-DNA melting the outcome
+            // can be anything from little product to a normal band
+            borderline: ft.domainTm - p.denatureC <= 2,
             level: ft.denature < 0.3 ? "error" : "warn",
-            text: `${pre}The target has a GC-rich domain (strand separation Tm ≈ ${ft.domainTm.toFixed(1)} °C in this buffer): at ${p.denatureC} °C only ~${Math.round(ft.denature * 100)} % of product separates per cycle at plateau concentration (more while product is scarce), which delays and caps the product. Long-DNA melting in PCR buffer is uncertain by ~±2 °C. Raise the denaturation temperature, add DMSO, or lower Mg²⁺.`,
+            text: `${pre}The target has a GC-rich domain (strand separation Tm ≈ ${ft.domainTm.toFixed(1)} °C in this buffer): at ${p.denatureC} °C only ~${Math.round(ft.denature * 100)} % of product separates per cycle at plateau concentration (more while product is scarce), which delays and caps the product.${ft.domainTm - p.denatureC <= 2 ? ` That is within the ~±2 °C uncertainty of long-DNA melting in PCR buffer, so the real result can range from little product to a normal band.` : " Long-DNA melting in PCR buffer is uncertain by ~±2 °C."} Raise the denaturation temperature, add DMSO, or lower Mg²⁺.`,
           }),
         );
       if (ft.siteLoss > 0.2)
         warnings.push(
           tagged({
             topic: "structure",
+            loss: ft.siteLoss,
+            early: true,
             level: ft.siteLoss > 0.6 ? "error" : "warn",
             text: `${pre}Template secondary structure competes with a primer for its site on the original template at ${p.annealC} °C${ft.siteDG != null ? ` (ΔG ${ft.siteDG.toFixed(1)} kcal/mol)` : ""}: priming there drops by ~${Math.round(ft.siteLoss * 100)} %. This slows the first copies; products made later are short and fold less.`,
           }),
@@ -1178,7 +1274,7 @@ function targetWarnings(
     if (target.massNg < 5 && templateCopies > 0)
       warnings.push({
         level: "warn",
-        text: `${pre}Little target product (${target.massNg.toFixed(1)} ng): it may not be visible on a gel.`,
+        text: `${pre}Little target product (${fmtNg(target.massNg)} ng): it may not be visible on a gel.`,
       });
     if (pol.id === "taq" && target.length > 3000)
       warnings.push({
@@ -1258,8 +1354,15 @@ function otherWarnings(
   const mgFreeMm = freeMg(input.mgMm / 1000, (4 * input.dntpUm) / 1e6) * 1000;
   if (mgFreeMm < 0.3)
     warnings.push({
+      topic: "chemistry",
+      loss: 1 - mgActivity(mgFreeMm),
       level: "warn",
       text: `Only ~${mgFreeMm.toFixed(2)} mM Mg²⁺ is free after dNTP binding: polymerase activity is reduced.`,
+    });
+  if ((input.dmsoPct ?? 0) > 5)
+    warnings.push({
+      level: (input.dmsoPct ?? 0) >= 10 ? "warn" : "info",
+      text: `${input.dmsoPct} % DMSO: above ~5 % DMSO also inhibits the polymerase (Taq loses roughly half its activity near 10 %); only its effect on melting is modelled, so expect less product than shown.`,
     });
   if (input.mgMm >= 4)
     warnings.push({
@@ -1269,6 +1372,8 @@ function otherWarnings(
   const inh = input.inhibitorActivity ?? 1;
   if (inh < 1)
     warnings.push({
+      topic: "inhibitor",
+      loss: 1 - enzymeAvailability(inh),
       level: inh < 0.3 ? "warn" : "info",
       text: `Inhibitors leave ~${Math.round(inh * 100)} % polymerase activity: lower efficiency and a later Ct. Diluting the template dilutes the inhibitor too.`,
     });

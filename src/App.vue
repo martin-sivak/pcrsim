@@ -1099,11 +1099,18 @@
               :format-y="(v: number) => `Cq ${v.toFixed(2)}`"
               aria-label="Standard curve: Cq against log template copies, with the fitted line"
             />
-            <p v-if="stdDetected < 3" class="note note-warn m-0">
+            <p
+              v-if="stdDetected > 0 && stdDetected < 3"
+              class="note note-warn m-0"
+            >
               <span class="note-tag">Warning</span>Only
               {{ stdDetected }} dilution(s) reached the threshold within
               {{ form.protocol.cycles }} cycles, too few for a meaningful fit.
-              Use 40 cycles or fewer dilution points.
+              {{
+                form.protocol.cycles < 40
+                  ? "Use 40 cycles or fewer dilution points."
+                  : "Start the series higher or use fewer, smaller dilution steps."
+              }}
             </p>
             <p v-else-if="qpcr!.standard.used < 3" class="note note-warn m-0">
               <span class="note-tag">Warning</span>Only

@@ -269,3 +269,30 @@ describe("standard-curve notes", () => {
     expect(notes.some((x) => /efficiency \d+ %/.test(x.text))).toBe(true);
   });
 });
+
+describe("standard curve with no detected well", () => {
+  it("says so as an error instead of blaming the top wells", async () => {
+    const { standardCurveWarnings } = await import("../../utils/pcr/qpcr");
+    const sc = {
+      points: [1e4, 1e3, 1e2].map((c) => ({
+        copies: c,
+        dilution: 1,
+        cq: null,
+        inhibitorActivity: 1,
+      })),
+      excludedTop: 3,
+      excludedBottom: 0,
+      topCause: "nonlinear" as const,
+      undetectedTop: 3,
+      belowLod: 0,
+      slope: null,
+      intercept: null,
+      r2: null,
+      efficiency: null,
+      used: 0,
+    };
+    const w = standardCurveWarnings(sc, null);
+    expect(w).toHaveLength(1);
+    expect(w[0]!.level).toBe("error");
+  });
+});

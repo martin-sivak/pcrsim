@@ -472,6 +472,13 @@ export function standardCurveWarnings(
   ntcCq: number | null,
 ): Warning[] {
   const out: Warning[] = [];
+  if (sc.points.length && sc.points.every((p) => p.cq == null)) {
+    out.push({
+      level: "error",
+      text: "Standard curve: no dilution reached the threshold, not even the most concentrated; the amplification warnings above give the cause.",
+    });
+    return out;
+  }
   // detected wells in fit order (undetected tops and sub-copy wells aside)
   const pts = sc.points
     .slice(sc.undetectedTop)

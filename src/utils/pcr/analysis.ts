@@ -32,8 +32,22 @@ export interface Warning {
    * structure, denaturation, extension). Their severity is reconciled with
    * the simulated outcome for primer pair `pair` afterwards.
    */
-  topic?: "anneal" | "tail" | "structure" | "denature" | "extension";
+  topic?:
+    | "anneal"
+    | "tail"
+    | "structure"
+    | "denature"
+    | "extension"
+    | "inhibitor"
+    | "chemistry";
+  /** Primer pair the warning concerns; absent = the whole reaction */
   pair?: number;
+  /** Estimated fraction of per-cycle efficiency this mechanism costs (0–1) */
+  loss?: number;
+  /** Acts only on the first copies (original template), not every cycle */
+  early?: boolean;
+  /** Within the model's stated uncertainty: never escalated beyond warn */
+  borderline?: boolean;
 }
 
 export interface PrimerReport {

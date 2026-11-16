@@ -6,5 +6,8 @@ export default defineConfig({
   test: {
     include: ["tests/**/*.test.ts"],
     environment: "node",
+    // the suite gates every build (prebuild); simulation tests can exceed
+    // the 5 s default on a loaded machine, which must not fail a deploy
+    testTimeout: 30000,
   },
 });
