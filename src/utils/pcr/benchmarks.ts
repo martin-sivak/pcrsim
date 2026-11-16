@@ -768,7 +768,10 @@ export const GENOME_TM_NOTES = (() => {
       const sx = x.reduce((t, v) => t + (v - xm) ** 2, 0);
       const b = x.reduce((t, v, i) => t + (v - xm) * (y[i]! - ym), 0) / sx;
       const r2 = x.reduce((t, v, i) => t + (y[i]! - ym - b * (v - xm)) ** 2, 0);
-      return { slope: b, se: Math.sqrt(r2 / (sub.length - 2) / sx), top };
+      const se = Math.sqrt(r2 / (sub.length - 2) / sx);
+      // largest salt slope consistent with these points (95 %, t)
+      const bound = Math.abs(b) + (T975[sub.length - 2] ?? 1.96) * se;
+      return { slope: b, se, top, bound };
     })(),
     schildkrautRange: [Math.min(...res), Math.max(...res)],
     schildkrautNa: [

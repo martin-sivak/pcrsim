@@ -301,6 +301,7 @@ describe("whole-genome melting snapshot", async () => {
     expect(N.schildkrautT).toBeCloseTo(2.306, 3);
     expect(N.schildkrautSlopeNoTop.slope).toBeCloseTo(-1.74, 1);
     expect(N.schildkrautSlopeNoTop.se).toBeCloseTo(0.63, 1);
+    expect(N.schildkrautSlopeNoTop.bound).toBeCloseTo(3.23, 1);
     expect(N.labGapMatchedSalt).toBeCloseTo(4.6, 1);
   });
 

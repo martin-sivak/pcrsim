@@ -115,6 +115,8 @@ export function runAll({
     transferFraction = r1.fraction;
     if (r1.round2) input = r1.round2;
   }
+  // a real-time run judges outcomes by whether the target gives a Cq
+  if (qpcr) input = { ...input, realTime: true };
   const main =
     round1 && !round1.errors.length
       ? simulate(input)

@@ -557,11 +557,12 @@ describe("outcome reconciliation names the real cause", () => {
       primerUm: 0.3,
       units: 0.5,
       mgMm: 8,
+      realTime: true,
     });
     const d = r.warnings.find((w) => w.topic === "denature")!;
     expect(d.borderline).toBe(true);
     expect(d.level).toBe("warn");
-    expect(d.text).toMatch(/does not reach the detection threshold/);
+    expect(d.text).toMatch(/would give no Cq/);
   });
 
   it("one dimer note in the main list when the dimer product is reported", () => {
@@ -577,6 +578,52 @@ describe("outcome reconciliation names the real cause", () => {
     ).toBe(false);
     expect(r.primers![0]!.warnings.some((w) => /3' end/.test(w.text))).toBe(
       true,
+    );
+  });
+});
+
+describe("final-check repros", () => {
+  const F = "TCAGTCAGTCCAGGCGCC";
+  const R = "TTCAGTCAGACTGGCGCC";
+  const t =
+    filler(100, 1) + F + filler(200, 2) + reverseComplement(R) + filler(100, 3);
+  it("a short extension is blamed on the extension, not on dimers", () => {
+    const r = simulate({
+      ...base,
+      template: t,
+      forward: F,
+      reverse: R,
+      protocol: { ...DEFAULT_PROTOCOL, extendS: 2 },
+    });
+    const ext = r.warnings.find((w) => w.topic === "extension");
+    if (r.products.find((p) => p.kind === "target")!.massNg < 1)
+      expect(ext!.level).toBe("error");
+    expect(r.warnings.some((w) => /outcompetes the target/.test(w.text))).toBe(
+      false,
+    );
+  });
+
+  it("an end-point band on a gel is not called a detection failure", () => {
+    const r = simulate({
+      ...base,
+      protocol: {
+        ...DEFAULT_PROTOCOL,
+        annealC: 55,
+        touchdown: { startC: 72, stepC: 1, everyCycles: 1 },
+      },
+    });
+    expect(r.warnings.some((w) => /no Cq/.test(w.text))).toBe(false);
+  });
+
+  it("reaction-wide notes get one outcome sentence per pair", () => {
+    const r = duplex({
+      template: mix(0.5),
+      templateAmount: 1e3,
+      inhibitorActivity: 0.05,
+    });
+    const inh = r.warnings.find((w) => w.topic === "inhibitor")!;
+    expect((inh.text.match(/In this run/g) ?? []).length).toBeLessThanOrEqual(
+      1,
     );
   });
 });

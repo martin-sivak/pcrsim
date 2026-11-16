@@ -1112,7 +1112,10 @@
                   : "Start the series higher or use fewer, smaller dilution steps."
               }}
             </p>
-            <p v-else-if="qpcr!.standard.used < 3" class="note note-warn m-0">
+            <p
+              v-else-if="stdDetected >= 3 && qpcr!.standard.used < 3"
+              class="note note-warn m-0"
+            >
               <span class="note-tag">Warning</span>Only
               {{ qpcr!.standard.used }} point(s) are in the linear, quantifiable
               range (see the standard-curve note above); start the series higher
@@ -2234,26 +2237,18 @@
         {{ signed(GENOME_TM_NOTES.schildkrautBias) }} °C high on average (SD
         {{ GENOME_TM_NOTES.schildkrautSd.toFixed(1) }} °C, range
         {{ signed(GENOME_TM_NOTES.schildkrautRange[0]!) }} to
-        {{ signed(GENOME_TM_NOTES.schildkrautRange[1]!) }}), with no detectable
-        trend across {{ GENOME_TM_NOTES.schildkrautNa[0] }}–{{
-          GENOME_TM_NOTES.schildkrautNa[1]
-        }}
-        M Na⁺ (slope {{ signed(GENOME_TM_NOTES.schildkrautSlope) }} ±
-        {{ GENOME_TM_NOTES.schildkrautSlopeSe.toFixed(2) }} °C per decade); with
-        {{ GENOME_TM_NOTES.schildkrautN }} points a salt-dependence error of up
-        to
-        {{
-          (
-            Math.abs(GENOME_TM_NOTES.schildkrautSlope) +
-            GENOME_TM_NOTES.schildkrautT * GENOME_TM_NOTES.schildkrautSlopeSe
-          ).toFixed(1)
-        }}
-        °C per decade cannot be ruled out (95 %, t distribution). The trend also
-        hinges on the
+        {{ signed(GENOME_TM_NOTES.schildkrautRange[1]!) }}), with no clear trend
+        across all {{ GENOME_TM_NOTES.schildkrautN }} points (slope
+        {{ signed(GENOME_TM_NOTES.schildkrautSlope) }} ±
+        {{ GENOME_TM_NOTES.schildkrautSlopeSe.toFixed(2) }} °C per decade of
+        Na⁺). That depends on the
         {{ GENOME_TM_NOTES.schildkrautSlopeNoTop.top }} M point: without it the
         slope is {{ signed(GENOME_TM_NOTES.schildkrautSlopeNoTop.slope) }} ±
-        {{ GENOME_TM_NOTES.schildkrautSlopeNoTop.se.toFixed(2) }} °C per decade,
-        so the residuals are not simply linear in salt. The genomic data partly
+        {{ GENOME_TM_NOTES.schildkrautSlopeNoTop.se.toFixed(2) }}, a clear
+        trend. So these data cannot settle the model's salt dependence: an error
+        of up to about
+        {{ GENOME_TM_NOTES.schildkrautSlopeNoTop.bound.toFixed(1) }} °C per
+        decade is possible (95 %, t distribution). The genomic data partly
         overlap the data such polymer relations were fitted on (Schildkraut
         &amp; Lifson's series among them), so this is a consistency check
         against real genomes rather than a fully independent test. Several
@@ -2404,13 +2399,13 @@
         {{
           MEASURED_TM_BENCHMARK.split.independent.santalucia1998.mae.toFixed(1)
         }}
-        °C). For a sequence outside the training data, treat a predicted Tm as
-        uncertain by about ±{{
-          Math.ceil(
-            MEASURED_TM_BENCHMARK.split.independent.owczarzy2008.mae * 2,
-          ) / 2
+        °C). For a sequence outside the training data, expect a typical (mean
+        absolute) error of about
+        {{
+          MEASURED_TM_BENCHMARK.split.independent.owczarzy2008.mae.toFixed(1)
         }}
-        °C. Much of this data helped derive the model:
+        °C in predicted Tm, with larger misses for some. Much of this data
+        helped derive the model:
         {{ MEASURED_TM_BENCHMARK.owczarzyDesign.measurements }} of the
         {{ MEASURED_TM_BENCHMARK.n }} measurements are the Owczarzy et al.
         (2004) design ({{ MEASURED_TM_BENCHMARK.owczarzyDesign.sequences }}

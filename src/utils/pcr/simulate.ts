@@ -134,6 +134,11 @@ export interface SimulationInput {
   mgMm: number;
   monovalentMm: number;
   polymeraseId: string;
+  /**
+   * Real-time run: a target that never reaches the detection threshold (no
+   * Cq) counts as a poor outcome even when it would be visible on a gel
+   */
+  realTime?: boolean;
   /** Hot-start formulation; defaults to the enzyme preset */
   hotStart?: boolean;
   units: number;
@@ -205,6 +210,8 @@ export interface ProductRow {
   id: string;
   kind: AmpliconSpec["kind"];
   length: number;
+  /** Primers that make it (indices into the primer list) */
+  primers?: [number, number];
   label: string;
   detail: string;
   /** Template record this product comes from (mixtures) */
@@ -772,6 +779,7 @@ export function simulate(input: SimulationInput): SimulationResult {
       id: a.id,
       kind: a.kind,
       length: a.length,
+      primers: [a.primerA, a.primerB] as [number, number],
       label,
       detail,
       copies: res.copies,
@@ -1084,6 +1092,7 @@ function outcomeWarnings(
     multiplex ? pairNames : null,
     templateCopies,
     input.volumeUl,
+    !!input.realTime,
   );
 }
 
@@ -1093,13 +1102,17 @@ const fmtNg = (m: number) =>
 /**
  * Reconcile the mechanism warnings (topic set) with the simulated outcome of
  * each primer pair's target.
- * - Good outcome (visible on a gel and over the detection threshold): no
- *   errors; mild mechanisms (< 30 % per-cycle loss) drop to info.
- * - Poor outcome: if a primer dimer or off-target product outweighs the
- *   target tenfold, that competition is named as the cause; otherwise only
- *   the dominant mechanism (largest per-cycle loss; mechanisms acting only on
- *   the first copies count less unless they block priming outright) is
- *   escalated and gets the outcome, the rest are left as secondary.
+ * - Good outcome (visible on a gel, and with a Cq in a real-time run): no
+ *   errors; mild (< 30 % per-cycle loss) notes drop to info.
+ * - Poor outcome: the dominant mechanism (largest per-cycle loss; early-only
+ *   mechanisms count less unless they block priming) is escalated and gets
+ *   the outcome. Competition is named instead only when a dimer or
+ *   off-target product made by this pair's own primers outweighs the target
+ *   tenfold and no mechanism explains the loss on its own (impact < 0.2,
+ *   since a per-cycle loss compounds over the run); a
+ *   large rival is otherwise mentioned as contributing.
+ * - Reaction-wide notes (inhibitor, Mg2+) get one combined outcome sentence
+ *   naming each affected pair.
  * - Borderline mechanisms (within the model's stated uncertainty) stay warn.
  */
 function reconcileWarnings(
@@ -1109,22 +1122,31 @@ function reconcileWarnings(
   pairNames: string[] | null,
   templateCopies: number,
   volumeUl: number,
+  realTime: boolean,
 ) {
-  intendedPairs.forEach((_, k) => {
+  if (templateCopies <= 0) return;
+  const impact = (w: Warning) => {
+    const l = w.loss ?? 0;
+    return w.early && l < 0.95 ? 0.3 * l : l;
+  };
+  const shared = new Map<Warning, string[]>(); // reaction-wide → outcomes
+  const sharedGood = new Map<Warning, boolean>();
+  intendedPairs.forEach(([a, b], k) => {
     const target = rows
       .filter((x) => x.kind === "target" && (x.pair ?? 0) === k)
-      .sort((a, b) => b.massNg - a.massNg)[0];
-    if (!target || templateCopies <= 0) return;
+      .sort((x, y) => y.massNg - x.massNg)[0];
+    if (!target) return;
     const pre = pairNames ? `${pairNames[k]}: ` : "";
     const m = target.massNg;
     const failed = m < 1;
-    const detected = m / volumeUl >= THRESHOLD_NG_UL;
-    const poor = failed || m < GEL_VISIBLE_NG || !detected;
-    const mine = warnings.filter(
-      (w) => w.topic && (w.pair == null || w.pair === k),
-    );
+    const noCq = realTime && m / volumeUl < THRESHOLD_NG_UL;
+    const poor = failed || m < GEL_VISIBLE_NG || noCq;
+    const own = warnings.filter((w) => w.topic && w.pair === k);
+    const wide = warnings.filter((w) => w.topic && w.pair == null);
+    for (const w of wide)
+      sharedGood.set(w, (sharedGood.get(w) ?? true) && !poor);
     if (!poor) {
-      for (const w of mine) {
+      for (const w of own) {
         if (w.level === "error") {
           w.level = "warn";
           w.text += ` In this run the target reaches ${fmtNg(m)} ng, so the cost is a later Ct and less product, not a failure.`;
@@ -1132,33 +1154,59 @@ function reconcileWarnings(
       }
       return;
     }
-    const outcome = `In this run the target reaches ${fmtNg(m)} ng${detected ? "" : " and does not reach the detection threshold"}.`;
+    const result = `the target reaches ${fmtNg(m)} ng${noCq ? " and would give no Cq" : ""}`;
     const rival = rows
-      .filter((x) => x.kind !== "target")
-      .sort((a, b) => b.massNg - a.massNg)[0];
-    if (rival && rival.massNg > 10 * Math.max(m, 0.01)) {
+      .filter(
+        (x) =>
+          x.kind !== "target" &&
+          x.primers &&
+          x.primers.every((i) => i === a || i === b),
+      )
+      .sort((x, y) => y.massNg - x.massNg)[0];
+    const bigRival = rival && rival.massNg > 10 * Math.max(m, 0.01);
+    const rivalName = rival
+      ? rival.kind === "primer-dimer"
+        ? "primer dimer"
+        : `${rival.length} bp off-target product`
+      : "";
+    const dominant = [...own, ...wide].sort((x, y) => impact(y) - impact(x))[0];
+    // a per-cycle loss compounds: 20 % over 30 cycles is a ~25-fold
+    // shortfall, enough to explain a failure without the competitor
+    if (bigRival && (!dominant || impact(dominant) < 0.2)) {
       warnings.push({
         level: failed ? "error" : "warn",
-        text: `${pre}The ${rival.kind === "primer-dimer" ? "primer dimer" : `${rival.length} bp off-target product`} (${fmtNg(rival.massNg)} ng) outcompetes the target for primers and polymerase. ${outcome}`,
+        text: `${pre}The ${rivalName} (${fmtNg(rival!.massNg)} ng) outcompetes the target for primers and polymerase. In this run ${result}.`,
       });
-      for (const w of mine) if (w.level === "error") w.level = "warn";
+      for (const w of own) if (w.level === "error") w.level = "warn";
       return;
     }
-    const impact = (w: Warning) => {
-      const l = w.loss ?? 0;
-      return w.early && l < 0.95 ? 0.3 * l : l;
-    };
-    const dominant = [...mine].sort((a, b) => impact(b) - impact(a))[0];
     if (!dominant || impact(dominant) < 0.05) return;
-    for (const w of mine) {
-      if (w === dominant) {
-        w.level = w.borderline ? "warn" : failed ? "error" : "warn";
-        w.text += ` ${outcome}${w.borderline ? " That is the model's central estimate." : ""}`;
-      } else if (w.level === "error" && impact(w) < impact(dominant)) {
-        w.level = "warn";
-      }
+    const extra = bigRival
+      ? ` The ${rivalName} (${fmtNg(rival!.massNg)} ng) also competes.`
+      : "";
+    if (dominant.pair == null) {
+      const list = shared.get(dominant) ?? [];
+      list.push(`${pre}${result}${failed ? " (failed)" : ""}`);
+      shared.set(dominant, list);
+    } else {
+      dominant.level = dominant.borderline ? "warn" : failed ? "error" : "warn";
+      dominant.text += ` In this run ${result}.${dominant.borderline ? " That is the model's central estimate." : ""}${extra}`;
     }
+    for (const w of own)
+      if (w !== dominant && w.level === "error" && impact(w) < impact(dominant))
+        w.level = "warn";
   });
+  for (const [w, list] of shared) {
+    const anyFailed = list.some((x) => x.endsWith("(failed)"));
+    w.level = w.borderline ? "warn" : anyFailed ? "error" : "warn";
+    w.text += ` In this run ${list.map((x) => x.replace(/ \(failed\)$/, "")).join("; ")}.`;
+  }
+  // reaction-wide notes when every pair did well
+  for (const [w, good] of sharedGood)
+    if (good && !shared.has(w)) {
+      if (w.level === "error") w.level = "warn";
+      else if (w.level === "warn" && (w.loss ?? 1) < 0.3) w.level = "info";
+    }
 }
 
 function targetWarnings(
