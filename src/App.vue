@@ -2437,7 +2437,6 @@
     </article>
   </section>
 
-  <ContactPanel />
 </template>
 
 <script setup lang="ts">
@@ -2508,9 +2507,20 @@ useSeoMeta({
   description: pcrDescription,
   ogTitle: `PCR simulator · ${site.meta.name}`,
   ogDescription: pcrDescription,
-  robots: "noindex, nofollow",
 });
 useHead({ titleTemplate: null });
+useSchemaOrg([
+  {
+    "@type": "SoftwareApplication",
+    name: "PCR simulator",
+    applicationCategory: "EducationalApplication",
+    operatingSystem: "Any (runs in a web browser)",
+    offers: { "@type": "Offer", price: 0, priceCurrency: "EUR" },
+    author: { "@type": "Person", name: "Martin Sivák" },
+    url: "https://martin-sivak.com/tools/pcr",
+    description: pcrDescription,
+  },
+]);
 // link previews (LinkedIn etc.) need an image; same template as the site
 defineOgImage("MyOGImage", {
   headline: "Tools",
