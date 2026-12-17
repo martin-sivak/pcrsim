@@ -27,7 +27,7 @@
       class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]"
     >
       <!-- ===================== Inputs ===================== -->
-      <form class="flex min-w-0 flex-col gap-6" @submit.prevent>
+      <form id="inputs" class="flex min-w-0 flex-col gap-6" @submit.prevent>
         <div class="glass card">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="panel-h">Mode</h2>
@@ -567,11 +567,21 @@
             </label>
           </div>
         </div>
+        <a href="#result" class="lnk text-body self-start text-[15px] lg:hidden"
+          >Back to the result ↑</a
+        >
       </form>
 
       <!-- ===================== Results ===================== -->
       <!-- Below lg the result comes first: the example is loaded, so there is one to read -->
-      <div class="flex min-w-0 flex-col gap-6 max-lg:order-first" aria-live="polite">
+      <div
+        id="result"
+        class="flex min-w-0 flex-col gap-6 max-lg:order-first"
+        aria-live="polite"
+      >
+        <a href="#inputs" class="lnk text-body self-start text-[15px] lg:hidden"
+          >Adjust the inputs ↓</a
+        >
         <div v-if="result.errors.length" class="glass card">
           <h2 class="panel-h">Check the inputs</h2>
           <ul class="m-0 flex list-none flex-col gap-2 p-0">

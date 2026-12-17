@@ -7,6 +7,7 @@ import { site } from "../../data/site";
 import { dilutionFigure } from "../../scripts/figures/pcrDilution";
 import {
   DILUTION_BENCHMARK,
+  LOW_COPY_BENCHMARK,
   MEASURED_TM_BENCHMARK,
 } from "../../utils/pcr/benchmarks";
 
@@ -39,10 +40,13 @@ describe("home-page simulator claims", () => {
     expect(facts).toContain(`${m.split.independent.n} held out`);
   });
 
-  it("names each published dilution series it is benchmarked on", () => {
+  it("names each published qPCR dataset it is benchmarked on", () => {
     expect(DILUTION_BENCHMARK.length).toBe(4);
     for (const name of ["Guescini", "Rutledge", "Boggy", "Lievens"])
       expect(facts).toContain(name);
+    // low-copy replicate noise (LOW_COPY_BENCHMARK)
+    expect(LOW_COPY_BENCHMARK.length).toBeGreaterThan(0);
+    expect(facts).toContain("Ruijter 2013");
   });
 
   it("states the dilution verdict the simulator page derives", () => {
