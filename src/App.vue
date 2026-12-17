@@ -1,14 +1,14 @@
 <template>
   <section
     aria-labelledby="pcr-h"
-    class="pcr site-wrap flex flex-col gap-10 pt-[clamp(56px,8vw,112px)]"
+    class="pcr site-wrap flex flex-col gap-10 pt-[clamp(56px,8vw,112px)] pb-[clamp(72px,8vw,96px)]"
   >
     <div class="section-head">
-      <span class="label">Tools — PCR</span>
+      <span class="label">Simulator</span>
       <div class="head-main flex flex-col gap-4">
         <h1
           id="pcr-h"
-          class="m-0 text-[clamp(36px,4.6vw,64px)] leading-[1.04] font-medium tracking-[-0.035em] text-balance"
+          class="display"
         >
           PCR simulator
         </h1>
@@ -570,7 +570,8 @@
       </form>
 
       <!-- ===================== Results ===================== -->
-      <div class="flex min-w-0 flex-col gap-6" aria-live="polite">
+      <!-- Below lg the result comes first: the example is loaded, so there is one to read -->
+      <div class="flex min-w-0 flex-col gap-6 max-lg:order-first" aria-live="polite">
         <div v-if="result.errors.length" class="glass card">
           <h2 class="panel-h">Check the inputs</h2>
           <ul class="m-0 flex list-none flex-col gap-2 p-0">
@@ -1261,8 +1262,8 @@
     </div>
 
     <!-- ===================== How the model works ===================== -->
-    <article id="how" class="glass card how">
-      <h2 class="panel-h text-[22px]">How the model works</h2>
+    <article id="how" class="how flex flex-col border-line mt-8 border-t pt-16">
+      <h2 class="h2">How the model works</h2>
       <p>
         Each step is a published model where one exists and a labelled
         assumption where it does not. Assumed constants are marked
@@ -3548,7 +3549,7 @@ const dg = (v?: number) => (v == null ? "none" : v >= 0 ? "> 0" : v.toFixed(1));
   flex-direction: column;
   gap: 8px;
   padding: 10px;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid var(--line);
 }
 
@@ -3614,7 +3615,7 @@ select.mini {
   width: auto;
   padding: 4px 8px;
   font-size: 13px;
-  border-radius: 999px;
+  border-radius: 8px;
 }
 input[type="checkbox"] {
   accent-color: var(--accent);
@@ -3642,16 +3643,16 @@ input[type="checkbox"] {
   font: inherit;
   font-family: var(--font-mono);
   font-size: 12px;
-  padding: 6px 12px;
-  border-radius: 999px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
   border: 1px solid var(--line);
-  background: var(--chip);
+  background: transparent;
   color: var(--ink);
   cursor: pointer;
 }
 .chip-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--line-strong);
 }
 
 .note {
@@ -3687,6 +3688,12 @@ input[type="checkbox"] {
 .table-wrap {
   overflow-x: auto;
   margin: 0 -4px;
+}
+/* A table cut off by the column fades at the edge, so the scroll is visible */
+@media (max-width: 1023px) {
+  .table-wrap {
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
 }
 table {
   width: 100%;
@@ -3765,7 +3772,7 @@ pre.wrap {
 .toggle-group {
   display: inline-flex;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 8px;
   padding: 2px;
 }
 .toggle-group button {
@@ -3773,25 +3780,27 @@ pre.wrap {
   font-family: var(--font-mono);
   font-size: 12px;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 0;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
 }
 .toggle-group button[aria-pressed="true"] {
-  background: var(--chip-on);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
   color: var(--ink);
 }
 
 .how {
   gap: 12px;
 }
-/* box spans the full content width; running text keeps one readable measure */
+/* tables span the full width; running text keeps one readable measure */
 .how > p,
 .how > ul,
-.how > h3 {
-  max-width: 980px;
+.how > h3,
+.how > h2 {
+  max-width: 68ch;
 }
 .how h3 {
   margin: 14px 0 0;

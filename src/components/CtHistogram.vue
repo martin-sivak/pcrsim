@@ -200,6 +200,6 @@ const ariaLabel = computed(
   gap: 2px;
   padding: 8px 10px;
   border-radius: 10px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--line);
 }
 </style>

@@ -376,7 +376,7 @@ function fmt(v: number) {
   min-width: 170px;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--line);
   box-shadow: 0 8px 24px -10px var(--shadow);
   display: flex;
   flex-direction: column;
