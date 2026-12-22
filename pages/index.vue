@@ -1394,24 +1394,32 @@
         anchored segment's Tm, and the product carries the tails. Each candidate
         site is scored as a duplex with the same 2004 mismatch,
         terminal-mismatch and dangling-end parameters. A mismatch's effect on
-        extension depends on its distance from the 3' end (×0.06 at the terminal
-        base, ×0.25 one base in, ×0.5 two in, ×0.75 three or four in), a coarse
-        summary of
+        extension depends on its distance d from the 3' end: it multiplies the
+        chance of extension by 2^−(A·e^(−d/λ)), with A =
+        {{ MISMATCH_FIT.used.a }} and λ = {{ MISMATCH_FIT.used.lambda }} fitted
+        to the single-mismatch delays of
         <a
+          href="https://doi.org/10.1373/clinchem.2013.203653"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Lefever et al. (2013)</a
+        >
+        (×{{ (2 ** -MISMATCH_FIT.used.a).toFixed(3) }} at the terminal base,
+        ×{{
+          (
+            2 ** -(MISMATCH_FIT.used.a * Math.exp(-4 / MISMATCH_FIT.used.lambda))
+          ).toFixed(2)
+        }}
+        four bases in; see the validation below). Mismatch type and
+        master mix also matter
+        (<a
           href="https://doi.org/10.1093/nar/18.4.999"
           class="cite"
           target="_blank"
           rel="noopener"
-          >Kwok et al. (1990)</a
-        >
-        and
-        <a
-          href="https://doi.org/10.2353/jmoldx.2010.090035"
-          class="cite"
-          target="_blank"
-          rel="noopener"
-          >Stadhouders et al. (2010)</a
-        >; the mismatch type is ignored here. Every forward-facing site paired
+          >Kwok et al. 1990</a
+        >) and are ignored here. Every forward-facing site paired
         with every downstream reverse-facing site within 15 kb is a candidate
         product, including single-primer products. If an intended pair has no
         exact product (a variant strain or allele), its most extendable
