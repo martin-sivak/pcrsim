@@ -248,7 +248,11 @@ export const LOW_COPY_BENCHMARK = [
  * phase ("single-curve efficiency", idealMae), E = 1 and E = 0.9. looMae is a
  * leave-one-out standard curve fitted to all other dilutions (a reference: it
  * sees far more data, though a fixed E = 0.9 matches it on these assays). MAE in cycles; modelMissed = dilutions the model never
- * brought over the threshold (excluded from modelMae).
+ * brought over the threshold (excluded from modelMae). mak2Mae: MAK2 (Boggy &
+ * Woolf 2010), a published single-curve mechanistic model, fitted to the
+ * same top curve: the same-information peer. The model's competition scale
+ * was set by leave-one-dataset-out over these four datasets
+ * (COMPETITION_CALIBRATION).
  */
 export const DILUTION_BENCHMARK = [
   {
@@ -257,13 +261,15 @@ export const DILUTION_BENCHMARK = [
     doi: "10.1186/1471-2105-9-326",
     dilutions: 7,
     factor: 10,
-    modelMae: 1.092,
+    modelMae: 0.549,
     idealMae: 0.764,
     modelMissed: 0,
     e100Mae: 0.876,
     e90Mae: 0.065,
     looMae: 0.048,
-    shapeRmsePct: 7.1,
+    shapeRmsePct: 6.7,
+    mak2Mae: 0.941,
+    mak2Missed: 0,
   },
   {
     dataset: "rutledge",
@@ -271,13 +277,15 @@ export const DILUTION_BENCHMARK = [
     doi: "10.1093/nar/gnh177",
     dilutions: 6,
     factor: 10,
-    modelMae: 1.082,
+    modelMae: 0.214,
     idealMae: 1.535,
     modelMissed: 0,
     e100Mae: 0.969,
     e90Mae: 0.181,
     looMae: 0.181,
-    shapeRmsePct: 9.7,
+    shapeRmsePct: 8.7,
+    mak2Mae: 1.028,
+    mak2Missed: 0,
   },
   {
     dataset: "boggy",
@@ -285,13 +293,15 @@ export const DILUTION_BENCHMARK = [
     doi: "10.1371/journal.pone.0012355",
     dilutions: 6,
     factor: 10,
-    modelMae: 0.837,
+    modelMae: 0.713,
     idealMae: 0.51,
     modelMissed: 0,
     e100Mae: 0.701,
     e90Mae: 0.224,
     looMae: 0.332,
-    shapeRmsePct: 16.3,
+    shapeRmsePct: 17.3,
+    mak2Mae: 0.857,
+    mak2Missed: 0,
   },
   {
     dataset: "lievens1",
@@ -299,15 +309,37 @@ export const DILUTION_BENCHMARK = [
     doi: "10.1093/nar/gkr775",
     dilutions: 5,
     factor: 5,
-    modelMae: 0.344,
+    modelMae: 0.287,
     idealMae: 2.646,
     modelMissed: 0,
     e100Mae: 0.392,
     e90Mae: 0.287,
     looMae: 0.363,
-    shapeRmsePct: 4.1,
+    shapeRmsePct: 4.4,
+    mak2Mae: 0.409,
+    mak2Missed: 0,
   },
 ];
+
+/**
+ * Calibration of COMPETITION_SCALE (kinetics.ts), the strength of product
+ * re-annealing in f_comp. Each value of the grid is run through the whole
+ * dilution benchmark; leave-one-dataset-out picks, for each dataset, the
+ * value with the lowest mean modelMae on the other three, and reports the
+ * held-out dataset's error at that value. Every fold picked 0.5, the value
+ * the model uses. meanByScale: mean modelMae over the four datasets.
+ * Recomputed by the opt-in calibration test (BENCH_CALIBRATION=1).
+ */
+export const COMPETITION_CALIBRATION = {
+  grid: [1, 0.5, 0.3, 0.2, 0.1, 0.05, 0.02, 0],
+  meanByScale: [0.839, 0.441, 0.516, 0.548, 0.577, 0.565, 0.536, 0.506],
+  folds: [
+    { heldOut: "guescini1", chosen: 0.5, heldOutMae: 0.549 },
+    { heldOut: "rutledge", chosen: 0.5, heldOutMae: 0.214 },
+    { heldOut: "boggy", chosen: 0.5, heldOutMae: 0.713 },
+    { heldOut: "lievens1", chosen: 0.5, heldOutMae: 0.287 },
+  ],
+};
 
 /**
  * Primer Tm vs measured melting temperatures: 443 UV-melting measurements
@@ -817,4 +849,4 @@ export const INHIBITOR_SHIFTS = [
  * qPCR preset (20 µL, 0.3 µM primers, 0.5 U Taq) at 3 mM Mg2+.
  * Recomputed by tests/pcr/kinetics.test.ts.
  */
-export const DIMER_NTC = { cold: 25.24, hotStart: 31.14 };
+export const DIMER_NTC = { cold: 25.19, hotStart: 31.03 };

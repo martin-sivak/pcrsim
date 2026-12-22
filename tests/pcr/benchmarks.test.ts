@@ -129,7 +129,9 @@ describe("published validation numbers", async () => {
       expect(Math.abs(live.e90Mae - row.e90Mae)).toBeLessThan(0.002);
       expect(Math.abs(live.looMae - row.looMae)).toBeLessThan(0.002);
       expect(Math.abs(live.shapeRmsePct - row.shapeRmsePct)).toBeLessThan(0.06);
-    }, 60000);
+      expect(Math.abs(live.mak2Mae - row.mak2Mae)).toBeLessThan(0.002);
+      expect(live.mak2Missed).toBe(row.mak2Missed);
+    }, 120000);
 
   it("long-DNA melting vs Marmur & Doty", () => {
     const rnd = (n: number, seed: number, gc: number) => {
@@ -406,3 +408,40 @@ describe("genome melting code path at build time", () => {
     }
   });
 });
+
+// Opt-in (BENCH_CALIBRATION=1, a few minutes): the competition-scale grid
+// and leave-one-dataset-out folds behind COMPETITION_CALIBRATION.
+describe.runIf(process.env.BENCH_CALIBRATION)(
+  "competition-scale calibration",
+  async () => {
+    const { COMPETITION_CALIBRATION: C } = await import(
+      "../../utils/pcr/benchmarks"
+    );
+    const { COMPETITION_SCALE } = await import("../../utils/pcr/kinetics");
+    const { dilutionBenchmark, DILUTION_DATASETS } = await import(
+      "./qpcrBench"
+    );
+    it("grid, folds and the model's value agree", () => {
+      const mae = C.grid.map((k) =>
+        DILUTION_DATASETS.map((d) => dilutionBenchmark(d, k).modelMae),
+      );
+      C.grid.forEach((_, g) => {
+        const m = mae[g]!.reduce((a, b) => a + b, 0) / mae[g]!.length;
+        expect(Math.abs(m - C.meanByScale[g]!)).toBeLessThan(0.002);
+      });
+      C.folds.forEach((f, h) => {
+        let best = 0;
+        let bestV = Infinity;
+        C.grid.forEach((_, g) => {
+          const v =
+            mae[g]!.filter((_, d) => d !== h).reduce((a, b) => a + b, 0) / 3;
+          if (v < bestV) [best, bestV] = [g, v];
+        });
+        expect(DILUTION_DATASETS[h]).toBe(f.heldOut);
+        expect(C.grid[best]).toBe(f.chosen);
+        expect(Math.abs(mae[best]![h]! - f.heldOutMae)).toBeLessThan(0.002);
+      });
+      expect(C.folds.every((f) => f.chosen === COMPETITION_SCALE)).toBe(true);
+    }, 1200000);
+  },
+);

@@ -2047,7 +2047,20 @@
         (input copies, polymerase capacity, intrinsic efficiency and the
         fluorescence scale) are fitted to the most concentrated dilution only.
         The Cq of every other dilution is then predicted from the dilution
-        factor. Baselines extrapolate from the same top Cq,
+        factor. The model's one free global constant, the strength of product
+        re-annealing, was set by leave-one-dataset-out: for each series, the
+        value that did best on the other three was chosen, and every fold chose
+        the same value ({{ COMPETITION_CALIBRATION.folds[0].chosen }}), so the
+        model column is a held-out prediction. MAK2
+        (<a
+          href="https://doi.org/10.1371/journal.pone.0012355"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Boggy &amp; Woolf 2010</a
+        >), a published single-curve mechanistic model, is fitted to the same
+        top curve and run at each lower input: it gets exactly the information
+        the model gets. Baselines extrapolate from the same top Cq,
         <code>Cq<sub>top</sub> + i·log(d)/log(1+E)</code>, with E taken from the
         top curve's log-linear phase (single-curve efficiency), or simply
         assumed to be 100 % or 90 %. A leave-one-out standard curve, fitted to
@@ -2064,6 +2077,7 @@
               <th scope="col">Dataset</th>
               <th scope="col">Dilutions</th>
               <th scope="col">Model</th>
+              <th scope="col">MAK2</th>
               <th scope="col">Single-curve E</th>
               <th scope="col">E = 100 %</th>
               <th scope="col">E = 90 %</th>
@@ -2084,6 +2098,7 @@
               </th>
               <td>{{ r.dilutions }} × {{ r.factor }}-fold</td>
               <td>{{ r.modelMae.toFixed(2) }}</td>
+              <td>{{ r.mak2Mae.toFixed(2) }}</td>
               <td>{{ r.idealMae.toFixed(2) }}</td>
               <td>{{ r.e100Mae.toFixed(2) }}</td>
               <td>{{ r.e90Mae.toFixed(2) }}</td>
@@ -2095,26 +2110,25 @@
       </div>
       <p>
         The model averages {{ dilutionMeans.model.toFixed(2) }} cycles of error,
-        against {{ dilutionMeans.ideal.toFixed(2) }} for the single-curve
-        efficiency, {{ dilutionMeans.e100.toFixed(2) }} for assuming perfect
-        doubling and {{ dilutionMeans.e90.toFixed(2) }} for assuming 90 %. It
-        beats perfect doubling on {{ dilutionMeans.winsE100 }} of
-        {{ DILUTION_BENCHMARK.length }} series and a fixed 90 % on
-        {{ dilutionMeans.winsE90 }}. A single curve's shape does not pin down
-        the efficiency well enough to extrapolate across dilutions: use the
-        model to explore how conditions change a reaction, not to quantify. Each
-        series mean rests on only
+        against {{ dilutionMeans.mak2.toFixed(2) }} for MAK2,
+        {{ dilutionMeans.ideal.toFixed(2) }} for the single-curve efficiency,
+        {{ dilutionMeans.e100.toFixed(2) }} for assuming perfect doubling and
+        {{ dilutionMeans.e90.toFixed(2) }} for assuming 90 %. Among methods that
+        see only the top curve it is the most accurate, beating MAK2 on
+        {{ dilutionMeans.winsMak2 }} of {{ DILUTION_BENCHMARK.length }} series.
+        It does not replace a standard curve: a fixed 90 % beats it on
+        {{ DILUTION_BENCHMARK.length - dilutionMeans.winsE90 }} of
+        {{ DILUTION_BENCHMARK.length }} series, because these assays happen to
+        run near 90 %, and a fixed efficiency is only right when it happens to
+        be. Each series mean rests on only
         {{ Math.min(...DILUTION_BENCHMARK.map((r) => r.dilutions - 1)) }}–{{
           Math.max(...DILUTION_BENCHMARK.map((r) => r.dilutions - 1))
         }}
         predicted dilutions, and there are four series, so differences of a few
-        tenths of a cycle between columns are not meaningful. On that scale the
-        model is no better than assuming perfect doubling (a gap of
-        {{ (dilutionMeans.model - dilutionMeans.e100).toFixed(2) }} cycles) and
-        clearly worse than assuming 90 %. A fixed efficiency only works when it
-        happens to be right; when the efficiency is unknown, quantification
-        needs a real standard curve, which the last column shows is accurate to
-        a few tenths of a cycle.
+        tenths of a cycle between columns are not meaningful. Use the model to
+        explore how conditions change a reaction; when the efficiency is
+        unknown, quantification needs a real standard curve, which the last
+        column shows is accurate to a few tenths of a cycle.
         <a
           href="https://doi.org/10.1186/1471-2105-9-95"
           class="cite"
@@ -2475,6 +2489,7 @@ import {
   DIMER_END_RULE,
   HAIRPIN_DETECTION,
   DILUTION_BENCHMARK,
+  COMPETITION_CALIBRATION,
   LOW_COPY_BENCHMARK,
   GENOME_TM_BENCHMARK,
   GENOME_TM_NOTES,
@@ -2497,6 +2512,10 @@ const dilutionMeans = {
   e90:
     DILUTION_BENCHMARK.reduce((s, r) => s + r.e90Mae, 0) /
     DILUTION_BENCHMARK.length,
+  mak2:
+    DILUTION_BENCHMARK.reduce((s, r) => s + r.mak2Mae, 0) /
+    DILUTION_BENCHMARK.length,
+  winsMak2: DILUTION_BENCHMARK.filter((r) => r.modelMae < r.mak2Mae).length,
   winsE100: DILUTION_BENCHMARK.filter((r) => r.modelMae < r.e100Mae).length,
   winsE90: DILUTION_BENCHMARK.filter((r) => r.modelMae < r.e90Mae).length,
 };

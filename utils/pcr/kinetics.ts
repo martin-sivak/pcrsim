@@ -41,6 +41,8 @@
 // - f_comp: competition between primer and complementary product strand for
 //   the same site, with second-order rate constants from Wetmur & Davidson
 //   (1968) J Mol Biol 31:349, k ∝ √L per strand.
+//   The product term is scaled by COMPETITION_SCALE = 0.5, set by
+//   leave-one-dataset-out on four published dilution series (benchmarks.ts).
 // - f_cap: polymerase capacity. One unit incorporates 10 nmol dNTP in 30 min
 //   at 74 °C (the standard unit definition); we ASSUME the same turnover in a
 //   PCR. Capacity falls with heat inactivation, with polymerase bound to
@@ -204,6 +206,11 @@ export interface Reaction {
    * benchmarks against published curves). Default 1.
    */
   efficiencyScale?: number;
+  /**
+   * Calibration only: overrides COMPETITION_SCALE (product-strand
+   * competition strength) for the benchmarks. Default COMPETITION_SCALE.
+   */
+  competitionScale?: number;
 }
 
 /** One way a strand can be primed: a duplex and a 3'-mismatch factor */
@@ -334,6 +341,12 @@ const MG_REF_MM = 0.7; // free Mg at 1.5 mM Mg, 0.8 mM dNTP
 export const UNIT_NT_PER_S = (10e-9 * AVOGADRO) / 1800; // unit definition
 export const INHIBITION_NG_UL = 20; // ASSUMED
 export const DIMER_EPS = 1e-9; // ASSUMED
+/**
+ * Strength of product re-annealing relative to the Wetmur–Davidson rate
+ * ratio in f_comp. 1 = the raw ratio. Set by the dilution benchmark
+ * (tests/pcr/qpcrBench.ts, leave-one-dataset-out); see benchmarks.ts.
+ */
+export const COMPETITION_SCALE = 0.5;
 export const DIMER_SETUP_EPS = 1e-8; // ASSUMED
 /** SYBR-style detection threshold, ng/µL dsDNA (ASSUMED; instrument-specific) */
 export const THRESHOLD_NG_UL = 1;
@@ -662,7 +675,10 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
       const fExtB = ext(a.pauseB);
       if (c === 1) completion0[i] = (fExtA + fExtB) / 2;
       // Complementary strand concentration competes with primers
-      const compl = toM(strands[i]! / 2) * hybridRate(a.length);
+      const compl =
+        toM(strands[i]! / 2) *
+        hybridRate(a.length) *
+        (rx.competitionScale ?? COMPETITION_SCALE);
       const fComp = (primerIdx: number) => {
         const P =
           toM(primers[primerIdx]!) *

@@ -332,10 +332,19 @@ export interface DilutionRow {
   looMae: number;
   /** RMS deviation of predicted curves from observed, % of plateau */
   shapeRmsePct: number;
+  /**
+   * MAK2 (Boggy & Woolf 2010), the published single-curve mechanistic
+   * model, fitted to the same top curve and run at D0/d^i: the
+   * same-information peer of the model.
+   */
+  mak2Mae: number;
+  /** Dilutions MAK2 never brought over the threshold */
+  mak2Missed: number;
 }
 
 export function dilutionBenchmark(
   name: keyof typeof data.datasets,
+  competitionScale?: number,
 ): DilutionRow {
   const ds = data.datasets[name];
   const groups = orderedGroups(ds);
@@ -349,7 +358,14 @@ export function dilutionBenchmark(
     ),
   );
   const plateau = Math.max(...obs[0]!);
-  const base = scaffold(ds.cycles.length);
+  const base0 = scaffold(ds.cycles.length);
+  const base: KineticsInput =
+    competitionScale == null
+      ? base0
+      : {
+          ...base0,
+          reaction: { ...base0.reaction, competitionScale },
+        };
   const top = obs[0]!;
   const topPlateau = Math.max(...top);
 
@@ -379,7 +395,19 @@ export function dilutionBenchmark(
     const l = lin + logr;
     return Number.isFinite(l) ? l : 1e30;
   };
-  const best = nelderMead(loss, [4, 0, 1], [1, 0.5, 0.05], 300);
+  // multi-start: the surface has shallow local minima along the
+  // capacity–efficiency ridge
+  let best = nelderMead(loss, [4, 0, 1], [1, 0.5, 0.05], 300);
+  for (const x0 of [
+    [6, 1, 0.9],
+    [8, 2, 0.95],
+    [3, -1, 0.85],
+    [7, 0.5, 1],
+  ]) {
+    const x = nelderMead(loss, x0, [1, 0.5, 0.05], 300);
+    if (loss(x) < loss(best)) best = x;
+  }
+  best = nelderMead(loss, best, [0.2, 0.1, 0.01], 200);
   const [lg, lc, e] = best as [number, number, number];
   const s = scaleFor(modelCurve(base, 10 ** lg, 10 ** lc, e));
 
@@ -390,6 +418,9 @@ export function dilutionBenchmark(
   const errE100: number[] = [];
   const errE90: number[] = [];
   const errLoo: number[] = [];
+  const errMak2: number[] = [];
+  let mak2Missed = 0;
+  const mak = fitMak2(top, d);
   let missed = 0;
   let sq = 0;
   let n = 0;
@@ -418,6 +449,12 @@ export function dilutionBenchmark(
       js.reduce((t, j) => t + (j - mj) * (obsCq[j]! - mc), 0) /
       js.reduce((t, j) => t + (j - mj) ** 2, 0);
     errLoo.push(Math.abs(mc + b * (i - mj) - obsCq[i]!));
+    const cqMak = thresholdCycle(
+      mak2Curve(mak.d0 / d ** i, mak.k, top.length),
+      thr,
+    );
+    if (cqMak != null) errMak2.push(Math.abs(cqMak - obsCq[i]!));
+    else mak2Missed++;
   });
   return {
     dataset: name,
@@ -429,7 +466,51 @@ export function dilutionBenchmark(
     e90Mae: mean(errE90),
     looMae: mean(errLoo),
     shapeRmsePct: 100 * Math.sqrt(sq / n),
+    mak2Mae: errMak2.length ? mean(errMak2) : NaN,
+    mak2Missed,
   };
+}
+
+// ---- MAK2 (Boggy & Woolf 2010 PLoS ONE 5:e12355) ---------------------------------
+// F_n = F_{n-1} + k·ln(1 + F_{n-1}/k), F_0 = D0, in fluorescence units of the
+// baseline-corrected curve. Fitted, as in the original, to the cycles up to
+// the maximum of the first derivative (the end of the exponential phase),
+// with a constant background term; D0 and k on log scales.
+
+export function mak2Curve(d0: number, k: number, n: number, bg = 0): number[] {
+  const out: number[] = [];
+  let f = d0;
+  for (let c = 1; c <= n; c++) {
+    f = f + k * Math.log(1 + f / k);
+    out.push(f + bg);
+  }
+  return out;
+}
+
+export function fitMak2(curve: number[], _d = 10): { d0: number; k: number } {
+  // last cycle used: maximum of the first difference
+  let kmax = 1;
+  for (let c = 1; c < curve.length; c++)
+    if (curve[c]! - curve[c - 1]! > curve[kmax]! - curve[kmax - 1]!) kmax = c;
+  const use = curve.slice(0, kmax + 1);
+  const plateau = Math.max(...curve);
+  const loss = (x: number[]) => {
+    const [ld0, lk, bg] = x as [number, number, number];
+    const m = mak2Curve(10 ** ld0, 10 ** lk, use.length, bg * plateau);
+    let l = 0;
+    m.forEach((v, i) => (l += ((v - use[i]!) / plateau) ** 2));
+    return Number.isFinite(l) ? l : 1e30;
+  };
+  const lk0 = Math.log10(0.1 * plateau);
+  let best = [Math.log10(plateau) - 10, lk0, 0];
+  let bestL = loss(best);
+  // multi-start over D0: the likelihood surface is ridged
+  for (let s = -14; s <= -2; s += 2) {
+    const x = nelderMead(loss, [Math.log10(plateau) + s, lk0, 0], [1, 0.5, 0.01], 600);
+    const l = loss(x);
+    if (l < bestL) [best, bestL] = [x, l];
+  }
+  return { d0: 10 ** best[0]!, k: 10 ** best[1]! };
 }
 
 // batsch4/5 are excluded: their groups do not sort in label order and the
