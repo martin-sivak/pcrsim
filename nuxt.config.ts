@@ -1,4 +1,4 @@
-// PCRsim: static single-page site, prerendered at build time. No cookies,
+// PCRsim: static site (simulator plus documentation pages), prerendered at build time. No cookies,
 // no analytics, no login; every computation runs in the visitor's browser.
 import tailwindcss from "@tailwindcss/vite";
 
@@ -14,7 +14,6 @@ export default defineNuxtConfig({
         { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
         { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
         { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-        { rel: "canonical", href: "https://pcrsim.martin-sivak.com/" },
       ],
     },
   },
@@ -31,6 +30,6 @@ export default defineNuxtConfig({
       { name: "Geist Mono", provider: "google", weights: [400], subsets: ["latin", "latin-ext"] },
     ],
   },
-  nitro: { prerender: { routes: ["/"], crawlLinks: true } },
+  nitro: { prerender: { routes: ["/", "/how-it-works", "/validation"], crawlLinks: true } },
   vite: { plugins: [tailwindcss()] },
 });

@@ -163,7 +163,7 @@ export interface SimulationInput {
  * magnitude is indicative.
  */
 export const INDICATIVE =
-  " The size of this effect rests on an assumed constant (see How it works, sensitivity): read the direction, not the number.";
+  " The size of this effect rests on an assumed constant (see Validation, sensitivity): read the direction, not the number.";
 
 export const DEFAULT_PROTOCOL: Protocol = {
   initialDenatureS: 120,
