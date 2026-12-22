@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .bg { fill: #111314; }
+    .cut { stroke: #111314; }
+    .ink { stroke: #F2F2EE; }
+    .hl { fill: #2FBF85; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #E9ECE8; }
+      .cut { stroke: #E9ECE8; }
+      .ink { stroke: #0D0F10; }
+      .hl { fill: #0A6E55; }
+    }
+  </style>
+  <rect class="bg" width="32" height="32" rx="9" />
+  <!-- M -->
+  <path class="ink" d="M5.5 21V9.5l5.8 6.8 5.8-6.8V21" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- handwritten S: a background-coloured outline cuts it cleanly over the M -->
+  <path class="cut" d="M28.2 10.4C28.4 8.2 24.4 7.4 22.6 9.2 20.6 11.2 23.4 13.2 24.2 15 25.2 17.4 23 20.6 19.4 20.9 17.3 21.1 15.4 20.3 15.1 19 14.9 18.1 15.8 17.6 16.6 18.2" fill="none" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+  <path class="ink" d="M28.2 10.4C28.4 8.2 24.4 7.4 22.6 9.2 20.6 11.2 23.4 13.2 24.2 15 25.2 17.4 23 20.6 19.4 20.9 17.3 21.1 15.4 20.3 15.1 19 14.9 18.1 15.8 17.6 16.6 18.2" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- underline -->
+  <rect class="hl" x="6" y="24.2" width="20" height="2.6" rx="1.3" />
+</svg>

@@ -1,0 +1,25 @@
+/* ==========================================================================
+   martin-sivak.com: motion
+   One reveal per section, once (composables/useReveal.ts). Nothing loops.
+   ========================================================================== */
+
+.reveal {
+  transition:
+    opacity 0.3s cubic-bezier(0.2, 0, 0, 1),
+    transform 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+.reveal.pending {
+  opacity: 0;
+  transform: translateY(8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    transition: none;
+  }
+}
+@media print {
+  .reveal.pending {
+    opacity: 1;
+    transform: none;
+  }
+}

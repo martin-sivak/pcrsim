@@ -10,7 +10,7 @@
           id="pcr-h"
           class="display"
         >
-          PCR simulator
+          PCRsim: a PCR and qPCR simulator
         </h1>
         <p class="text-body m-0 max-w-[680px]">
           Paste a template and a primer pair, set the conditions, and see what
@@ -2451,7 +2451,6 @@
 </template>
 
 <script setup lang="ts">
-import { site } from "~/data/site";
 import { EXAMPLES } from "~/utils/pcr/examples";
 import { POLYMERASES, type Protocol } from "~/utils/pcr/kinetics";
 import { massFromCopies, reverseComplement } from "~/utils/pcr/sequence";
@@ -2514,29 +2513,29 @@ import type { XYSeries } from "~/components/pcr/XYChart.vue";
 const pcrDescription =
   "Simulate a PCR in your browser: primer thermodynamics, every product the primers can make, cycle-by-cycle amplification, qPCR curves and a gel, validated against published data.";
 useSeoMeta({
-  title: `PCR simulator · ${site.meta.name}`,
+  title: "PCRsim · PCR and qPCR simulator",
   description: pcrDescription,
-  ogTitle: `PCR simulator · ${site.meta.name}`,
+  ogTitle: "PCRsim · PCR and qPCR simulator",
   ogDescription: pcrDescription,
 });
-useHead({ titleTemplate: null });
-useSchemaOrg([
-  {
-    "@type": "SoftwareApplication",
-    name: "PCR simulator",
-    applicationCategory: "EducationalApplication",
-    operatingSystem: "Any (runs in a web browser)",
-    offers: { "@type": "Offer", price: 0, priceCurrency: "EUR" },
-    author: { "@type": "Person", name: "Martin Sivák" },
-    url: "https://martin-sivak.com/tools/pcr",
-    description: pcrDescription,
-  },
-]);
-// link previews (LinkedIn etc.) need an image; same template as the site
-defineOgImage("MyOGImage", {
-  headline: "Tools",
-  title: "PCR simulator",
-  description: site.meta.name,
+useHead({
+  script: [
+    {
+      type: "application/ld+json",
+      innerHTML: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: "PCRsim",
+        applicationCategory: "ScientificApplication",
+        operatingSystem: "Any (runs in a web browser)",
+        offers: { "@type": "Offer", price: 0, priceCurrency: "EUR" },
+        author: { "@type": "Person", name: "Martin Sivák" },
+        license: "https://opensource.org/licenses/MIT",
+        url: "https://pcrsim.martin-sivak.com/",
+        description: pcrDescription,
+      }),
+    },
+  ],
 });
 
 // ---- Form state ------------------------------------------------------------------
@@ -2874,7 +2873,7 @@ let jobId = 0;
 function createWorker(): Worker | null {
   try {
     const w = new Worker(
-      new URL("../../../utils/pcr/worker.ts", import.meta.url),
+      new URL("../utils/pcr/worker.ts", import.meta.url),
       {
         type: "module",
       },

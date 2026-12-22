@@ -12,7 +12,7 @@ export const LEVELS = [1e7, 1e6, 1e5, 1e4, 1e3, 1e2];
 export function dilutionFigure() {
   const ex = EXAMPLES[0]!; // Human ACTB cDNA, NM_001101.5, PrimerBank primers
   const taq = POLYMERASES.find((p) => p.id === "taq")!;
-  // Same inputs as /tools/pcr: form defaults + the qPCR preset
+  // Same inputs as the PCRsim page: form defaults + the qPCR preset
   const base: Omit<SimulationInput, "templateAmount"> = {
     template: ex.template,
     forward: ex.forward,

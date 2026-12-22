@@ -1,5 +1,5 @@
 // =============================================================================
-// Published accuracy numbers shown on /tools/pcr. Every value here is
+// Published accuracy numbers shown on the PCRsim page. Every value here is
 // recomputed from the reference fixtures by tests/pcr/benchmarks.test.ts,
 // which fails if the model and these numbers drift apart.
 //
