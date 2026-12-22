@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use PCRsim, please cite it as below."
+title: "PCRsim: a mechanistic, cycle-by-cycle PCR and qPCR simulator"
+authors:
+  - family-names: "Sivák"
+    given-names: "Martin"
+    affiliation: "Faculty of Informatics and Information Technologies, Slovak University of Technology in Bratislava"
+license: MIT
+repository-code: "https://github.com/martin-sivak/pcrsim"
+url: "https://pcrsim.martin-sivak.com"
