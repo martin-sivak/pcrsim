@@ -14,6 +14,11 @@
 // which relative fluctuations are negligible), then express the replicate's
 // deviation from the expectation as a Ct shift on the deterministic curve:
 //   Ct_rep = Ct_det − log(X_rep / E[X]) / log(1 + E_early).
+// 3. Technical noise (pipetting, plate position, optics): a constant Cq SD
+//    added to every detected replicate. TECHNICAL_SD_CQ = 0.14 cycles is the
+//    observed SD at 15 000 copies in Ruijter et al. 2013 (dil4reps94), where
+//    sampling noise is negligible (one number from data; benchmarks.ts
+//    LOW_COPY_BENCHMARK, withTechnicalSd).
 // Assumptions: plateau behaviour is deterministic; stochastic seeding of
 // long products is folded into the per-molecule efficiency; only the target
 // product is sampled (primer-dimer signal in negative replicates is ignored).
@@ -22,6 +27,9 @@
 import { binomial, mulberry32, poisson } from "./math";
 import { THRESHOLD_NG_UL, type KineticsResult } from "./kinetics";
 import { AVOGADRO, BP_MASS } from "./sequence";
+
+/** Cq SD of technical noise, cycles (see header) */
+export const TECHNICAL_SD_CQ = 0.14;
 
 export interface MonteCarloResult {
   replicates: number;
@@ -86,8 +94,13 @@ export function monteCarlo(
   meanCopies: number,
   replicates = 500,
   seed = 12345,
+  technicalSd = 0,
 ): MonteCarloResult {
   const rnd = mulberry32(seed);
+  // standard normal (Box–Muller), drawn only when technical noise is on so
+  // the sampling stream is unchanged otherwise
+  const gauss = () =>
+    Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
   const amp = kinetics.amplicons[targetIndex]!;
   const nCycles = kinetics.cycles.length - 1;
   const early = amp.earlyEfficiency > 0 ? amp.earlyEfficiency : 0;
@@ -116,7 +129,8 @@ export function monteCarlo(
       x += binomial(x, E[k]!, rnd);
       expected *= 1 + E[k]!;
     }
-    const ct = ctDet - Math.log(x / expected) / Math.log(1 + early);
+    let ct = ctDet - Math.log(x / expected) / Math.log(1 + early);
+    if (technicalSd > 0) ct += technicalSd * gauss();
     cts.push(ct <= nCycles ? ct : null);
   }
 

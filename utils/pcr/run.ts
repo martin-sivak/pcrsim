@@ -26,7 +26,11 @@ import {
   type SimulationInput,
   type SimulationResult,
 } from "./simulate";
-import { monteCarlo, type MonteCarloResult } from "./stochastic";
+import {
+  monteCarlo,
+  TECHNICAL_SD_CQ,
+  type MonteCarloResult,
+} from "./stochastic";
 import { parseSequence, parseTemplates } from "./sequence";
 
 /**
@@ -137,6 +141,8 @@ export function runAll({
         input.volumeUl,
         amp.templateCopies ?? main.templateCopies ?? 0,
         replicates,
+        12345,
+        TECHNICAL_SD_CQ,
       );
   }
   const q = qpcr && main.kinetics ? realTime(main, ntc, input, qpcr) : null;

@@ -1749,10 +1749,10 @@
           rel="noopener"
           >Peccoud &amp; Jacob 1996</a
         >). That captures dropouts (<code>P = e<sup>−λ</sup></code
-        >) and the Ct spread at low input. Pipetting and instrument noise
-        (typically 0.1–0.2 cycles, see the low-copy benchmark below), plateau
-        variation and stochastic primer dimers in negative replicates are not
-        sampled, so above ~100 copies real replicates spread more than these.
+        >) and the Ct spread at low input. Pipetting and instrument noise is
+        added as a constant {{ TECHNICAL_SD_CQ }}-cycle SD per replicate,
+        estimated from the low-copy benchmark below. Plateau variation and
+        stochastic primer dimers in negative replicates are not sampled.
       </p>
 
       <h3>7 · Real-time PCR and melt curves</h3>
@@ -2035,9 +2035,10 @@
         {{ LOW_COPY_BENCHMARK[2]!.observedSd.toFixed(2) }}) is noisier than a
         constant technical SD explains. The copy numbers are nominal values from
         a dilution series, not counted, so a few-fold error in them would shift
-        the low-copy rows noticeably. Technical noise is not part of the
-        simulator's Monte Carlo, which therefore understates replicate spread
-        above ~100 copies. Data note: in qpcR's copy of this dataset the
+        the low-copy rows noticeably. The simulator's Monte Carlo adds this
+        technical noise ({{ TECHNICAL_SD_CQ }} cycles SD, the 15 000-copy value)
+        to every detected replicate, so its spread does not fall to zero at
+        high input. Data note: in qpcR's copy of this dataset the
         copy-number labels run opposite to the curves (the "15" curves rise
         first and vary least); copy numbers were assigned by Cq order.
       </p>
@@ -2476,7 +2477,7 @@ import {
   type SimulationResult,
 } from "~/utils/pcr/simulate";
 import { runAll, type GradientLane, type RunResult } from "~/utils/pcr/run";
-import type { MonteCarloResult } from "~/utils/pcr/stochastic";
+import { TECHNICAL_SD_CQ, type MonteCarloResult } from "~/utils/pcr/stochastic";
 import type { QpcrResult } from "~/utils/pcr/run";
 import {
   standardCurveWarnings,
