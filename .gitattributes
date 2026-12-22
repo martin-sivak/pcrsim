@@ -1,0 +1,2 @@
+# Keep the draft manuscript out of release archives (and so out of Zenodo)
+paper/ export-ignore

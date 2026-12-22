@@ -1,0 +1,17 @@
+{
+  "title": "PCRsim: a mechanistic, cycle-by-cycle PCR and qPCR simulator",
+  "upload_type": "software",
+  "description": "<p>PCRsim is a browser-based, mechanistic PCR and qPCR simulator. From a template, primers and reaction conditions it predicts primer thermodynamics, every product the primers can make, amplification and real-time curves cycle by cycle, melt curves, a gel and Monte Carlo replicates. Every accuracy figure is recomputed by the test suite from published reference data. Live at <a href=\"https://pcrsim.martin-sivak.com\">pcrsim.martin-sivak.com</a>.</p>",
+  "creators": [
+    {
+      "name": "Sivák, Martin",
+      "affiliation": "Faculty of Informatics and Information Technologies, Slovak University of Technology in Bratislava"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": ["PCR", "qPCR", "simulation", "primer design", "nearest-neighbour thermodynamics", "bioinformatics", "web server"],
+  "related_identifiers": [
+    { "identifier": "https://pcrsim.martin-sivak.com", "relation": "isDocumentedBy", "resource_type": "other" }
+  ]
+}
