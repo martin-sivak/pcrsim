@@ -374,7 +374,7 @@ export function extensionCompletion(
   if (t <= 0 || v <= 0) return 0;
   const k = length / processivity;
   // fully processive: closed form
-  if (!(k > 0)) return phi((v - length / t) / (RATE_CV * v));
+  if (!(k > 0)) return phi((v - length / t) / (PARAMS.rateCv * v));
   // integrate over the per-molecule rate (midpoint rule on z ∈ [−5, 5])
   const dz = 0.05;
   let sum = 0;
@@ -382,10 +382,10 @@ export function extensionCompletion(
   for (let z = -5 + dz / 2; z < 5; z += dz) {
     const w = Math.exp(-0.5 * z * z);
     norm += w;
-    const vm = v * (1 + RATE_CV * z);
+    const vm = v * (1 + PARAMS.rateCv * z);
     if (vm <= 0) continue;
     const left = t - length / vm;
-    if (left > 0) sum += w * gammaCdf(left, k, REBIND_S);
+    if (left > 0) sum += w * gammaCdf(left, k, PARAMS.rebindS);
   }
   return sum / norm;
 }
@@ -428,6 +428,7 @@ export function extensionTimeFor(
  * equivalent seconds at the extension rate. Block ramp ASSUMED 3 °C/s.
  */
 export const RAMP_C_PER_S = 3;
+
 export function rampCredit(annealC: number, extendC: number): number {
   if (extendC <= annealC) return 0;
   const n = 16;
@@ -435,7 +436,7 @@ export function rampCredit(annealC: number, extendC: number): number {
   for (let i = 0; i < n; i++)
     f += rateTemperatureFactor(annealC + ((i + 0.5) / n) * (extendC - annealC));
   return (
-    ((extendC - annealC) / RAMP_C_PER_S) *
+    ((extendC - annealC) / PARAMS.rampCPerS) *
     (f / n / rateTemperatureFactor(extendC))
   );
 }
@@ -489,7 +490,9 @@ export function primingProbability(
 ): number {
   return (
     1 -
-    Math.exp(-K_CAPTURE * fractionBound(params, tC, salt, primerM) * annealS)
+    Math.exp(
+      -PARAMS.kCapture * fractionBound(params, tC, salt, primerM) * annealS,
+    )
   );
 }
 
@@ -516,19 +519,55 @@ export function competitiveTheta(theta0: number, open = 1): number {
 export const ENZYME_EXCESS_K = 0.05;
 export function enzymeAvailability(activity: number): number {
   const a = Math.min(1, Math.max(0, activity));
-  return ((1 + ENZYME_EXCESS_K) * a) / (a + ENZYME_EXCESS_K);
+  return ((1 + PARAMS.enzymeExcessK) * a) / (a + PARAMS.enzymeExcessK);
 }
 
 /** Saturating dependence of polymerase activity on free Mg2+, 1 at the reference */
 export function mgActivity(mgFreeMm: number): number {
   return Math.min(
     1,
-    mgFreeMm / (mgFreeMm + MG_K_MM) / (MG_REF_MM / (MG_REF_MM + MG_K_MM)),
+    mgFreeMm /
+      (mgFreeMm + PARAMS.mgKMm) /
+      (MG_REF_MM / (MG_REF_MM + PARAMS.mgKMm)),
   );
 }
 
 /** Wetmur & Davidson 1968: per-strand hybridisation rate constant ∝ √L */
 const hybridRate = (length: number) => Math.sqrt(length);
+
+/**
+ * The assumed and calibrated constants above, as read by the model. Only the
+ * sensitivity analysis changes them (withParams); everything else sees the
+ * defaults.
+ */
+export const DEFAULT_PARAMS = {
+  kCapture: K_CAPTURE,
+  qIntrinsic: Q_INTRINSIC,
+  rateCv: RATE_CV,
+  rebindS: REBIND_S,
+  dntpKmUm: DNTP_KM_UM,
+  mgKMm: MG_K_MM,
+  kaMgPpi: KA_MG_PPI,
+  inhibitionNgUl: INHIBITION_NG_UL,
+  dimerEps: DIMER_EPS,
+  dimerSetupEps: DIMER_SETUP_EPS,
+  competitionScale: COMPETITION_SCALE,
+  enzymeExcessK: ENZYME_EXCESS_K,
+  rampCPerS: RAMP_C_PER_S,
+};
+export type ModelParams = typeof DEFAULT_PARAMS;
+const PARAMS: ModelParams = { ...DEFAULT_PARAMS };
+
+/** Run fn with some parameters overridden, then restore the defaults */
+export function withParams<T>(overrides: Partial<ModelParams>, fn: () => T): T {
+  const saved = { ...PARAMS };
+  Object.assign(PARAMS, overrides);
+  try {
+    return fn();
+  } finally {
+    Object.assign(PARAMS, saved);
+  }
+}
 
 export function simulateAmplification(input: KineticsInput): KineticsResult {
   const { reaction: rx, protocol: pr, amplicons } = input;
@@ -554,7 +593,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
   const longB = new Array<number>(n).fill(0);
   const T0 = input.templateCopies;
   let anneal = pr.annealC;
-  const dntpRef = 200 / (DNTP_KM_UM + 200);
+  const dntpRef = 200 / (PARAMS.dntpKmUm + 200);
 
   const freeMgMm = () =>
     freeMgTwoLigands(
@@ -562,7 +601,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
       toM(dntp),
       KA_MG_DNTP,
       toM(ppi),
-      KA_MG_PPI,
+      PARAMS.kaMgPpi,
     ) * 1000;
   let mgFree = freeMgMm();
   // free Mg2+ for the Owczarzy/equilibrium paths; chelator total (remaining
@@ -574,7 +613,8 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
     dntpMm: chelatorMm(),
   };
 
-  const capture = (x: number) => 1 - Math.exp(-K_CAPTURE * x * pr.annealS);
+  const capture = (x: number) =>
+    1 - Math.exp(-PARAMS.kCapture * x * pr.annealS);
   // Competing equilibria on a site: primer (x = K·[free primer]) vs template
   // structure (K_s = 1/open − 1). Primer folded into a hairpin is not free.
   const thetaAt = (
@@ -599,7 +639,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
       strands[i] +=
         primers[a.primerA]! *
         thetaDimer(a.dimer, a.primerB, 25) *
-        DIMER_SETUP_EPS;
+        PARAMS.dimerSetupEps;
     });
   }
 
@@ -640,13 +680,14 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
     const mgFactor = mgActivity(mgFree);
     const dntpEach = (dntp / 4 / (V * AVOGADRO)) * 1e6; // µM
     const v =
-      rateAt(pol, pr.extendC) * (dntpEach / (DNTP_KM_UM + dntpEach) / dntpRef);
+      rateAt(pol, pr.extendC) *
+      (dntpEach / (PARAMS.dntpKmUm + dntpEach) / dntpRef);
 
     // Product dsDNA inhibits the polymerase (ng/µL, products + template)
     let dsBp = T0 * input.templateLength;
     strands.forEach((s, i) => (dsBp += (s / 2) * amplicons[i]!.length));
     const dsNgUl = (dsBp * BP_MASS * 1e9) / AVOGADRO / rx.volumeUl;
-    const free = 1 / (1 + dsNgUl / INHIBITION_NG_UL);
+    const free = 1 / (1 + dsNgUl / PARAMS.inhibitionNgUl);
     const capacityNt =
       rx.units * UNIT_NT_PER_S * pr.extendS * activity * free * inhib;
 
@@ -678,7 +719,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
       const compl =
         toM(strands[i]! / 2) *
         hybridRate(a.length) *
-        (rx.competitionScale ?? COMPETITION_SCALE);
+        (rx.competitionScale ?? PARAMS.competitionScale);
       const fComp = (primerIdx: number) => {
         const P =
           toM(primers[primerIdx]!) *
@@ -689,7 +730,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
       // titrations show up as efficiency and Cq shifts); not also on v or
       // the capacity
       const common =
-        Math.min(1, Q_INTRINSIC * (rx.efficiencyScale ?? 1)) *
+        Math.min(1, PARAMS.qIntrinsic * (rx.efficiencyScale ?? 1)) *
         mgFactor *
         enzymeAvailability(inhib);
       const thA = thetaAt(
@@ -727,7 +768,7 @@ export function simulateAmplification(input: KineticsInput): KineticsResult {
         newDefined[i] =
           primers[a.primerA]! *
           thetaDimer(a.dimer, a.primerB, anneal) *
-          DIMER_EPS *
+          PARAMS.dimerEps *
           common;
       }
       const newStrands = (strands[i]! / 2) * (pA[i]! + pB[i]!) + newDefined[i]!;

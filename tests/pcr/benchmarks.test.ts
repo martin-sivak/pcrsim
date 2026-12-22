@@ -445,3 +445,23 @@ describe.runIf(process.env.BENCH_CALIBRATION)(
     }, 1200000);
   },
 );
+
+describe("mismatch benchmark (Lefever et al. 2013 design)", async () => {
+  const { MISMATCH_BENCHMARK: M } = await import("../../utils/pcr/benchmarks");
+  const { lefeverSummary } = await import("../../scripts/analysis/lefever");
+  it("model medians match the published numbers", () => {
+    const s = lefeverSummary();
+    expect(s.combos).toBe(M.combos);
+    s.single.forEach((r, d) =>
+      expect(Math.abs(r.median - M.byDistance[d]!)).toBeLessThan(0.02),
+    );
+    expect(Math.abs(s.single[0]!.median - M.rows[0]!.model)).toBeLessThan(0.02);
+    expect(Math.abs(s.single[4]!.median - M.rows[1]!.model)).toBeLessThan(0.02);
+    expect(Math.abs(s.terminalPlusOne.median - M.rows[2]!.model)).toBeLessThan(0.02);
+    // the fitted rows sit inside the reported ranges; so does the check
+    for (const r of M.rows) {
+      expect(r.model).toBeGreaterThanOrEqual(r.reportedLo);
+      expect(r.model).toBeLessThanOrEqual(r.reportedHi);
+    }
+  }, 120000);
+});

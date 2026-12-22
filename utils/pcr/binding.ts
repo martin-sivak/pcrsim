@@ -6,9 +6,9 @@
 // are weighted: the polymerase extends a primer with a mismatched 3'
 // terminus far less efficiently. The per-position factors below are coarse
 // summaries of measured effects: a 3'-terminal mismatch delays qPCR by
-// roughly 0–7 cycles depending on the mismatch type, internal mismatches by
-// much less (Kwok et al. 1990 Nucleic Acids Res 18:999; Stadhouders et al.
-// 2010 J Mol Diagn 12:109). We do not model mismatch type, only position.
+// 5–7 cycles, one 4 bases from the 3' end by 2–3 (Lefever et al. 2013 Clin
+// Chem 59:1470; see mismatchExtensionFactor). We do not model mismatch type,
+// only position.
 // Sites are anchored at the primer's 3' end, so 5'-tailed primers find
 // their template site (see MIN_ANCHOR_NT). Gaps (indels) are not considered. Duplex stability of mismatched sites uses
 // the SantaLucia & Hicks (2004) mismatch, terminal-mismatch and dangling-end
@@ -25,15 +25,19 @@ import {
 
 /**
  * Relative extension efficiency for one mismatch at distance d from the
- * 3' end (d = 0 is the 3'-terminal base). Assumed values, chosen to span the
- * ranges reported by Stadhouders 2010 (terminal ≈ 2^-4, penultimate ≈ 2^-2).
+ * 3' end (d = 0 is the 3'-terminal base). Set so that the model reproduces
+ * the single-mismatch delays of Lefever et al. 2013 (Clin Chem 59:1470; 5
+ * master mixes, 10⁴ copies): median ΔCq ≈ 6 for a 3'-terminal mismatch
+ * (reported 5–7) and ≈ 2.5 at d = 4 (reported 2–3). d = 1–3 are geometric
+ * interpolations between those two (not measured separately in the text).
+ * Double mismatches were not used and serve as a check (benchmarks.ts
+ * MISMATCH_BENCHMARK). The previous table (0.06, 0.25, 0.5, 0.75, 0.75),
+ * set from Stadhouders et al. 2010, underestimated these delays by 1–3
+ * cycles. Mismatch type is not modelled, only position.
  */
+export const MISMATCH_FACTORS = [0.0167, 0.034, 0.068, 0.14, 0.28];
 export function mismatchExtensionFactor(d: number): number {
-  if (d === 0) return 0.06;
-  if (d === 1) return 0.25;
-  if (d === 2) return 0.5;
-  if (d <= 4) return 0.75;
-  return 1;
+  return d < MISMATCH_FACTORS.length ? MISMATCH_FACTORS[d]! : 1;
 }
 
 export interface BindingSite {

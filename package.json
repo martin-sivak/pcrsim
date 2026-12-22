@@ -15,7 +15,8 @@
     "postinstall": "nuxt prepare",
     "test": "vitest run",
     "test:genomes": "BENCH_GENOMES=1 vitest run tests/pcr/genome.test.ts",
-    "figures": "vite-node scripts/figures/generate.ts"
+    "figures": "vite-node scripts/figures/generate.ts",
+    "sensitivity": "vite-node scripts/analysis/sensitivity.ts"
   },
   "dependencies": {
     "@nuxt/fonts": "^0.14.0",
