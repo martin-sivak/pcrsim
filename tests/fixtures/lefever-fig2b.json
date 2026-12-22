@@ -1,0 +1,22 @@
+{
+  "source": "Lefever S, Pattyn F, Hellemans J, Vandesompele J (2013) Clin Chem 59:1470-1480, Fig. 2B: dCq of reactions with exactly one mismatch, by distance from the primer 3' end, for 5 master mixes (A-E). Author version PDF, Ghent University repository (biblio.ugent.be/publication/6844128). Digitized from the vector drawing (page 4): y-axis ticks 0/5/10/15 at y = 578.80/525.94/473.08/420.22 pt; box medians are the 0.47-pt horizontal strokes, quartiles the filled boxes. dCq = (578.80 - y)/10.572.",
+  "distances": [0, 1, 2, 3, 4],
+  "medians": {
+    "A": [4.63, 3.19, 2.96, 2.37, 1.6],
+    "B": [2.7, 1.48, 1.5, 0.98, 0.81],
+    "C": [5.26, 2.89, 2.33, 1.03, 0.51],
+    "D": [6.09, 2.97, 2.34, 1.77, 1.07],
+    "E": [6.09, 3.47, 2.57, 1.2, 0.69]
+  },
+  "quartiles": {
+    "A": [[3.22, 5.87], [2.35, 5.07], [2.24, 3.66], [1.42, 3.07], [1.04, 2.64]],
+    "B": [[1.41, 5.51], [0.74, 2.62], [0.74, 2.11], [0.51, 1.64], [0.64, 1.06]],
+    "C": [[3.34, 7.14], [2.26, 4.41], [1.62, 3.17], [0.55, 1.66], [0.38, 1.8]],
+    "D": [[4.58, 8.14], [2.36, 5.24], [1.78, 3.91], [1.28, 2.11], [0.81, 1.34]],
+    "E": [[4.13, 10.34], [1.81, 5.33], [0.95, 3.26], [0.41, 1.83], [0.48, 1.18]]
+  },
+  "text": {
+    "terminalPlusSecondWithin5_meanRange": [7.93, 12.15],
+    "blocking": "4 mismatches in one primer blocked amplification almost completely (except 4 adjacent internal mismatches near the 5' end); >=5 mismatches over both primers blocked almost completely; single-mismatch dCq concentration independent (20 to 2e7 copies)."
+  }
+}

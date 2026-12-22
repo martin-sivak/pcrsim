@@ -84,6 +84,8 @@ const lowMgK = kin({
   mgMm: 1.0,
 });
 const inhibK = kin({ ...qpcrBase, inhibitorActivity: 0.2 });
+// dNTP-limited end-point reaction (20 µM each dNTP, 35 cycles)
+const lowDntpK = kin({ ...qpcrBase, dntpUm: 20, protocol: { ...DEFAULT_PROTOCOL, cycles: 35 } });
 const endK = kin({
   ...qpcrBase,
   protocol: { ...DEFAULT_PROTOCOL, cycles: 30 },
@@ -101,9 +103,16 @@ const dimerK = kin({
   hotStart: false,
 });
 const CQ_MISSING = 41;
+let censored = 0;
+let evaluations = 0;
 const targetIdx = (k: KineticsInput) =>
   k.amplicons.findIndex((a) => a.kind === "target");
-const cq = (k: KineticsInput) => simulateAmplification(k).ct ?? CQ_MISSING;
+const cq = (k: KineticsInput) => {
+  evaluations++;
+  const c = simulateAmplification(k).ct;
+  if (c == null) censored++;
+  return c ?? CQ_MISSING;
+};
 
 export const OUTPUTS = {
   cq: { label: "Cq, 10⁴ copies (qPCR, Ta 60 °C)", unit: "cycles", f: () => cq(qpcrK) },
@@ -133,6 +142,7 @@ export const OUTPUTS = {
   cqStress: { label: "Cq, 10⁴ copies, Ta 68 °C (above primer Tm)", unit: "cycles", f: () => cq(stressK) },
   dCqTa: { label: "ΔCq, Ta 68 °C vs 60 °C", unit: "cycles", f: () => cq(stressK) - cq(qpcrK) },
   cqLowMg: { label: "Cq, 1.0 mM Mg²⁺, three-step 58/72 °C", unit: "cycles", f: () => cq(lowMgK) },
+  cqLowDntp: { label: "Cq, 20 µM each dNTP, three-step", unit: "cycles", f: () => cq(lowDntpK) },
   dCqInhib: { label: "ΔCq, inhibitor leaving 20 % activity", unit: "cycles", f: () => cq(inhibK) - cq(qpcrK) },
   yield: {
     label: "End-point yield, 30 cycles (50 µL)",
@@ -196,6 +206,8 @@ export function run(r = 30, levels = 4, seed = 1991) {
     method: `Morris, r = ${r} trajectories, ${levels} levels, Δ = ${delta.toFixed(3)}; seed ${seed}`,
     outputs: Object.fromEntries(OUT_KEYS.map((o) => [o, { label: OUTPUTS[o].label, unit: OUTPUTS[o].unit }])),
     cqMissing: CQ_MISSING,
+    /** Cq evaluations that never crossed the threshold (set to cqMissing) */
+    censored: { count: censored, of: evaluations },
     base,
     oat,
     morris,

@@ -1,0 +1,495 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{siunitx}
+\DeclareSIUnit\molar{M}
+\usepackage{booktabs,tabularx,multirow}
+\usepackage{graphicx}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\usepackage{authblk}
+
+\input{numbers}
+
+\title{PCRsim: a mechanistic, cycle-by-cycle PCR and qPCR simulator\\ that runs in the browser and publishes its own errors}
+\author{Martin Siv\'ak}
+\affil{Faculty of Informatics and Information Technologies, Slovak University of Technology in Bratislava, Slovakia}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Planning a PCR still relies on rules of thumb and on separate tools for primer
+thermodynamics, product prediction and curve analysis, none of which says what
+a given reaction will do cycle by cycle. PCRsim is a free web application
+(\url{https://pcrsim.martin-sivak.com}) that takes a template, primers and
+reaction conditions and simulates the reaction end to end: nearest-neighbour
+thermodynamics of every primer, primer--template and primer--primer duplex;
+every product the primers can make; a cycle-by-cycle kinetic model with
+competing annealing equilibria, polymerase extension, heat inactivation, free
+Mg$^{2+}$, reagent depletion and primer-dimer seeding; real-time curves for
+SYBR Green and hydrolysis probes, melt curves of the products, an agarose gel,
+and Monte Carlo replicates at low copy number. All computation runs in the
+user's browser. Each model component cites its source or is labelled as an
+assumption, and every accuracy figure on the site is recomputed by the test
+suite before each deployment. Against \mtN{} measured melting temperatures of
+\mtSeq{} duplexes, primer $T_m$ has a mean absolute error of \mtSlMae\,\si{\celsius};
+genomic DNA melting temperatures of \gnN{} genomes are reproduced to
+\gnMae\,\si{\celsius}. From the most concentrated curve of four published
+dilution series, the model predicts the Cq of the remaining dilutions with a
+held-out error of \dilModel{} cycles, against \dilMak{} for MAK2, a published
+single-curve mechanistic model given the same data. Rebuilding a published
+576-combination primer--template mismatch experiment, the model reproduces the
+dependence of the Cq delay on mismatch position (leave-one-position-out error
+\mmLopoMae{} cycles) and, without fitting, the blocking of amplification by
+multiple mismatches, while it underestimates the delay of adjacent double
+mismatches. A global sensitivity analysis identifies which predictions are
+quantitative and which, such as the response to annealing temperature and to
+inhibitors, rest on assumed constants and should be read qualitatively.
+\end{abstract}
+
+% =============================================================================
+\section{Introduction}
+
+The polymerase chain reaction is planned with a mixture of thermodynamics and
+lore. Primer design programs such as Primer3~\citep{Untergasser_2012} and
+Primer-BLAST~\citep{Ye_2012} choose primers that satisfy design rules and
+predict where they bind; oligonucleotide calculators report melting
+temperatures and secondary structures under given salt
+conditions~\citep{Owczarzy_2008scitools}; melt-curve predictors such as
+uMELT~\citep{Dwight_2011} predict the dissociation of a given product; and
+curve-analysis packages such as LinRegPCR~\citep{Ramakers_2003} and
+qpcR~\citep{Ritz_2008} extract efficiencies and quantification cycles from
+measured data. What none of these does is connect the inputs a researcher
+controls---template, primers, Mg$^{2+}$, annealing temperature, enzyme,
+cycling---to what the reaction will produce and how it will look on a qPCR
+instrument or a gel.
+
+Kinetic models of PCR have been published for decades, from stochastic
+branching-process treatments of early cycles~\citep{Peccoud_1996} to
+deterministic models of annealing, extension and the plateau
+phase~\citep{Gevertz_2005,Mehra_2005,Kainz_2000} and mechanistic models
+fitted to single amplification curves~\citep{Boggy_2010}. They are usually
+studied for one mechanism at a time, implemented for a paper, and not
+available to the people who plan reactions. A planning tool built on them has
+to solve a second problem as well: many of the constants such a model needs
+have never been measured under PCR conditions, so a user cannot tell which
+predictions to trust.
+
+PCRsim addresses both problems. It chains published models from sequence to
+observable output in one simulation that runs in a web browser, without
+installation, login or data leaving the user's computer. And it treats its own
+accuracy as part of the output: every constant is either cited or labelled as
+assumed, every benchmark against published data is shown next to the
+simulator together with its baselines, and the numbers are regenerated and
+checked by the test suite on every build. Here we describe the model, its
+validation against published experimental data, and a global sensitivity
+analysis that separates the predictions the data support from those that rest
+on assumptions.
+
+% =============================================================================
+\section{Materials and methods}
+
+\subsection{Overview}
+A simulation proceeds in the order shown in Figure~\ref{fig:pipeline}. Inputs
+are one or more templates (pasted sequence, linear or circular, as copies,
+mass or genomic DNA), one or more primer pairs (with optional 5$'$ tails), an
+optional hydrolysis probe, the reaction composition (volume, primer, dNTP,
+Mg$^{2+}$, monovalent salt, DMSO, enzyme and units, hot start, inhibitor) and a
+thermal protocol (including touchdown and gradient options). Outputs are a
+primer report with warnings, the list of predicted products with their
+binding sites and mismatches, amplification curves per product, Cq,
+per-curve efficiency and a standard curve, product melt curves, an agarose gel
+image with a ladder, fidelity and chimera estimates, and Monte Carlo
+replicate Cq distributions. The engine is written in TypeScript, has no
+dependencies, and runs in a Web Worker.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=4mm and 5mm,
+  box/.style={draw,rounded corners=2pt,align=center,font=\footnotesize,minimum height=9mm,text width=24mm},
+  arr/.style={-{Stealth[length=2mm]}}]
+\node[box,fill=black!6] (in) {Template, primers,\\probe, reaction,\\protocol};
+\node[box,right=of in] (th) {Nearest-neighbour\\thermodynamics\\(Tm, folds, dimers)};
+\node[box,right=of th] (bs) {Binding-site\\search and\\product prediction};
+\node[box,right=of bs] (tf) {Template features:\\denaturation,\\structure, pauses};
+\node[box,below=8mm of tf] (kin) {Cycle-by-cycle\\kinetics};
+\node[box,left=of kin] (qp) {qPCR: Cq, $E$,\\standard curve,\\probe signal};
+\node[box,left=of qp] (mc) {Monte Carlo\\replicates};
+\node[box,left=of mc,fill=black!6] (out) {Melt curves,\\gel, fidelity,\\warnings};
+\draw[arr] (in)--(th); \draw[arr] (th)--(bs); \draw[arr] (bs)--(tf);
+\draw[arr] (tf)--(kin); \draw[arr] (kin)--(qp); \draw[arr] (qp)--(mc); \draw[arr] (mc)--(out);
+\end{tikzpicture}
+\caption{The simulation pipeline. Every stage is a separate module with its
+own tests; the kinetics module consumes only numbers computed upstream, so
+each stage can be validated on its own.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Thermodynamics}
+Duplex stabilities use the unified nearest-neighbour parameters of SantaLucia
+and Hicks~\citep{SantaLucia_1998,SantaLucia_2004}, including internal,
+terminal and dangling-end mismatch parameters. Salt is handled either by the
+SantaLucia~\citep{SantaLucia_1998} entropy correction with Primer3's
+divalent-to-monovalent conversion (the default) or by the Owczarzy
+corrections for Na$^+$ and Mg$^{2+}$~\citep{Owczarzy_2004,Owczarzy_2008};
+free Mg$^{2+}$ is computed from total Mg$^{2+}$ and the chelating dNTPs.
+Hairpins and dimers are minimum-free-energy structures found by dynamic
+programming~\citep{Zuker_1981} over the same parameters; self-dimers include
+the twofold symmetry term $RT\ln 2$. The melting of long DNA, used for product
+melt curves and for incomplete denaturation of GC-rich products, is an exact
+transfer-matrix solution of a two-state zipper model~\citep{Wartell_1985},
+anchored to the polymer melting temperatures of
+Frank-Kamenetskii~\citep{Frank_Kamenetskii_1971}, with strand separation by
+two-strand mass action.
+
+\subsection{Products}
+Each primer is compared ungapped with both strands of every template, allowing
+up to three substitutions; sites are anchored at the primer's 3$'$ end so that
+5$'$-tailed primers find their sites. A site is kept if its duplex is stable at
+the annealing temperature. Products are formed by any pair of convergent sites
+within reach of the polymerase, so off-target products, products of one primer
+alone and multiplex cross-products are predicted alongside the intended one.
+Mismatches near the 3$'$ end reduce extension: a mismatch $d$ bases from the
+3$'$ end multiplies the extension probability by $2^{-P(d)}$, with
+$P(d)=A\,e^{-d/\lambda}$ (Section~\ref{sec:mismatch}). The duplex penalty of
+the same mismatch enters separately through the nearest-neighbour
+parameters.
+
+\subsection{Kinetics}
+Strands are counted per product and per type: original template strands,
+``long'' products with one defined end, and defined-length strands, which
+gives the two-cycle lag before defined products appear. In each cycle a
+denatured strand is copied with probability
+\begin{equation}
+p = \underbrace{\left(1-e^{-k_\mathrm{cap}\,\theta\,t_a}\right)}_{\text{capture}}
+\cdot f_\mathrm{ext}\cdot f_\mathrm{comp}\cdot f_\mathrm{cap}\cdot f_\mathrm{Mg}\cdot q ,
+\label{eq:p}
+\end{equation}
+where $\theta$ is the equilibrium occupancy of the priming site at the
+annealing temperature, from competing equilibria between primer and template
+secondary structure, $k_\mathrm{cap}$ the rate at which a bound primer is
+extended and trapped, and $t_a$ the annealing time. $f_\mathrm{ext}$ is the
+probability that the strand is finished in the extension time (plus the ramp),
+given the polymerase rate, processivity, rebinding waits and pauses at template
+structure, with per-molecule rates normally distributed around the mean.
+$f_\mathrm{comp}$ is the competition between primer and complementary product
+strand for the same site, from second-order rate constants that scale with
+$\sqrt{L}$~\citep{Wetmur_1968}, multiplied by a scale $\kappa$ calibrated in
+Section~\ref{sec:dilution}. $f_\mathrm{cap}$ is the polymerase capacity,
+derived from the unit definition and reduced by heat
+inactivation~\citep{Lawyer_1993}, by binding to double-stranded
+product~\citep{Kainz_2000} and by inhibitors. $f_\mathrm{Mg}$ is a saturating
+function of free Mg$^{2+}$, recomputed every cycle as dNTPs are consumed and
+pyrophosphate is released, and $q$ an intrinsic per-cycle success. Primers and
+dNTPs are depleted by every strand made. Primer dimers are seeded each cycle in
+proportion to the occupancy of 3$'$-overlapping primer--primer duplexes, and
+once during set-up at room temperature for enzymes without hot start.
+
+\subsection{Real-time PCR, melt curves and replicates}
+SYBR Green signal is proportional to double-stranded DNA, so all products,
+dimers included, contribute. For hydrolysis probes, each extension through a
+probe-bound strand cleaves the probe with probability equal to its
+occupancy~\citep{Holland_1991}, and only products containing the probe site
+contribute. Cq is read at a fixed threshold; per-curve efficiency is the slope
+in the log-linear window~\citep{Ramakers_2003}; standard curves are fitted by
+least squares. Monte Carlo replicates draw the starting copy number from a
+Poisson distribution and run the early cycles as a branching
+process~\citep{Peccoud_1996} with the deterministic model's per-cycle
+efficiencies, then add a constant technical Cq noise of \techSd{} cycles
+(Section~\ref{sec:lowcopy}).
+
+\subsection{Validation design}
+Table~\ref{tab:constants} lists every constant of the kinetic model with its
+source: taken from the literature, fitted here (and on what), or assumed. The
+benchmarks below state which data were used to set any constant and which
+were held out. All benchmark numbers are computed by the test suite from the
+reference data committed to the repository; the build fails if the model and
+the published numbers disagree, and this manuscript's numbers are generated
+from the same sources.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Constants of the kinetic and mismatch models and their provenance.
+``Assumed'' constants have no direct measurement under PCR conditions; their
+influence is quantified in Section~\ref{sec:sensitivity}.}
+\label{tab:constants}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Constant & Value & Source \\
+\midrule
+Nearest-neighbour $\Delta H$, $\Delta S$ & --- & Literature~\citep{SantaLucia_1998,SantaLucia_2004} \\
+Salt corrections & --- & Literature~\citep{SantaLucia_1998,Owczarzy_2004,Owczarzy_2008} \\
+Mg$^{2+}$--dNTP association & \SI{3e4}{\per\molar} & Literature~\citep{Owczarzy_2008} \\
+Taq half-life at \SI{95}{\celsius} & \SI{40}{\minute} & Literature~\citep{Lawyer_1993} \\
+Taq extension rate & \SI{60}{nt\per\second} & Literature~\citep{Innis_1988} \\
+Error rates & per enzyme & Literature~\citep{Potapov_2017} \\
+Hybridisation rate $\propto\sqrt{L}$ & --- & Literature~\citep{Wetmur_1968} \\
+Polymerase capacity & unit definition & Definition (10\,nmol in 30\,min) \\
+Competition scale $\kappa$ & \kappaVal & Fitted, leave-one-dataset-out, 4 dilution series (Sec.~\ref{sec:dilution}) \\
+Mismatch penalty $A$, $\lambda$ & \mmA, \mmLambda & Fitted, Lefever et al.\ Fig.~2B (Sec.~\ref{sec:mismatch}) \\
+Technical Cq SD & \techSd{} cycles & Fitted, one replicate level of Ruijter et al.\ (Sec.~\ref{sec:lowcopy}) \\
+Capture rate $k_\mathrm{cap}$ & \SI{0.5}{\per\second} & Assumed \\
+Intrinsic success $q$ & 0.97 & Assumed \\
+Spread of extension rates & CV 0.3 & Assumed \\
+Polymerase rebinding wait & \SI{0.25}{\second} & Assumed ($k_\mathrm{on}$ \num{e8}--\SI{e9}{\per\molar\per\second}) \\
+dNTP $K_m$ & \SI{15}{\micro\molar} & Assumed \\
+Mg$^{2+}$ half-activity $K_\mathrm{Mg}$ & \SI{0.25}{\milli\molar} free & Assumed \\
+Mg$^{2+}$--PP$_i$ association & \SI{1e5}{\per\molar} & Assumed \\
+dsDNA half-inhibition & \SI{20}{\nano\gram\per\micro\liter} & Assumed (mechanism: \citep{Kainz_2000}) \\
+Dimer seeding $\varepsilon$, set-up $\varepsilon$ & \num{e-9}, \num{e-8} & Assumed (chosen to give a typical dimer NTC Cq) \\
+Enzyme excess under inhibitors & 0.05 & Assumed \\
+Block ramp & \SI{3}{\celsius\per\second} & Assumed \\
+SYBR threshold & \SI{1}{\nano\gram\per\micro\liter} & Assumed (instrument-specific) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================================
+\section{Results}
+
+\subsection{Thermodynamics}
+Primer melting temperatures are identical to Primer3~2.4~\citep{Untergasser_2012}
+for \tmPThreeN{} primer/salt combinations (maximum difference
+\tmPThreeMax\,\si{\celsius}) and to Biopython~\citep{Cock_2009} in the
+Owczarzy mode, confirming the implementation. Minimum-free-energy structures
+agree with Primer3's thermodynamic aligner to \hpDGMae{} (hairpins),
+\homoDGMae{} (self-dimers) and \heteroDGMae\,kcal/mol (cross-dimers) mean
+absolute difference; for self-dimers, \homoSymOnly{} of \homoN{} differences
+are exactly the symmetry term $RT\ln2$, which Primer3 omits.
+
+Agreement with another implementation is not accuracy, so we compared
+predicted melting temperatures with \mtN{} UV-melting measurements of \mtSeq{}
+duplexes of 15--30\,bp at 0.07--1.02\,M Na$^+$ compiled by Khandelwal and
+Bhyravabhotla~\citep{Khandelwal_2010} (\mtExcluded{} excluded, see the
+repository). The SantaLucia salt correction gave a mean absolute error of
+\mtSlMae\,\si{\celsius} (95\% cluster-bootstrap interval
+\mtSlCiLo--\mtSlCiHi) and the Owczarzy correction \mtOwMae\,\si{\celsius}
+(\mtOwCiLo--\mtOwCiHi); the difference, \mtDiffLo--\mtDiffHi\,\si{\celsius},
+favours the SantaLucia default. The Owczarzy correction was fitted on
+\mtDesignN{} of these measurements; on the \mtIndepN{} measurements from other
+studies the errors were \mtIndepSlMae{} and \mtIndepOwMae\,\si{\celsius}
+(Figure~\ref{fig:melt}A).
+
+For long DNA, the model's absorbance midpoints reproduce the melting
+temperatures of \gnN{} bacterial and yeast genomes measured at
+0.016--0.15\,M Na$^+$ to \gnMae\,\si{\celsius} (maximum
+\gnMax\,\si{\celsius}; Figure~\ref{fig:melt}B). The model's anchor, the
+Frank-Kamenetskii relation, was itself derived from genomic melting data of
+this kind, so this is a consistency check rather than an independent test.
+For \emph{E.\ coli}, \ecN{} measurements from four laboratories give
+\ecMae\,\si{\celsius}; the error is concentrated in one salt series
+(Schildkraut and Lifson~\citep{Schildkraut_1965}, mean residual
+\slBias\,\si{\celsius}), while the other laboratories agree to within
+\otherLabsMax\,\si{\celsius}.
+
+\begin{figure}[t]
+\centering
+\input{figures/tmsalt}\hfill\input{figures/genome}
+\caption{Melting temperatures. (A) Mean signed error of primer $T_m$ against
+the 395 measurements of the Owczarzy et al.\ design at five Na$^+$
+concentrations, for the two salt corrections. (B) Absorbance midpoint of
+genomic DNA predicted from sequence against measured $T_m$; open circles are
+\emph{E.\ coli} measurements from four laboratories.}
+\label{fig:melt}
+\end{figure}
+
+\subsection{Replicate noise at low copy number}\label{sec:lowcopy}
+Ruijter et al.~\citep{Ruijter_2013} amplified MYCN in 93--94 replicates at
+each of four nominal inputs. Without any fitting, the Monte Carlo model predicts
+a Cq standard deviation of \lcPredA{} cycles at \lcCopiesA{} copies against an
+observed \lcObsA{} (95\% CI \lcObsLoA--\lcObsHiA; Figure~\ref{fig:lowcopy}),
+almost all of it Poisson sampling of the input. At higher inputs the observed
+spread levels off at \lcObsD--\lcObsC{} cycles, which sampling cannot explain; a
+constant technical SD estimated from the \lcCopiesD-copy level (\techSd{}
+cycles) brings the 150-copy prediction to \lcTechB{} (observed \lcObsB), but
+leaves the 1\,500-copy level noisier than predicted (\lcTechC{} against
+\lcObsC). The technical term is part of the released model.
+
+\begin{figure}[t]
+\centering
+\input{figures/lowcopy}
+\caption{Replicate Cq standard deviation against nominal input (Ruijter et
+al.\ 2013, 93--94 replicates per level). Monte Carlo: Poisson input and
+branching early cycles, nothing fitted. Dashed: plus a constant technical SD
+estimated at \lcCopiesD{} copies.}
+\label{fig:lowcopy}
+\end{figure}
+
+\subsection{Predicting a dilution series from one curve}\label{sec:dilution}
+Four published dilution series without primer sequences
+(Guescini et al.~\citep{Guescini_2008}, Rutledge~\citep{Rutledge_2004}, Boggy
+and Woolf~\citep{Boggy_2010}, Lievens et al.~\citep{Lievens_2011}; from
+qpcR~\citep{Ritz_2008}) test the shape of the kinetics. Input copies,
+polymerase capacity, an efficiency scale and a fluorescence scale are fitted to
+the mean curve of the most concentrated dilution only; the Cq of every other
+dilution is then predicted from the dilution factor. With the product
+competition term as published ($\kappa=1$), the mean error was
+\kappaOneMae{} cycles: on three series the fitted efficiency and capacity
+sat at their upper bounds, and the model decelerated too early between the
+exponential phase and the threshold. (On the Boggy and Woolf series the
+efficiency stays at its bound for every $\kappa$.) We therefore treated $\kappa$ as a global constant and chose it by
+leave-one-dataset-out cross-validation over a grid; all four folds chose
+$\kappa=\kappaVal$, so the errors reported are held out. The full curve
+(Figure~\ref{fig:dilution}, right) is not monotone: any $\kappa<1$ gives
+\kappaBestMae--\kappaWorstBelowOne{} cycles, including $\kappa=0$
+(\kappaZeroMae), so the data show that the published competition term is too
+strong, not that $\kappa=\kappaVal$ is special. Because $\kappa$ moves forward Cq
+only slightly (Section~\ref{sec:sensitivity}), its effect here is through what
+the top-curve fit can identify, not through the Cq of a given reaction.
+
+The relevant comparison is with methods that see the same single curve. MAK2,
+a mechanistic model of the same family~\citep{Boggy_2010}, fitted to the same
+top curve, gave \dilMak{} cycles; extrapolating with the top curve's own
+log-linear efficiency gave \dilIdeal; PCRsim gave \dilModel{} and was better
+than MAK2 on \dilWinsMak{} of 4 series (Figure~\ref{fig:dilution}). A
+standard curve built from the other dilutions gave \dilLoo{} cycles, and
+simply assuming 90\% efficiency gave \dilEninety{}---better than every
+single-curve method, because these assays happen to run near 90\%. A single
+curve's shape constrains the efficiency only weakly; PCRsim is the best of
+the single-curve methods but not a replacement for a standard curve.
+
+\begin{figure}[t]
+\centering
+\input{figures/dilution}
+\caption{Left: mean absolute Cq error when predicting each dilution from the
+most concentrated one. PCRsim and MAK2 are fitted to the same top curve;
+``single-curve $E$'' extrapolates with that curve's log-linear efficiency;
+$E=0.9$ is a post-hoc constant shown for reference. Right: mean error over
+the four series against the competition scale $\kappa$; leave-one-dataset-out
+chose \kappaVal{} in every fold.}
+\label{fig:dilution}
+\end{figure}
+
+\subsection{Primer--template mismatches}\label{sec:mismatch}
+Lefever et al.~\citep{Lefever_2013} tiled nine forward primers one base apart
+across a synthetic 64-nt template, with every 3$'$-terminal base, against
+templates carrying every base at five positions, giving \mmCombos{}
+primer/template combinations amplified from $10^4$ copies with five master
+mixes. We rebuilt the design from their Figure~1 (the reverse primer is drawn
+3$'\to$5$'$ there) and simulated every combination. The single-mismatch
+medians by distance from the 3$'$ end, digitised from their Figure~2B (median
+over mixes: \mmTargetZero, \mmTargetOne, \mmTargetTwo, \mmTargetThree{} and
+\mmTargetFour{} cycles for $d=0$--4), were used to fit the two-parameter
+penalty $P(d)=A\,e^{-d/\lambda}$ ($A=\mmA$, $\lambda=\mmLambda$).
+Leaving each position out in turn and predicting it from the other four gave
+a mean absolute error of \mmLopoMae{} cycles (largest \mmLopoWorst, for the
+terminal base, where the prediction is an extrapolation;
+Figure~\ref{fig:mismatch}).
+
+Four further results of the same study were not used for fitting. Four
+mismatches in one primer, spread over its 3$'$ half or internal, and three plus
+two mismatches over both primers blocked amplification in the model within 50
+cycles, as reported; four adjacent mismatches near the 5$'$ end delayed it by
+only \mmAdjacent{} cycles, the exception Lefever et al.\ also observed. The
+delay of a single 3$'$-terminal mismatch was independent of input from 20 to
+$2\times10^7$ copies (\mmConcSingleLo--\mmConcSingleHi{} cycles), as
+reported. Two results were not reproduced. A 3$'$-terminal mismatch combined
+with a second within five bases delayed the model by \mmDblModel{} cycles on
+average, below the \mmDblLo--\mmDblHi{} reported for the five mixes, so the
+model's multiplicative combination of position penalties underestimates
+adjacent double mismatches. And where Lefever et al.\ found the delay of
+multiple mismatches to grow at high input, the model's stays constant
+(\mmConcDoubleLo--\mmConcDoubleHi{} cycles). The model also does not
+represent mismatch type, which matters at the 3$'$ terminus (A/G and C/C
+worst; G/T, A/C and C/T mildest), or master-mix differences, which alone span
+\mmMixTermLo--\mmMixTermHi{} cycles for a terminal mismatch.
+
+\begin{figure}[t]
+\centering
+\input{figures/mismatch}
+\caption{Cq delay of a single primer--template mismatch against its distance
+from the primer's 3$'$ end. Open symbols: medians for five master mixes,
+digitised from Lefever et al.\ (2013) Fig.~2B; filled: median over mixes,
+the fitting target. Line: PCRsim on the rebuilt 576-combination design.
+Crosses: each position predicted with that position left out of the fit.}
+\label{fig:mismatch}
+\end{figure}
+
+\subsection{Global sensitivity to assumed constants}\label{sec:sensitivity}
+To see which predictions depend on the assumed constants, we ran a Morris
+elementary-effects screen~\citep{Morris_1991,Campolongo_2007} over all
+thirteen kinetic constants, each varied over a plausible range (log-scaled
+where it spans orders of magnitude), with \sensR{} trajectories, for nine
+outputs: Cq and standard-curve efficiency of a standard qPCR (ACTB, $10^4$
+copies), and the response to annealing above the primer $T_m$, low
+Mg$^{2+}$, low dNTP, an inhibitor, end-point yield and a primer-dimer
+no-template control (Table~\ref{tab:sens}). Reactions that never reached the
+threshold were assigned Cq 41 (\sensCensored{} of \sensEvals{} evaluations),
+which caps the effects of the most influential constants.
+
+Under standard conditions the predictions are robust: no constant moves Cq by
+more than \sensCqMax{} cycles ($\mu^*$) over its whole range. Four responses,
+in contrast, are each dominated by one assumed constant: the Cq penalty for
+annealing above the primer $T_m$ by the capture rate $k_\mathrm{cap}$
+($\mu^*=\sensKcapTa$; one-at-a-time \sensKcapTaLo--\sensKcapTaHi{} cycles),
+the Cq at 1\,mM Mg$^{2+}$ by $K_\mathrm{Mg}$ (\sensMgLow), the inhibitor
+response by the enzyme-excess constant (\sensEnzInhib) and the dimer NTC Cq by
+the set-up seeding rate (\sensSetupDimer). These outputs show the direction
+and the ranking of effects but not their size, and the web interface says so
+where they appear. The Mg$^{2+}$--pyrophosphate constant had no measurable
+effect in any scenario.
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Morris $\mu^*$: mean absolute change of each output over the full
+range of each constant (cycles; \% for efficiency; ng/\textmu L for yield).
+Bold: $\mu^*\ge2$.}
+\label{tab:sens}
+\input{figures/sensitivity-table}
+\end{table}
+
+% =============================================================================
+\section{Discussion}
+
+PCRsim joins models that are usually studied separately into a simulation a
+researcher can run in a browser while planning an experiment. Its value is in
+showing how the parts of a reaction interact---why a GC-rich product fails at
+a short denaturation, why a primer with a terminal mismatch is delayed by
+several cycles and one with four is blocked, how a dimer-prone pair
+produces signal in a no-template control without hot start, or how Poisson
+sampling dominates replicate spread below a hundred copies---and in doing so
+with numbers the user can check.
+
+The validation also marks its limits. Thermodynamic predictions are as good
+as the nearest-neighbour model, about 1.3\,\si{\celsius} for primers. The
+shape of amplification is good enough to extrapolate a dilution series from
+one curve better than an established single-curve model, but not to replace
+a standard curve. The mismatch model reproduces the positional dependence and
+the blocking by multiple mismatches, but underestimates adjacent double
+mismatches and represents neither mismatch type nor master-mix differences,
+which are as large as the positional effect. And the
+sensitivity analysis identifies four responses, to annealing temperature,
+Mg$^{2+}$, inhibitors and set-up dimers, whose magnitudes rest on assumed
+constants; measuring the capture rate and the Mg$^{2+}$ dependence of
+commercial enzymes would turn the first two into quantitative predictions.
+Off-target search is limited to the pasted template; genome-wide search, RNA
+templates beyond a simple reverse-transcription model and isothermal methods
+are not covered.
+
+PCRsim is free, requires no login, stores no cookies and sends no data from
+the user's browser. Example reactions load with one click, and each result
+panel links to a description of how to interpret it.
+
+\section*{Data and code availability}
+PCRsim is available at \url{https://pcrsim.martin-sivak.com}. Source code, the
+reference data of every benchmark and the scripts that generate this
+manuscript's numbers and figures are at
+\url{https://github.com/[OWNER]/pcrsim} under the [LICENCE] licence
+(archived at Zenodo, DOI [to be assigned]).
+
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+
+\end{document}

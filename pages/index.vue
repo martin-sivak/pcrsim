@@ -645,6 +645,7 @@
           <!-- Primer report -->
           <div v-if="result.primers" class="glass card">
             <h2 class="panel-h">Primer report</h2>
+            <a href="#how-structures" class="help-link ul">How to read this</a>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -708,6 +709,7 @@
             <h2 class="panel-h">
               Products after {{ form.protocol.cycles }} cycles
             </h2>
+            <a href="#how-products" class="help-link ul">How to read this</a>
             <div v-if="visibleProducts.length" class="table-wrap">
               <table>
                 <thead>
@@ -811,6 +813,7 @@
           <!-- Diagnostics -->
           <div v-if="diagnostics.length" class="glass card">
             <h2 class="panel-h">Why the target behaves this way</h2>
+            <a href="#how-amp" class="help-link ul">How to read this</a>
             <div class="table-wrap">
               <table>
                 <tbody>
@@ -864,6 +867,7 @@
           <!-- Monte Carlo -->
           <div v-if="mc" class="glass card">
             <h2 class="panel-h">Replicates (Monte Carlo)</h2>
+            <a href="#how-replicates" class="help-link ul">How to read this</a>
             <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <div class="flex flex-col gap-1">
                 <span class="label">Detected</span>
@@ -916,6 +920,7 @@
                 qpcr!.chemistry === "probe" ? "hydrolysis probe" : "SYBR Green"
               }})
             </h2>
+            <a href="#how-qpcr" class="help-link ul">How to read this</a>
             <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <div class="flex flex-col gap-1">
                 <span class="label">Cq</span>
@@ -995,6 +1000,7 @@
           <!-- Probe -->
           <div v-if="qOn && qpcr!.probe" class="glass card">
             <h2 class="panel-h">Probe</h2>
+            <a href="#how-qpcr" class="help-link ul">How to read this</a>
             <div class="table-wrap">
               <table>
                 <tbody>
@@ -1042,6 +1048,7 @@
           <!-- Melt curve -->
           <div v-if="qOn && qpcr!.melt" class="glass card">
             <h2 class="panel-h">Melt curve</h2>
+            <a href="#how-qpcr" class="help-link ul">How to read this</a>
             <XYChart
               :series="meltSeries"
               :markers="meltMarkers"
@@ -1064,6 +1071,7 @@
           <!-- Standard curve -->
           <div v-if="qOn && qpcr!.standard" class="glass card">
             <h2 class="panel-h">Standard curve</h2>
+            <a href="#how-qpcr" class="help-link ul">How to read this</a>
             <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <div class="flex flex-col gap-1">
                 <span class="label">Slope</span>
@@ -1143,6 +1151,7 @@
           <!-- Amplification -->
           <div v-if="!qOn" class="glass card">
             <h2 class="panel-h">Amplification (SYBR-style signal)</h2>
+            <a href="#how-amp" class="help-link ul">How to read this</a>
             <AmpChart
               :data="chartData"
               :threshold="result.kinetics!.threshold"
@@ -1162,6 +1171,7 @@
           <!-- Gradient -->
           <div v-if="gradient" class="glass card">
             <h2 class="panel-h">Annealing gradient</h2>
+            <a href="#how-variants" class="help-link ul">How to read this</a>
             <ClientOnly>
               <GelCanvas
                 :lanes="gradientLanes"
@@ -1199,6 +1209,7 @@
           <div class="glass card">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <h2 class="panel-h">Agarose gel</h2>
+            <a href="#how-gel" class="help-link ul">How to read this</a>
               <div class="flex flex-wrap items-center gap-3 text-[13px]">
                 <label class="inline-flex items-center gap-2">
                   Agarose
@@ -1283,7 +1294,7 @@
         are what the model is for.
       </p>
 
-      <h3>1 · Primer melting temperature</h3>
+      <h3 id="how-tm">1 · Primer melting temperature</h3>
       <p>
         Nearest-neighbour model with the
         <a
@@ -1329,7 +1340,7 @@
         not invent one.
       </p>
 
-      <h3>2 · Hairpins and dimers</h3>
+      <h3 id="how-structures">2 · Hairpins and dimers</h3>
       <p>
         Minimum-free-energy folding by dynamic programming (<a
           href="https://doi.org/10.1093/nar/9.1.133"
@@ -1372,7 +1383,7 @@
         model.
       </p>
 
-      <h3>3 · Binding sites and products</h3>
+      <h3 id="how-products">3 · Binding sites and products</h3>
       <p>
         Both primers are compared with both strands at every position, allowing
         up to three mismatches (no gaps). Sites are anchored at the primer's 3'
@@ -1504,7 +1515,7 @@
         published rules (plus the dangle assumption for pairable ends above).
       </p>
 
-      <h3>4 · Amplification, cycle by cycle</h3>
+      <h3 id="how-amp">4 · Amplification, cycle by cycle</h3>
       <p>
         Each cycle is simulated as three steps: denaturation, annealing and
         extension. Strands are tracked per product: template → long product (one
@@ -1694,7 +1705,7 @@
         <a href="#validation" class="ul">Validation against published data</a>.
       </p>
 
-      <h3>5 · Polymerase errors and chimeras</h3>
+      <h3 id="how-fidelity">5 · Polymerase errors and chimeras</h3>
       <p>
         Error rates per base per doubling from single-molecule sequencing (<a
           href="https://doi.org/10.1371/journal.pone.0169774"
@@ -1736,7 +1747,7 @@
         modelled, so read these as order-of-magnitude estimates.
       </p>
 
-      <h3>6 · Replicates at low copy number</h3>
+      <h3 id="how-replicates">6 · Replicates at low copy number</h3>
       <p>
         Monte Carlo mode samples each replicate's starting copies from a Poisson
         distribution and amplifies them as a branching process (each molecule
@@ -1755,7 +1766,7 @@
         stochastic primer dimers in negative replicates are not sampled.
       </p>
 
-      <h3>7 · Real-time PCR and melt curves</h3>
+      <h3 id="how-qpcr">7 · Real-time PCR and melt curves</h3>
       <p>
         <strong>SYBR Green</strong> reports all double-stranded DNA, primer
         dimers included. A <strong>hydrolysis probe</strong> binds inside the
@@ -1868,7 +1879,7 @@
         validated design.
       </p>
 
-      <h3>8 · Protocol variants</h3>
+      <h3 id="how-variants">8 · Protocol variants</h3>
       <ul>
         <li>
           <strong>Touchdown</strong> (<a
@@ -1926,7 +1937,7 @@
         </li>
       </ul>
 
-      <h3>9 · Gel</h3>
+      <h3 id="how-gel">9 · Gel</h3>
       <p>
         Distance travelled is a logistic function of log₁₀(bp), linear across
         the resolving range for the agarose percentage (<a
@@ -1940,6 +1951,42 @@
           >1 − e<sup>−ng/40</sup></code
         >, <em>assumed</em>). Blur, smile and grain are cosmetic.
       </p>
+
+      <h3 id="how-sensitivity">10 · Which numbers to trust: sensitivity</h3>
+      <p>
+        Several constants of the kinetics have never been measured under PCR
+        conditions and are assumed. A Morris elementary-effects screen (<a
+          href="https://doi.org/10.1080/00401706.1991.10484804"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Morris 1991</a
+        >) varies all of them over plausible ranges and measures how far each
+        output moves (μ*, the mean absolute change over a constant's whole
+        range). Under standard conditions the predictions are robust: no
+        constant moves the Cq of a standard qPCR by more than
+        {{ sensCqMax.toFixed(1) }} cycles. Four responses are not: each is
+        dominated by one assumed constant, so the simulator shows their
+        direction correctly but not their size, and its warnings say so.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Response</th>
+              <th scope="col">Dominated by</th>
+              <th scope="col">μ* (cycles)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in sensDominant" :key="r.label">
+              <th scope="row">{{ r.label }}</th>
+              <td>{{ r.param }}</td>
+              <td>{{ r.mu.toFixed(1) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <h3 id="validation">Validation against published data</h3>
       <p>
@@ -2440,6 +2487,42 @@
         not a fully independent test.
       </p>
 
+      <p>
+        <strong>Primer–template mismatches.</strong> The tiling design of
+        <a
+          href="https://doi.org/10.1373/clinchem.2013.203653"
+          class="cite"
+          target="_blank"
+          rel="noopener"
+          >Lefever et al. (2013)</a
+        >
+        ({{ MISMATCH_BENCHMARK.combos }} primer/template combinations, 10⁴
+        copies, five master mixes) is rebuilt in the model. The two constants
+        of the mismatch penalty are fitted to their single-mismatch delays by
+        position (digitised from their Fig. 2B); predicting each position with
+        it left out of the fit gives a mean error of
+        {{ MISMATCH_FIT.lopoMae.toFixed(2) }} cycles. Not used in the fit:
+        four mismatches in one primer, or three plus two over both primers,
+        block amplification in the model as reported, while four adjacent
+        mismatches near the 5' end only delay it
+        ({{ MISMATCH_BENCHMARK.checks.blocking[2]!.dCq }} cycles), the
+        exception Lefever et al. also found; a single mismatch delays by the
+        same amount from 20 to 2·10⁷ copies, as reported. Two misses: a
+        3'-terminal mismatch plus a second within five bases delays the model
+        by {{ MISMATCH_BENCHMARK.checks.double.modelMean.toFixed(1) }} cycles
+        on average, below the
+        {{ MISMATCH_BENCHMARK.checks.double.reportedLo }}–{{
+          MISMATCH_BENCHMARK.checks.double.reportedHi
+        }}
+        reported for the five mixes, and the model's double-mismatch delay
+        does not grow at high input as theirs did. Mismatch type and master-mix differences
+        are not modelled; for a terminal mismatch the mixes alone span
+        {{ MISMATCH_FIT.mixRange[0][0].toFixed(1) }}–{{
+          MISMATCH_FIT.mixRange[0][1].toFixed(1)
+        }}
+        cycles.
+      </p>
+
       <h3>Not modelled yet</h3>
       <p>
         Heteroduplexes (and their melt curves), other qPCR chemistries
@@ -2485,12 +2568,27 @@ import {
   type Chemistry,
 } from "~/utils/pcr/qpcr";
 import type { WorkerReply } from "~/utils/pcr/worker";
+import SENSITIVITY from "~/data/sensitivity.json";
+import MISMATCH_FIT from "~/data/mismatch-fit.json";
+const sensMu = (p: string, o: string) =>
+  (SENSITIVITY.morris as Record<string, any>[]).find((m) => m.param === p)![o]
+    .muStar as number;
+const sensCqMax = Math.max(
+  ...(SENSITIVITY.morris as Record<string, any>[]).map((m) => m.cq.muStar),
+);
+const sensDominant = [
+  { label: "Annealing above the primer Tm (ΔCq, 68 vs 60 °C)", param: "Primer capture rate", mu: sensMu("kCapture", "dCqTa") },
+  { label: "Cq at 1 mM Mg²⁺", param: "Mg²⁺ dependence of the enzyme", mu: sensMu("mgKMm", "cqLowMg") },
+  { label: "Cq shift from an inhibitor", param: "Enzyme excess", mu: sensMu("enzymeExcessK", "dCqInhib") },
+  { label: "No-template Cq of primer dimers (no hot start)", param: "Set-up dimer seeding", mu: sensMu("dimerSetupEps", "dimerNtc") },
+];
 import {
   BENCHMARKS,
   DIMER_END_RULE,
   HAIRPIN_DETECTION,
   DILUTION_BENCHMARK,
   COMPETITION_CALIBRATION,
+  MISMATCH_BENCHMARK,
   LOW_COPY_BENCHMARK,
   GENOME_TM_BENCHMARK,
   GENOME_TM_NOTES,
@@ -3552,6 +3650,11 @@ const dg = (v?: number) => (v == null ? "none" : v >= 0 ? "> 0" : v.toFixed(1));
 </script>
 
 <style scoped>
+.help-link {
+  font-size: 12.5px;
+  color: var(--color-muted, inherit);
+  opacity: 0.8;
+}
 /* Chart palette: first three categorical slots (validated all-pairs, light & dark) */
 .pcr {
   --series-1: #2a78d6;

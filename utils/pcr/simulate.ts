@@ -157,6 +157,14 @@ export interface SimulationInput {
   rt?: RtOptions | null;
 }
 
+/**
+ * Appended where a response's size rests on one assumed constant (the Morris
+ * screen, scripts/analysis/sensitivity.ts): the direction is modelled, the
+ * magnitude is indicative.
+ */
+export const INDICATIVE =
+  " The size of this effect rests on an assumed constant (see How it works, sensitivity): read the direction, not the number.";
+
 export const DEFAULT_PROTOCOL: Protocol = {
   initialDenatureS: 120,
   denatureC: 95,
@@ -971,20 +979,20 @@ function annealingWarnings(
   if (primed < 0.3)
     warnings.push({
       level: "error",
-      text: `${above}: only ~${pct} of sites are primed per cycle.`,
+      text: `${above}: only ~${pct} of sites are primed per cycle.${INDICATIVE}`,
       ...tag,
     });
   else if (primed < 0.6)
     warnings.push({
       level: "warn",
-      text: `${above}: ~${pct} of sites primed per cycle, which slows amplification and delays Ct.`,
+      text: `${above}: ~${pct} of sites primed per cycle, which slows amplification and delays Ct.${INDICATIVE}`,
       ...tag,
     });
   else if (primed < 0.85)
     warnings.push({
       ...tag,
       level: "info",
-      text: `${above}: ~${pct} of sites primed per cycle, a modest loss of efficiency (a Ct of 25 would come ~${(25 * (Math.log(2) / Math.log(1 + primed) - 1)).toFixed(0)} cycles later) that matters little once the reaction plateaus.`,
+      text: `${above}: ~${pct} of sites primed per cycle, a modest loss of efficiency (a Ct of 25 would come ~${(25 * (Math.log(2) / Math.log(1 + primed) - 1)).toFixed(0)} cycles later) that matters little once the reaction plateaus.${INDICATIVE}`,
     });
   else if (dTa > 2)
     warnings.push({
@@ -1380,7 +1388,7 @@ function otherWarnings(
       dimers.some((x) => /ΔG37 -[0-4]\./.test(x.detail));
     warnings.push({
       level: "warn",
-      text: `Primer dimer${dimers.length > 1 ? "s" : ""} expected: ${dimers.map((x) => `~${x.length} bp, ${x.massNg < 10 ? x.massNg.toFixed(1) : x.massNg.toFixed(0)} ng (${x.detail})`).join("; ")}.${weak ? " Some overlaps are weak (the primer report does not flag them), but with little template they are the main thing left to amplify." : ""}`,
+      text: `Primer dimer${dimers.length > 1 ? "s" : ""} expected: ${dimers.map((x) => `~${x.length} bp, ${x.massNg < 10 ? x.massNg.toFixed(1) : x.massNg.toFixed(0)} ng (${x.detail})`).join("; ")}.${weak ? " Some overlaps are weak (the primer report does not flag them), but with little template they are the main thing left to amplify." : ""} Dimer amounts rest on assumed seeding rates: read them as indicative.`,
     });
   }
   for (const c of chimeras)
@@ -1405,7 +1413,7 @@ function otherWarnings(
       topic: "chemistry",
       loss: 1 - mgActivity(mgFreeMm),
       level: "warn",
-      text: `Only ~${mgFreeMm.toFixed(2)} mM Mg²⁺ is free after dNTP binding: polymerase activity is reduced.`,
+      text: `Only ~${mgFreeMm.toFixed(2)} mM Mg²⁺ is free after dNTP binding: polymerase activity is reduced.${INDICATIVE}`,
     });
   if ((input.dmsoPct ?? 0) > 5)
     warnings.push({
@@ -1423,7 +1431,7 @@ function otherWarnings(
       topic: "inhibitor",
       loss: 1 - enzymeAvailability(inh),
       level: inh < 0.3 ? "warn" : "info",
-      text: `Inhibitors leave ~${Math.round(inh * 100)} % polymerase activity: lower efficiency and a later Ct. Diluting the template dilutes the inhibitor too.`,
+      text: `Inhibitors leave ~${Math.round(inh * 100)} % polymerase activity: lower efficiency and a later Ct. Diluting the template dilutes the inhibitor too.${INDICATIVE}`,
     });
   const last = kinetics.cycles.at(-1)!;
   const first = kinetics.cycles[0]!;

@@ -346,22 +346,38 @@ export const COMPETITION_CALIBRATION = {
  * Chem 59:1470, Fig. 1; 576 primer/template combinations, 10⁴ copies)
  * rebuilt in the model (scripts/analysis/lefever.ts; 3.5 mM Mg²⁺ as in their
  * custom mix, 0.3 µM primers and Ta 60 °C ASSUMED; their protocols are not
- * stated). Model: median dCq of each class. Reported: ranges of the per-mix
- * values given in the paper's text (5 master mixes). The single-mismatch rows
- * at d = 0 and d = 4 were used to set MISMATCH_FACTORS (binding.ts); the
- * terminal-plus-second class was not, and is the check.
+ * stated). MISMATCH_PENALTY (binding.ts) is fitted to the single-mismatch
+ * medians by position (tests/fixtures/lefever-fig2b.json, median over 5
+ * mixes); lopoMae: each position predicted with it left out of the fit
+ * (scripts/analysis/mismatchFit.ts, data/mismatch-fit.json). Everything
+ * below `checks` was not used for fitting.
  */
 export const MISMATCH_BENCHMARK = {
   combos: 576,
-  rows: [
-    { label: "3'-terminal", fitted: true, model: 6.05, reportedLo: 5, reportedHi: 7 },
-    { label: "4 bases from 3' end", fitted: true, model: 2.56, reportedLo: 2, reportedHi: 3 },
-    { label: "3'-terminal + second within 5 bases", fitted: false, model: 10.34, reportedLo: 7.93, reportedHi: 12.15 },
-  ],
-  /** model medians for d = 0…6, single mismatches */
-  byDistance: [6.05, 5.8, 4.72, 3.56, 2.56, 0.6, 0.69],
-  /** previous, Stadhouders-based table tested against the same data */
-  previous: { terminal: 4.15, d4: 1.09, terminalPlusOne: 5.91 },
+  /** model medians, single mismatch at d = 0…6 */
+  byDistance: [5.2, 3.27, 1.92, 1.21, 0.94, 0.73, 0.75],
+  lopoMae: 0.47,
+  checks: {
+    /** 3'-terminal + second within 5 bases: model mean vs reported per-mix means */
+    double: { n: 180, modelMean: 7.02, reportedLo: 7.93, reportedHi: 12.15 },
+    /**
+     * Reported: 4 mismatches in one primer block almost completely, except 4
+     * adjacent ones near the 5' end; >= 5 over both primers block. Model
+     * dCq; null = no Cq within 50 cycles (blocked).
+     */
+    blocking: [
+      { label: "4 in one primer (0, 3, 6, 9)", dCq: null, reportedBlocked: true },
+      { label: "4 internal in one primer (3, 6, 9, 12)", dCq: null, reportedBlocked: true },
+      { label: "4 adjacent near the 5' end (12–15)", dCq: 3.46, reportedBlocked: false },
+      { label: "3 + 2 over both primers", dCq: null, reportedBlocked: true },
+    ],
+    /**
+     * Reported: single-mismatch dCq independent of input (20–2·10⁷ copies);
+     * not so for multiple mismatches at high input. Model dCq range over the
+     * same 7 levels.
+     */
+    concentration: { single: [5.2, 5.22], double: [8.07, 8.1] },
+  },
 };
 
 /**

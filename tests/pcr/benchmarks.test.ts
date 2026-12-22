@@ -448,20 +448,37 @@ describe.runIf(process.env.BENCH_CALIBRATION)(
 
 describe("mismatch benchmark (Lefever et al. 2013 design)", async () => {
   const { MISMATCH_BENCHMARK: M } = await import("../../utils/pcr/benchmarks");
-  const { lefeverSummary } = await import("../../scripts/analysis/lefever");
-  it("model medians match the published numbers", () => {
-    const s = lefeverSummary();
+  const L = await import("../../scripts/analysis/lefever");
+  const fit = (await import("../../data/mismatch-fit.json")).default;
+  const { MISMATCH_PENALTY } = await import("../../utils/pcr/binding");
+  it("fit parameters and leave-one-position-out error", () => {
+    expect(MISMATCH_PENALTY).toEqual(fit.used);
+    expect(Math.abs(fit.lopoMae - M.lopoMae)).toBeLessThan(0.005);
+  });
+  it("model medians and the double-mismatch check", () => {
+    const s = L.lefeverSummary();
     expect(s.combos).toBe(M.combos);
     s.single.forEach((r, d) =>
-      expect(Math.abs(r.median - M.byDistance[d]!)).toBeLessThan(0.02),
+      expect(Math.abs(r.median - M.byDistance[d]!)).toBeLessThan(0.01),
     );
-    expect(Math.abs(s.single[0]!.median - M.rows[0]!.model)).toBeLessThan(0.02);
-    expect(Math.abs(s.single[4]!.median - M.rows[1]!.model)).toBeLessThan(0.02);
-    expect(Math.abs(s.terminalPlusOne.median - M.rows[2]!.model)).toBeLessThan(0.02);
-    // the fitted rows sit inside the reported ranges; so does the check
-    for (const r of M.rows) {
-      expect(r.model).toBeGreaterThanOrEqual(r.reportedLo);
-      expect(r.model).toBeLessThanOrEqual(r.reportedHi);
-    }
+    expect(s.terminalPlusOne.n).toBe(M.checks.double.n);
+    expect(Math.abs(s.terminalPlusOne.mean - M.checks.double.modelMean)).toBeLessThan(0.01);
+  }, 120000);
+  it("blocking and concentration checks", () => {
+    const b = L.blockingChecks();
+    const byLabel = Object.fromEntries(b.cases.map((c) => [c.label, c.dCq]));
+    expect(byLabel["4 mismatches (0, 3, 6, 9)"]).toBeNull();
+    expect(byLabel["4 mismatches internal (3, 6, 9, 12)"]).toBeNull();
+    expect(byLabel["3 + 2 over both primers"]).toBeNull();
+    expect(Math.abs(byLabel["4 adjacent near 5' end (12–15)"]! - M.checks.blocking[2]!.dCq!)).toBeLessThan(0.01);
+    const c = L.concentrationChecks();
+    const rng = (k: "single" | "double") => [
+      Math.min(...c.map((r) => r[k]!)),
+      Math.max(...c.map((r) => r[k]!)),
+    ];
+    for (const k of ["single", "double"] as const)
+      rng(k).forEach((v, i) =>
+        expect(Math.abs(v - M.checks.concentration[k][i]!)).toBeLessThan(0.01),
+      );
   }, 120000);
 });

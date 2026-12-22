@@ -5,10 +5,8 @@
 // allowing up to `maxMismatches` substitutions. Mismatches near the 3' end
 // are weighted: the polymerase extends a primer with a mismatched 3'
 // terminus far less efficiently. The per-position factors below are coarse
-// summaries of measured effects: a 3'-terminal mismatch delays qPCR by
-// 5–7 cycles, one 4 bases from the 3' end by 2–3 (Lefever et al. 2013 Clin
-// Chem 59:1470; see mismatchExtensionFactor). We do not model mismatch type,
-// only position.
+// summaries of measured effects (Lefever et al. 2013 Clin Chem 59:1470; see
+// mismatchExtensionFactor). We do not model mismatch type, only position.
 // Sites are anchored at the primer's 3' end, so 5'-tailed primers find
 // their template site (see MIN_ANCHOR_NT). Gaps (indels) are not considered. Duplex stability of mismatched sites uses
 // the SantaLucia & Hicks (2004) mismatch, terminal-mismatch and dangling-end
@@ -24,20 +22,19 @@ import {
 } from "./thermo/nn";
 
 /**
- * Relative extension efficiency for one mismatch at distance d from the
- * 3' end (d = 0 is the 3'-terminal base). Set so that the model reproduces
- * the single-mismatch delays of Lefever et al. 2013 (Clin Chem 59:1470; 5
- * master mixes, 10⁴ copies): median ΔCq ≈ 6 for a 3'-terminal mismatch
- * (reported 5–7) and ≈ 2.5 at d = 4 (reported 2–3). d = 1–3 are geometric
- * interpolations between those two (not measured separately in the text).
- * Double mismatches were not used and serve as a check (benchmarks.ts
- * MISMATCH_BENCHMARK). The previous table (0.06, 0.25, 0.5, 0.75, 0.75),
- * set from Stadhouders et al. 2010, underestimated these delays by 1–3
- * cycles. Mismatch type is not modelled, only position.
+ * Extension penalty of one mismatch at distance d from the 3' end (d = 0 is
+ * the 3'-terminal base), in cycles: P(d) = A·exp(−d/λ), so the relative
+ * extension efficiency is 2^(−P(d)). A and λ are fitted to the single-
+ * mismatch delays of Lefever et al. 2013 (Clin Chem 59:1470, Fig. 2B,
+ * median of 5 master mixes; tests/fixtures/lefever-fig2b.json), with the
+ * thermodynamic penalty of the mismatch computed separately (fold.ts). Leave-
+ * one-position-out errors, double mismatches and blocking are checks
+ * (benchmarks.ts MISMATCH_BENCHMARK). Mismatch type is not modelled.
  */
-export const MISMATCH_FACTORS = [0.0167, 0.034, 0.068, 0.14, 0.28];
+export const MISMATCH_PENALTY = { a: 5.08, lambda: 1.35 };
 export function mismatchExtensionFactor(d: number): number {
-  return d < MISMATCH_FACTORS.length ? MISMATCH_FACTORS[d]! : 1;
+  if (d >= 8) return 1; // "almost negligible for position 8 and higher"
+  return 2 ** -(MISMATCH_PENALTY.a * Math.exp(-d / MISMATCH_PENALTY.lambda));
 }
 
 export interface BindingSite {

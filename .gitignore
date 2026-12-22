@@ -30,3 +30,11 @@ martin-sivak-site-handoff/
 scripts/bench/.venv/
 scripts/bench/__pycache__/
 scripts/bench/.cache/
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.pdf
