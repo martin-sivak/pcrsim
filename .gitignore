@@ -38,3 +38,5 @@ paper/*.out
 paper/*.fls
 paper/*.fdb_latexmk
 paper/*.pdf
+paper/proposal.aux
+paper/proposal.log

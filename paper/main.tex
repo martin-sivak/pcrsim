@@ -387,14 +387,19 @@ a mean absolute error of \mmLopoMae{} cycles (largest \mmLopoWorst, for the
 terminal base, where the prediction is an extrapolation;
 Figure~\ref{fig:mismatch}).
 
-Six further results of the same study were not used for fitting, and four
-of them were reproduced. Four mismatches in one primer, spread over its 3$'$ half or internal, and three plus
-two mismatches over both primers blocked amplification in the model within 50
-cycles, as reported; four adjacent mismatches near the 5$'$ end delayed it by
-only \mmAdjacent{} cycles, the exception Lefever et al.\ also observed. The
-delay of a single 3$'$-terminal mismatch was independent of input from 20 to
-$2\times10^7$ copies (\mmConcSingleLo--\mmConcSingleHi{} cycles), as
-reported. Two were not. A 3$'$-terminal mismatch combined
+Further results of the same study were not used for fitting. With the
+site search widened to eight mismatches, so that the search limit cannot
+cause the result, four mismatches in one primer (spread over its 3$'$ half,
+or internal) and three plus two mismatches over both primers gave no Cq
+within 50 cycles, as Lefever et al.\ reported: the destabilised duplex is
+occupied too rarely at the annealing temperature for the product to reach the
+threshold. Four adjacent mismatches near the 5$'$ end delayed the model by only
+\mmAdjacent{} cycles, the exception Lefever et al.\ also observed; the model
+treats those bases as an unpaired 5$'$ tail. The delay of a single
+3$'$-terminal mismatch was the same from 20 to $2\times10^7$ copies
+(\mmConcSingleLo--\mmConcSingleHi{} cycles), consistent with their
+observation, though in the model this follows largely from the penalty acting
+only on the original template. Two results were not reproduced. A 3$'$-terminal mismatch combined
 with a second within five bases delayed the model by \mmDblModel{} cycles on
 average, below the \mmDblLo--\mmDblHi{} reported for the five mixes, so the
 model's multiplicative combination of position penalties underestimates
@@ -463,7 +468,7 @@ sampling dominates replicate spread below a hundred copies---and in doing so
 with numbers the user can check.
 
 The validation also marks its limits. Thermodynamic predictions are as good
-as the nearest-neighbour model, about 1.3\,\si{\celsius} for primers. The
+as the nearest-neighbour model, about \mtSlMae\,\si{\celsius} for primers. The
 shape of amplification is good enough to extrapolate a dilution series from
 one curve better than an established single-curve model, but not to replace
 a standard curve. The mismatch model reproduces the positional dependence and
@@ -488,6 +493,12 @@ reference data of every benchmark and the scripts that generate this
 manuscript's numbers and figures are at
 \url{https://github.com/[OWNER]/pcrsim} under the [LICENCE] licence
 (archived at Zenodo, DOI [to be assigned]).
+
+\section*{Funding}
+[FUNDING: none / grant details].
+
+\section*{Conflict of interest}
+None declared.
 
 \bibliographystyle{unsrtnat}
 \bibliography{refs}

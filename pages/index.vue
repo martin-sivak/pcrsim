@@ -629,6 +629,7 @@
           <!-- Warnings -->
           <div v-if="allWarnings.length" class="glass card">
             <h2 class="panel-h">What to expect</h2>
+            <a href="#how-amp" class="help-link ul">How to read this</a>
             <ul class="m-0 flex list-none flex-col gap-2 p-0">
               <li
                 v-for="(w, i) in allWarnings"
@@ -767,6 +768,7 @@
           <!-- Nested: round 1 -->
           <div v-if="round1" class="glass card">
             <h2 class="panel-h">Round 1 (outer primers)</h2>
+            <a href="#how-variants" class="help-link ul">How to read this</a>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -830,6 +832,7 @@
           <!-- Mixture -->
           <div v-if="(result.templates?.length ?? 0) > 1" class="glass card">
             <h2 class="panel-h">Template mixture</h2>
+            <a href="#how-products" class="help-link ul">How to read this</a>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -2509,13 +2512,16 @@
         of the mismatch penalty are fitted to their single-mismatch delays by
         position (digitised from their Fig. 2B); predicting each position with
         it left out of the fit gives a mean error of
-        {{ MISMATCH_FIT.lopoMae.toFixed(2) }} cycles. Not used in the fit:
+        {{ MISMATCH_FIT.lopoMae.toFixed(2) }} cycles. Not used in the fit,
+        with the site search widened so its limit cannot decide the result:
         four mismatches in one primer, or three plus two over both primers,
-        block amplification in the model as reported, while four adjacent
-        mismatches near the 5' end only delay it
+        give no Cq within 50 cycles, as reported, while four adjacent
+        mismatches near the 5' end, which the model treats as an unpaired
+        tail, only delay it
         ({{ MISMATCH_BENCHMARK.checks.blocking[2]!.dCq }} cycles), the
-        exception Lefever et al. also found; a single mismatch delays by the
-        same amount from 20 to 2·10⁷ copies, as reported. Two misses: a
+        exception Lefever et al. also found. A single mismatch delays by the
+        same amount from 20 to 2·10⁷ copies, consistent with their data
+        (though in the model this follows from its structure). Two misses: a
         3'-terminal mismatch plus a second within five bases delays the model
         by {{ MISMATCH_BENCHMARK.checks.double.modelMean.toFixed(1) }} cycles
         on average, below the

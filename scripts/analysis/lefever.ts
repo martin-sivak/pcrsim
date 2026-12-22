@@ -126,7 +126,7 @@ function withMismatches(seq: string, fromEnd: number[]) {
   for (const d of fromEnd) a[a.length - 1 - d] = swap(a[a.length - 1 - d]!);
   return a.join("");
 }
-function cqOf(fwd: string, rev: string, copies = 1e4): number | null {
+function cqOf(fwd: string, rev: string, copies = 1e4, maxMismatches?: number): number | null {
   const r = simulate({
     template: TEMPLATE,
     forward: fwd,
@@ -144,10 +144,16 @@ function cqOf(fwd: string, rev: string, copies = 1e4): number | null {
     units: 0.5,
     hotStart: true,
     fast: true,
+    maxMismatches,
   } as never);
   return r.kinetics?.ct ?? null;
 }
-export function blockingChecks() {
+/**
+ * The site search is widened to 8 mismatches (default 3) so that "blocked"
+ * means the kinetics never reach the threshold, not that the search found no
+ * site.
+ */
+export function blockingChecks(maxMismatches = 8) {
   const pm = cqOf(BASE_FWD, REVERSE)!;
   const d = (c: number | null) => (c == null ? null : c - pm);
   const cases = [
@@ -164,7 +170,7 @@ export function blockingChecks() {
     perfectCq: pm,
     cases: cases.map((c) => ({
       ...c,
-      dCq: d(cqOf(withMismatches(BASE_FWD, c.fwd), withMismatches(REVERSE, c.rev))),
+      dCq: d(cqOf(withMismatches(BASE_FWD, c.fwd), withMismatches(REVERSE, c.rev), 1e4, maxMismatches)),
     })),
   };
 }

@@ -363,7 +363,9 @@ export const MISMATCH_BENCHMARK = {
     /**
      * Reported: 4 mismatches in one primer block almost completely, except 4
      * adjacent ones near the 5' end; >= 5 over both primers block. Model
-     * dCq; null = no Cq within 50 cycles (blocked).
+     * dCq with the site search widened to 8 mismatches (so the search cap
+     * cannot cause the result); null = no Cq within 50 cycles. The 5'
+     * adjacent block escapes because those bases are scored as a 5' tail.
      */
     blocking: [
       { label: "4 in one primer (0, 3, 6, 9)", dCq: null, reportedBlocked: true },
@@ -374,7 +376,8 @@ export const MISMATCH_BENCHMARK = {
     /**
      * Reported: single-mismatch dCq independent of input (20–2·10⁷ copies);
      * not so for multiple mismatches at high input. Model dCq range over the
-     * same 7 levels.
+     * same 7 levels. Largely structural in the model (the penalty acts on
+     * priming of the original template only): consistent with, not a test.
      */
     concentration: { single: [5.2, 5.22], double: [8.07, 8.1] },
   },

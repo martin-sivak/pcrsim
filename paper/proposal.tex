@@ -1,0 +1,68 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\input{numbers}
+\pagestyle{empty}
+
+\begin{document}
+\begin{center}
+{\large\bfseries NAR Web Server Issue: proposal}\\[2pt]
+PCRsim: a mechanistic PCR and qPCR simulator that publishes its own errors\\
+Martin Siv\'ak, [AFFILIATION] \quad\textbullet\quad \url{https://pcrsim.martin-sivak.com}
+\end{center}
+
+\paragraph{What it does.} PCRsim takes a template, primers and reaction
+conditions and simulates the reaction end to end: nearest-neighbour
+thermodynamics of primers, primer dimers and primer--template duplexes; every
+product the primers can make on the pasted template, including off-target and
+mismatched products; a cycle-by-cycle kinetic model (annealing equilibria,
+extension, heat inactivation, free Mg$^{2+}$, reagent depletion, primer-dimer
+seeding); real-time curves for SYBR Green and hydrolysis probes with Cq,
+efficiency and a standard curve; product melt curves; a simulated agarose
+gel; and Monte Carlo replicates at low copy number. Protocol variants
+(touchdown, gradient, nested, multiplex, RT-PCR) are supported.
+
+\paragraph{Why it is needed.} Existing servers each cover one step: primer
+design (Primer3, Primer-BLAST), oligo thermodynamics (IDT SciTools), product
+melting (uMELT) or analysis of measured curves (LinRegPCR, qpcR). None
+predicts what a given reaction will do cycle by cycle, which is what a
+researcher planning or troubleshooting a reaction needs to know: why a GC-rich
+product fails, how many cycles a mismatch costs, when primer dimers appear in
+a no-template control.
+
+\paragraph{Validation.} Every accuracy figure is recomputed from committed
+reference data by the test suite before each deployment and shown on the
+site next to its baselines. Primer $T_m$ against \mtN{} measured melting
+temperatures: \mtSlMae\,\textdegree C mean absolute error. Genomic $T_m$ of
+\gnN{} genomes: \gnMae\,\textdegree C. Predicting a dilution series from one
+curve (four published series, constant chosen by leave-one-dataset-out):
+\dilModel{} cycles, against \dilMak{} for MAK2. A published 576-combination
+mismatch experiment rebuilt in the model: leave-one-position-out error
+\mmLopoMae{} cycles, and blocking by multiple mismatches reproduced without
+fitting. Low-copy replicate noise (Ruijter et al.\ 2013): predicted without
+fitting. A Morris sensitivity analysis states which outputs are quantitative
+and which rest on assumed constants; the interface labels the latter.
+
+\paragraph{Compliance with the issue's requirements.}
+\begin{itemize}
+\item Free and open to all; no login, no registration, no cookies, no
+  tracking or analytics; served over HTTPS.
+\item All computation runs in the user's browser: no data leave the user's
+  computer.
+\item Example reactions load with one click; every result panel links to a
+  help section explaining how to read it.
+\item Source code, benchmarks and reference data are public under the
+  [LICENCE] licence (\url{https://github.com/[OWNER]/pcrsim}), archived at
+  Zenodo; the licence is shown on the landing page.
+\item The author commits to maintaining the server for at least five years.
+  It is a static site with no server-side computation, so running costs are
+  negligible.
+\item PCRsim has not been published elsewhere.
+\end{itemize}
+
+\end{document}
