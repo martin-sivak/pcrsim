@@ -6,5 +6,8 @@ authors:
     given-names: "Martin"
     affiliation: "Faculty of Informatics and Information Technologies, Slovak University of Technology in Bratislava"
 license: MIT
+doi: "10.5281/zenodo.25558734"
+version: "1.0.0"
+date-released: "2026-12-23"
 repository-code: "https://github.com/martin-sivak/pcrsim"
 url: "https://pcrsim.martin-sivak.com"

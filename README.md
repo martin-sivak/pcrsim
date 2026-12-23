@@ -1,5 +1,7 @@
 # PCRsim
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25558734.svg)](https://doi.org/10.5281/zenodo.25558734)
+
 A mechanistic, cycle-by-cycle PCR and qPCR simulator that runs in the browser:
 https://pcrsim.martin-sivak.com
 
@@ -34,6 +36,11 @@ npm run paper          # paper/numbers.tex and paper/figures/*.tex
 ```
 
 The manuscript is in `paper/`.
+
+## Cite
+
+Archived at Zenodo: [doi:10.5281/zenodo.25558734](https://doi.org/10.5281/zenodo.25558734) (all versions; each
+release has its own DOI). Citation metadata is in `CITATION.cff`.
 
 ## Licence
 
