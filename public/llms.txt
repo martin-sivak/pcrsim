@@ -1,0 +1,18 @@
+# PCRsim
+
+> PCRsim is a free, open-source PCR and qPCR simulator that runs entirely in the web browser at https://pcrsim.martin-sivak.com. It models primer thermodynamics, every product a primer pair can make, cycle-by-cycle amplification, real-time qPCR curves, melt curves and an agarose gel, and publishes how accurate each prediction is against published data. Made by Martin Sivák (https://martin-sivak.com), MIT licence, archived at https://doi.org/10.5281/zenodo.25558734.
+
+Use it to explore how reaction conditions (primers, Mg2+, annealing temperature, template amount, polymerase, cycling) change a PCR before running it. It is not meant for quantifying real samples.
+
+- Thermodynamics: nearest-neighbour melting temperatures of primers, dimers, hairpins and primer-template duplexes, with salt and Mg2+ corrections; checked against Primer3 and Biopython and against 443 measured duplex melting temperatures.
+- Products: finds every site the primers can bind, including mismatched and off-target ones, and every amplicon they can make.
+- Amplification: a kinetic cycle-by-cycle model with primer, dNTP and polymerase depletion; Monte Carlo replicates at low copy number.
+- qPCR: SYBR Green and hydrolysis-probe curves, Cq, efficiency and standard curves, compared with published qPCR datasets (qpcR collection).
+- Protocols: standard, touchdown, gradient, nested, multiplex and RT-PCR.
+- Output: amplification and melt curves, a simulated gel, exportable results.
+
+## Docs
+
+- [How it works](https://pcrsim.martin-sivak.com/how-it-works): the published models and labelled assumptions behind each step
+- [Validation and limitations](https://pcrsim.martin-sivak.com/validation): accuracy against published data and what it does not model
+- [Source code](https://github.com/martin-sivak/pcrsim)

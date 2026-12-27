@@ -10,6 +10,19 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: "en" },
+      meta: [
+        { name: "author", content: "Martin Sivák" },
+        { name: "theme-color", content: "#f6f6f2", media: "(prefers-color-scheme: light)" },
+        { name: "theme-color", content: "#0d0f10", media: "(prefers-color-scheme: dark)" },
+        { property: "og:type", content: "website" },
+        { property: "og:site_name", content: "PCRsim" },
+        { property: "og:image", content: "https://pcrsim.martin-sivak.com/og.png" },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { property: "og:image:alt", content: "PCRsim: a PCR and qPCR simulator that runs in the browser and says where it is wrong" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:image", content: "https://pcrsim.martin-sivak.com/og.png" },
+      ],
       link: [
         { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
         { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },

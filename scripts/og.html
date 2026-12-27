@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono&display=block');
+*{margin:0;box-sizing:border-box}
+body{width:1200px;height:630px;background:#f6f6f2;font-family:Geist,system-ui,sans-serif;color:#111314;display:flex;padding:72px 80px;gap:56px}
+.l{flex:1;display:flex;flex-direction:column}
+.mono{font-family:"Geist Mono",monospace;font-size:24px;color:#5b6164;display:flex;align-items:center;gap:14px}
+h1{margin-top:44px;font-size:57px;line-height:1.06;font-weight:500;letter-spacing:-.025em}
+p{margin-top:26px;font-size:23px;line-height:1.45;color:#3a3f42}
+.foot{margin-top:auto;font-size:21px;color:#5b6164}
+.doc{width:400px;border:1px solid rgba(17,19,20,.12);border-radius:18px;background:#fff;padding:30px 30px;font-size:15px;line-height:1.55;color:#3a3f42;box-shadow:0 30px 60px -30px rgba(17,19,20,.25)}
+.doc h2{font-size:26px;color:#111314;font-weight:600;margin-bottom:12px}
+.call{border-left:3px solid #0a7d4f;background:rgba(10,125,79,.07);border-radius:6px;padding:10px 12px;margin:14px 0;color:#0a7d4f;font-weight:600}
+.call span{display:block;color:#3a3f42;font-weight:400}
+code{font-family:"Geist Mono",monospace;font-size:13px;background:rgba(17,19,20,.05);padding:2px 5px;border-radius:4px}
+.math{font-family:Georgia,serif;font-style:italic;text-align:center;font-size:22px;margin:14px 0;color:#111314}
+.task{margin-top:6px}
+.box{display:inline-block;width:14px;height:14px;border-radius:3px;background:#0a6e55;vertical-align:-2px;margin-right:8px}
+.box.o{background:none;border:1.5px solid #5b6164}
+</style></head><body>
+<div class="l">
+ <div class="mono"><img src="../public/favicon.svg" width="40" height="40">pcrsim.martin-sivak.com</div>
+ <h1>A PCR simulator that says where it is wrong.</h1>
+ <p>Primer thermodynamics, every product a primer pair can make, qPCR and melt curves and a gel, each checked against published data.</p>
+ <div class="foot">Free · open source · runs in your browser</div>
+</div>
+<div class="doc">
+ <h2>Tenfold dilutions</h2>
+ <div style="font-size:14px;margin-bottom:10px">Simulated qPCR, human ACTB, 10⁷ to 10² copies</div>
+ <svg width="340" height="255" viewBox="0 0 400 300"><line x1="10" y1="276" x2="390" y2="276" stroke="#c9ccc8"/><polyline points="10.0,276.0 19.5,276.0 29.0,276.0 38.5,276.0 48.0,276.0 57.5,276.0 67.0,275.9 76.5,275.8 86.0,275.6 95.5,275.3 105.0,274.6 114.5,273.2 124.0,270.8 133.5,266.5 143.0,259.7 152.5,250.3 162.0,238.8 171.5,226.3 181.0,213.6 190.5,201.2 200.0,189.2 209.5,177.7 219.0,166.5 228.5,155.7 238.0,145.2 247.5,135.1 257.0,125.2 266.5,115.6 276.0,106.3 285.5,97.3 295.0,88.4 304.5,79.8 314.0,71.4 323.5,63.1 333.0,55.1 342.5,47.2 352.0,39.5 361.5,31.9 371.0,24.4 380.5,17.2 390.0,10.0" fill="none" stroke="#0a6e55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><polyline points="10.0,276.0 19.5,276.0 29.0,276.0 38.5,276.0 48.0,276.0 57.5,276.0 67.0,276.0 76.5,276.0 86.0,276.0 95.5,275.9 105.0,275.9 114.5,275.7 124.0,275.4 133.5,274.9 143.0,273.9 152.5,272.0 162.0,268.6 171.5,262.9 181.0,254.6 190.5,243.9 200.0,231.8 209.5,219.3 219.0,207.0 228.5,195.0 238.0,183.3 247.5,172.1 257.0,161.3 266.5,150.8 276.0,140.7 285.5,130.8 295.0,121.2 304.5,111.9 314.0,102.9 323.5,94.0 333.0,85.4 342.5,77.0 352.0,68.7 361.5,60.7 371.0,52.8 380.5,45.1 390.0,37.5" fill="none" stroke="#16805f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><polyline points="10.0,276.0 19.5,276.0 29.0,276.0 38.5,276.0 48.0,276.0 57.5,276.0 67.0,276.0 76.5,276.0 86.0,276.0 95.5,276.0 105.0,276.0 114.5,276.0 124.0,275.9 133.5,275.9 143.0,275.8 152.5,275.6 162.0,275.2 171.5,274.4 181.0,272.9 190.5,270.2 200.0,265.6 209.5,258.4 219.0,248.7 228.5,237.2 238.0,225.0 247.5,212.7 257.0,200.6 266.5,189.0 276.0,177.8 285.5,166.9 295.0,156.4 304.5,146.2 314.0,136.4 323.5,126.8 333.0,117.5 342.5,108.4 352.0,99.6 361.5,90.9 371.0,82.5 380.5,74.3 390.0,66.2" fill="none" stroke="#2b9270" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><polyline points="10.0,276.0 19.5,276.0 29.0,276.0 38.5,276.0 48.0,276.0 57.5,276.0 67.0,276.0 76.5,276.0 86.0,276.0 95.5,276.0 105.0,276.0 114.5,276.0 124.0,276.0 133.5,276.0 143.0,276.0 152.5,276.0 162.0,275.9 171.5,275.8 181.0,275.7 190.5,275.4 200.0,274.8 209.5,273.6 219.0,271.5 228.5,267.8 238.0,261.8 247.5,253.1 257.0,242.3 266.5,230.4 276.0,218.2 285.5,206.2 295.0,194.6 304.5,183.3 314.0,172.4 323.5,161.9 333.0,151.7 342.5,141.9 352.0,132.3 361.5,122.9 371.0,113.9 380.5,105.0 390.0,96.4" fill="none" stroke="#4aa482" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><polyline points="10.0,276.0 19.5,276.0 29.0,276.0 38.5,276.0 48.0,276.0 57.5,276.0 67.0,276.0 76.5,276.0 86.0,276.0 95.5,276.0 105.0,276.0 114.5,276.0 124.0,276.0 133.5,276.0 143.0,276.0 152.5,276.0 162.0,276.0 171.5,276.0 181.0,276.0 190.5,275.9 200.0,275.9 209.5,275.8 219.0,275.5 228.5,275.1 238.0,274.2 247.5,272.5 257.0,269.6 266.5,264.6 276.0,257.1 285.5,247.2 295.0,235.7 304.5,223.7 314.0,211.8 323.5,200.1 333.0,188.8 342.5,177.9 352.0,167.4 361.5,157.2 371.0,147.3 380.5,137.7 390.0,128.4" fill="none" stroke="#72b89b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><polyline points="10.0,276.0 19.5,276.0 29.0,276.0 38.5,276.0 48.0,276.0 57.5,276.0 67.0,276.0 76.5,276.0 86.0,276.0 95.5,276.0 105.0,276.0 114.5,276.0 124.0,276.0 133.5,276.0 143.0,276.0 152.5,276.0 162.0,276.0 171.5,276.0 181.0,276.0 190.5,276.0 200.0,276.0 209.5,276.0 219.0,276.0 228.5,275.9 238.0,275.8 247.5,275.6 257.0,275.3 266.5,274.6 276.0,273.3 285.5,271.0 295.0,267.0 304.5,260.6 314.0,251.7 323.5,240.8 333.0,229.1 342.5,217.2 352.0,205.6 361.5,194.3 371.0,183.4 380.5,172.8 390.0,162.6" fill="none" stroke="#9dccb6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="10" y="296" font-size="13" fill="#5b6164" font-family="Geist Mono">cycle 1</text><text x="390" y="296" text-anchor="end" font-size="13" fill="#5b6164" font-family="Geist Mono">40</text></svg>
+</div>
+</body></html>

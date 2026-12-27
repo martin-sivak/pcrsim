@@ -625,8 +625,26 @@ useSeoMeta({
   ogTitle: "How PCRsim works",
   ogDescription: "The published models and labelled assumptions behind each step of the PCRsim simulation.",
   ogUrl: url,
+  ogType: "article",
+  twitterTitle: "How PCRsim works",
 });
-useHead({ link: [{ rel: "canonical", href: url }] });
+useHead({
+  link: [{ rel: "canonical", href: url }],
+  script: [
+    {
+      type: "application/ld+json",
+      innerHTML: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        headline: "How PCRsim works",
+        url,
+        inLanguage: "en",
+        about: { "@id": "https://pcrsim.martin-sivak.com/#app" },
+        author: { "@id": "https://martin-sivak.com/#identity" },
+      }),
+    },
+  ],
+});
 </script>
 
 <style scoped src="~/assets/css/docs.css"></style>

@@ -742,8 +742,26 @@ useSeoMeta({
   ogTitle: "PCRsim validation and limitations",
   ogDescription: "How accurate PCRsim is against published data, which predictions rest on assumptions, and what it does not model.",
   ogUrl: url,
+  ogType: "article",
+  twitterTitle: "PCRsim validation and limitations",
 });
-useHead({ link: [{ rel: "canonical", href: url }] });
+useHead({
+  link: [{ rel: "canonical", href: url }],
+  script: [
+    {
+      type: "application/ld+json",
+      innerHTML: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        headline: "PCRsim validation and limitations",
+        url,
+        inLanguage: "en",
+        about: { "@id": "https://pcrsim.martin-sivak.com/#app" },
+        author: { "@id": "https://martin-sivak.com/#identity" },
+      }),
+    },
+  ],
+});
 </script>
 
 <style scoped src="~/assets/css/docs.css"></style>
