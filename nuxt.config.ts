@@ -6,6 +6,9 @@ export default defineNuxtConfig({
   compatibilityDate: "2024-11-01",
   devtools: { enabled: false },
   css: ["~/assets/css/main.css"],
+  // components by file name (<GelCanvas>, <AmpChart>), not folder-prefixed (<PcrGelCanvas>):
+  // the pages use the short names, as on martin-sivak.com where the simulator started
+  components: [{ path: "~/components", pathPrefix: false }],
   modules: ["@nuxtjs/color-mode", "@nuxt/fonts"],
   app: {
     head: {
